@@ -1,0 +1,114 @@
+{
+  "about": "Shared balance cases. The Flutter rules and the server rules must both pass them. Entries without balance_delta_minor get it from the rules table. Imported kinds (opening_balance, legacy_entry) give it directly.",
+  "deltas": [
+    { "kind": "paid_for_party", "amount_minor": 150, "balance_delta_minor": 150 },
+    { "kind": "advance_to_party", "amount_minor": 500, "balance_delta_minor": 500 },
+    { "kind": "repayment_received", "amount_minor": 400, "balance_delta_minor": -400 },
+    { "kind": "party_paid_for_me", "amount_minor": 120, "balance_delta_minor": -120 },
+    { "kind": "repayment_sent", "amount_minor": 120, "balance_delta_minor": 120 },
+    { "kind": "spent_from_advance", "amount_minor": 200, "balance_delta_minor": 0 },
+    { "kind": "personal_expense", "amount_minor": 45, "balance_delta_minor": 0 },
+    { "kind": "void", "amount_minor": 0, "balance_delta_minor": 0 }
+  ],
+  "balances": [
+    {
+      "name": "an expense I paid for them adds to the balance",
+      "account": { "id": "acc-1", "kind": "party" },
+      "entries": [
+        { "id": "e1", "account_id": "acc-1", "kind": "paid_for_party", "amount_minor": 300, "occurred_on": "2026-11-01" }
+      ],
+      "expected": { "balance_minor": 300, "spending_minor": 300, "monthly_spending_minor": { "2026-11": 300 }, "undated_spending_minor": 0 }
+    },
+    {
+      "name": "a repayment of 400 against 300 with no date leaves you owing 100",
+      "account": { "id": "acc-1", "kind": "party" },
+      "entries": [
+        { "id": "e1", "account_id": "acc-1", "kind": "paid_for_party", "amount_minor": 300, "occurred_on": "2026-11-01" },
+        { "id": "e2", "account_id": "acc-1", "kind": "repayment_received", "amount_minor": 400, "occurred_on": null }
+      ],
+      "expected": { "balance_minor": -100, "spending_minor": 300, "monthly_spending_minor": { "2026-11": 300 }, "undated_spending_minor": 0 }
+    },
+    {
+      "name": "a 150 expense after that makes them owe 50",
+      "account": { "id": "acc-1", "kind": "party" },
+      "entries": [
+        { "id": "e1", "account_id": "acc-1", "kind": "paid_for_party", "amount_minor": 300, "occurred_on": "2026-11-01" },
+        { "id": "e2", "account_id": "acc-1", "kind": "repayment_received", "amount_minor": 400, "occurred_on": null },
+        { "id": "e3", "account_id": "acc-1", "kind": "paid_for_party", "amount_minor": 150, "occurred_on": "2026-11-20" }
+      ],
+      "expected": { "balance_minor": 50, "spending_minor": 450, "monthly_spending_minor": { "2026-11": 450 }, "undated_spending_minor": 0 }
+    },
+    {
+      "name": "voiding the 150 expense twice returns to owing 100 and drops it from spending",
+      "account": { "id": "acc-1", "kind": "party" },
+      "entries": [
+        { "id": "e1", "account_id": "acc-1", "kind": "paid_for_party", "amount_minor": 300, "occurred_on": "2026-11-01" },
+        { "id": "e2", "account_id": "acc-1", "kind": "repayment_received", "amount_minor": 400, "occurred_on": null },
+        { "id": "e3", "account_id": "acc-1", "kind": "paid_for_party", "amount_minor": 150, "occurred_on": "2026-11-20" },
+        { "id": "v1", "account_id": "acc-1", "kind": "void", "amount_minor": 0, "occurred_on": null, "linked_id": "e3" },
+        { "id": "v2", "account_id": "acc-1", "kind": "void", "amount_minor": 0, "occurred_on": null, "linked_id": "e3" }
+      ],
+      "expected": { "balance_minor": -100, "spending_minor": 300, "monthly_spending_minor": { "2026-11": 300 }, "undated_spending_minor": 0 }
+    },
+    {
+      "name": "two copies of one entry ID count once",
+      "account": { "id": "acc-1", "kind": "party" },
+      "entries": [
+        { "id": "e1", "account_id": "acc-1", "kind": "paid_for_party", "amount_minor": 300, "occurred_on": "2026-11-01" },
+        { "id": "e1", "account_id": "acc-1", "kind": "paid_for_party", "amount_minor": 300, "occurred_on": "2026-11-01" }
+      ],
+      "expected": { "balance_minor": 300, "spending_minor": 300, "monthly_spending_minor": { "2026-11": 300 }, "undated_spending_minor": 0 }
+    },
+    {
+      "name": "spending from an advance counts as spending but not as balance",
+      "account": { "id": "acc-1", "kind": "party" },
+      "entries": [
+        { "id": "e1", "account_id": "acc-1", "kind": "advance_to_party", "amount_minor": 500, "occurred_on": "2026-10-30" },
+        { "id": "e2", "account_id": "acc-1", "kind": "spent_from_advance", "amount_minor": 200, "occurred_on": "2026-11-02" },
+        { "id": "e3", "account_id": "acc-1", "kind": "spent_from_advance", "amount_minor": 50, "occurred_on": null }
+      ],
+      "expected": { "balance_minor": 500, "spending_minor": 250, "monthly_spending_minor": { "2026-11": 200 }, "undated_spending_minor": 50 }
+    },
+    {
+      "name": "they paid for me, then I paid them back",
+      "account": { "id": "acc-1", "kind": "party" },
+      "entries": [
+        { "id": "e1", "account_id": "acc-1", "kind": "party_paid_for_me", "amount_minor": 120, "occurred_on": "2026-11-03" },
+        { "id": "e2", "account_id": "acc-1", "kind": "repayment_sent", "amount_minor": 120, "occurred_on": "2026-11-04" }
+      ],
+      "expected": { "balance_minor": 0, "spending_minor": 0, "monthly_spending_minor": {}, "undated_spending_minor": 0 }
+    },
+    {
+      "name": "entries of other accounts are left out",
+      "account": { "id": "acc-1", "kind": "party" },
+      "entries": [
+        { "id": "e1", "account_id": "acc-1", "kind": "paid_for_party", "amount_minor": 300, "occurred_on": "2026-11-01" },
+        { "id": "e2", "account_id": "acc-2", "kind": "paid_for_party", "amount_minor": 999, "occurred_on": "2026-11-01" },
+        { "id": "e3", "account_id": "acc-2", "kind": "spent_from_advance", "amount_minor": 77, "occurred_on": "2026-11-01" }
+      ],
+      "expected": { "balance_minor": 300, "spending_minor": 300, "monthly_spending_minor": { "2026-11": 300 }, "undated_spending_minor": 0 }
+    },
+    {
+      "name": "imported rows keep their own signed change and are not spending",
+      "account": { "id": "acc-1", "kind": "party" },
+      "entries": [
+        { "id": "e1", "account_id": "acc-1", "kind": "opening_balance", "amount_minor": 1000, "balance_delta_minor": 1000, "occurred_on": "2026-01-01" },
+        { "id": "e2", "account_id": "acc-1", "kind": "legacy_entry", "amount_minor": 250, "balance_delta_minor": -250, "occurred_on": null }
+      ],
+      "expected": { "balance_minor": 750, "spending_minor": 0, "monthly_spending_minor": {}, "undated_spending_minor": 0 }
+    },
+    {
+      "name": "personal spending counts my expenses and bills others paid for me",
+      "account": { "id": "personal", "kind": "personal" },
+      "entries": [
+        { "id": "e1", "account_id": "personal", "kind": "personal_expense", "amount_minor": 50, "occurred_on": "2026-10-03" },
+        { "id": "e2", "account_id": "personal", "kind": "personal_expense", "amount_minor": 30, "occurred_on": null },
+        { "id": "e3", "account_id": "acc-1", "kind": "party_paid_for_me", "amount_minor": 120, "occurred_on": "2026-11-02" },
+        { "id": "e4", "account_id": "acc-1", "kind": "paid_for_party", "amount_minor": 300, "occurred_on": "2026-11-02" },
+        { "id": "e5", "account_id": "acc-2", "kind": "party_paid_for_me", "amount_minor": 10, "occurred_on": "2026-11-09" },
+        { "id": "v1", "account_id": "acc-2", "kind": "void", "amount_minor": 0, "occurred_on": null, "linked_id": "e5" }
+      ],
+      "expected": { "balance_minor": 0, "spending_minor": 200, "monthly_spending_minor": { "2026-11": 120, "2026-10": 50 }, "undated_spending_minor": 30 }
+    }
+  ]
+}
