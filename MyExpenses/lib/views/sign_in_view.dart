@@ -2,11 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../repositories/local/local_test_tools.dart';
 import '../view_models/auth_view_model.dart';
+import '../view_models/settings_view_model.dart';
+import 'widgets/l10n.dart';
+import 'widgets/settings_button.dart';
 
 class SignInView extends StatefulWidget {
-  const SignInView({super.key, required this.viewModel, this.localTools});
+  const SignInView({
+    super.key,
+    required this.viewModel,
+    required this.settings,
+    this.localTools,
+  });
 
   final AuthViewModel viewModel;
+  final SettingsViewModel settings;
 
   /// Set in local mode: shows the test logins.
   final LocalTestTools? localTools;
@@ -18,21 +27,32 @@ class SignInView extends StatefulWidget {
 class _SignInViewState extends State<SignInView> {
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
+  bool _showPassword = false;
 
   @override
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
   void _submit() => widget.viewModel.signIn(_email.text, _password.text);
 
+  String _roleLabel(AppLocalizations l10n, String? role) => switch (role) {
+    'owner' => l10n.roleOwner,
+    'member' => l10n.roleMember,
+    _ => l10n.roleNoAccess,
+  };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final tools = widget.localTools;
     return Scaffold(
+      appBar: AppBar(actions: [SettingsButton(settings: widget.settings)]),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -62,7 +82,7 @@ class _SignInViewState extends State<SignInView> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Sign in to see your records.',
+                            l10n.signInSubtitle,
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodyMedium,
                           ),
@@ -74,28 +94,47 @@ class _SignInViewState extends State<SignInView> {
                             keyboardType: TextInputType.emailAddress,
                             autofillHints: const [AutofillHints.email],
                             textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Email',
-                              border: OutlineInputBorder(),
+                            // Enter moves on to the password.
+                            onSubmitted: (_) => _passwordFocus.requestFocus(),
+                            decoration: InputDecoration(
+                              labelText: l10n.emailLabel,
+                              border: const OutlineInputBorder(),
                             ),
                           ),
                           const SizedBox(height: 12),
                           TextField(
                             key: const Key('password'),
                             controller: _password,
+                            focusNode: _passwordFocus,
                             enabled: !vm.busy,
-                            obscureText: true,
+                            obscureText: !_showPassword,
                             autofillHints: const [AutofillHints.password],
+                            textInputAction: TextInputAction.done,
+                            // Enter signs in.
                             onSubmitted: (_) => _submit(),
-                            decoration: const InputDecoration(
-                              labelText: 'Password',
-                              border: OutlineInputBorder(),
+                            decoration: InputDecoration(
+                              labelText: l10n.passwordLabel,
+                              border: const OutlineInputBorder(),
+                              suffixIcon: IconButton(
+                                key: const Key('show-password'),
+                                tooltip: _showPassword
+                                    ? l10n.hidePassword
+                                    : l10n.showPassword,
+                                icon: Icon(
+                                  _showPassword
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                ),
+                                onPressed: () => setState(
+                                  () => _showPassword = !_showPassword,
+                                ),
+                              ),
                             ),
                           ),
-                          if (vm.errorMessage != null) ...[
+                          if (vm.error != null) ...[
                             const SizedBox(height: 12),
                             Text(
-                              vm.errorMessage!,
+                              l10n.authProblem(vm.error!),
                               style: TextStyle(color: theme.colorScheme.error),
                             ),
                           ],
@@ -109,14 +148,14 @@ class _SignInViewState extends State<SignInView> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Text('Sign in'),
+                                : Text(l10n.signInButton),
                           ),
                           if (tools != null) ...[
                             const SizedBox(height: 24),
                             const Divider(),
                             const SizedBox(height: 8),
                             Text(
-                              'Local mode. Tap a test login:',
+                              l10n.testLoginsTitle,
                               style: theme.textTheme.labelLarge,
                             ),
                             const SizedBox(height: 8),
@@ -127,7 +166,10 @@ class _SignInViewState extends State<SignInView> {
                                 for (final login in tools.logins)
                                   ActionChip(
                                     label: Text(
-                                      '${login.label}: ${login.email}',
+                                      l10n.testLogin(
+                                        _roleLabel(l10n, login.role),
+                                        login.email,
+                                      ),
                                     ),
                                     onPressed: vm.busy
                                         ? null

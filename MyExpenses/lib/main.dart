@@ -8,8 +8,10 @@ import 'repositories/local/local_auth_repository.dart';
 import 'repositories/local/local_ledger_repository.dart';
 import 'repositories/local/local_store.dart';
 import 'repositories/local/local_test_tools.dart';
+import 'repositories/settings_store.dart';
 import 'view_models/auth_view_model.dart';
 import 'view_models/ledger_view_model.dart';
+import 'view_models/settings_view_model.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,7 +42,15 @@ Future<void> main() async {
     ledgerRepository,
     onSessionExpired: auth.signOut,
   );
-  runApp(MyExpensesApp(auth: auth, ledger: ledger, localTools: localTools));
+  final settings = SettingsViewModel(await SettingsStore.open());
+  runApp(
+    MyExpensesApp(
+      auth: auth,
+      ledger: ledger,
+      settings: settings,
+      localTools: localTools,
+    ),
+  );
   await auth.restoreSession();
 }
 

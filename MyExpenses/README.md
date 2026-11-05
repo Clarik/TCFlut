@@ -17,6 +17,20 @@ flutter run                                   # Android phone or emulator
 
 Keep the same port between runs. The web version saves data per address.
 
+## Language
+
+The app is in English and Indonesian (Bahasa Indonesia). Use the gear at the top right of the sign-in screen or the dashboard to change it. The choice is saved on the device. Until you pick one, the app follows the device language, and any other device language gets English. Numbers and dates follow the language too: `1,500,000` in English, `1.500.000` in Indonesian.
+
+The texts are in `lib/l10n/app_en.arb` and `lib/l10n/app_id.arb`. After you change them, `flutter pub get` (or any `flutter run`, `flutter build`, or `flutter test`) makes `lib/l10n/app_localizations*.dart` again. Add every new text to both files: `test/l10n_test.dart` fails when one is missing.
+
+## Handy actions
+
+- **Settle up** (tracked account, when the balance is not zero): opens **Paid me back** or **I paid them back** with the full balance filled in.
+- **Fix this entry** (the ⋮ menu of an entry, owner only): opens the form with the old values. Saving voids the old entry and saves the new one, in that order, each with its own request ID. A retry repeats both steps safely.
+- **Category suggestions**: the category field lists categories used before. A category typed in other capitals, such as `food`, is saved with the spelling used before, such as `Food`.
+- **Amount preview**: under the amount, "You entered 1,500,000", so a missing or extra zero is easy to see.
+- **Sign in**: Enter in the email field moves to the password; Enter in the password signs in. The eye shows or hides the password.
+
 ## Test logins
 
 | Email | Password | Role |
@@ -42,12 +56,14 @@ flutter test
 - `test/balance_rules_test.dart` runs the shared cases in `test/fixtures/balance_cases.json`. The server version must pass the same file later.
 - `test/local_ledger_repository_test.dart`: access, input checks, request IDs, voids, saved data.
 - `test/ledger_view_model_test.dart`: retry keeps the request ID; the shown balance comes from the repository.
-- `test/app_flow_test.dart`: the checks of section 4 through the real screens.
+- `test/app_flow_test.dart`: the checks of section 4 through the real screens, plus the language setting, Settle up, Fix this entry, category suggestions, the amount preview, and sign-in with Enter.
+- `test/l10n_test.dart`: both languages have the same texts and placeholders; numbers and dates follow the language.
 
 ## Layout
 
 - `lib/models/`: accounts, entry kinds, entries, summaries.
 - `lib/repositories/`: the `AuthRepository` and `LedgerRepository` interfaces. `local/` holds the local versions; `LocalLedgerRepository` plays the server and owns the balance rules. `remote/` is for the Supabase versions later.
-- `lib/view_models/`: `AuthViewModel`, `LedgerViewModel`.
+- `lib/view_models/`: `AuthViewModel`, `LedgerViewModel`, `SettingsViewModel` (the language). They report errors as codes; the views show the text in the app language.
 - `lib/views/`: the screens.
+- `lib/l10n/`: the English and Indonesian texts.
 - `lib/main.dart`: picks local or remote with `--dart-define=MODE=remote` (remote is not built yet).

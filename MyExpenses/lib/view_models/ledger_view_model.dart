@@ -4,9 +4,13 @@ import 'package:uuid/uuid.dart';
 import '../models/account_summary.dart';
 import '../models/entry_kind.dart';
 import '../models/ledger_entry.dart';
+import '../models/tracked_account.dart';
 import '../repositories/ledger_repository.dart';
 
 enum SaveStatus { idle, saving, failed }
+
+/// Why loading or saving failed. The view shows it in the user's language.
+enum LedgerProblem { forbidden, invalidInput, noReply, unexpected }
 
 /// What the user filled in on the entry form.
 @immutable
@@ -40,6 +44,16 @@ class EntryDraft {
   @override
   int get hashCode =>
       Object.hash(accountId, kind, amountMinor, occurredOn, category, detail);
+
+  /// The values of a saved entry, to start a fix from.
+  factory EntryDraft.fromEntry(LedgerEntry entry) => EntryDraft(
+    accountId: entry.accountId,
+    kind: entry.kind,
+    amountMinor: entry.amountMinor,
+    occurredOn: entry.occurredOn,
+    category: entry.category,
+    detail: entry.detail,
+  );
 }
 
 /// A change the user asked for.
@@ -90,14 +104,35 @@ class VoidEntryRequest extends WriteRequest {
   int get hashCode => Object.hash(accountId, entryId);
 }
 
-/// A write that is saving, or that got no reply. It keeps one request ID,
+/// Voids [entryId] and saves [draft] in its place, in the same account.
+class FixEntryRequest extends WriteRequest {
+  const FixEntryRequest({required this.entryId, required this.draft});
+
+  final String entryId;
+  final EntryDraft draft;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FixEntryRequest &&
+      other.entryId == entryId &&
+      other.draft == draft;
+
+  @override
+  int get hashCode => Object.hash(entryId, draft);
+}
+
+/// A write that is saving, or that got no reply. It keeps its request IDs,
 /// so a retry is counted once by the server.
 @immutable
 class PendingWrite {
-  const PendingWrite(this.request, this.requestId);
+  const PendingWrite(this.request, this.requestId, {this.voidRequestId});
 
   final WriteRequest request;
   final String requestId;
+
+  /// Only for a [FixEntryRequest]: the ID of its void step. [requestId] is
+  /// the ID of the new entry.
+  final String? voidRequestId;
 }
 
 /// Loads accounts and history, and saves changes, through [LedgerRepository].
@@ -109,8 +144,6 @@ class LedgerViewModel extends ChangeNotifier {
     String Function()? newRequestId,
     this.onSessionExpired,
   }) : _newRequestId = newRequestId ?? (() => const Uuid().v4());
-
-  static const _unexpected = 'Something went wrong. Try again.';
 
   final LedgerRepository _repository;
   final String Function() _newRequestId;
@@ -125,17 +158,20 @@ class LedgerViewModel extends ChangeNotifier {
   AccountList? _accountList;
   bool _loadingAccounts = false;
   bool _accessDenied = false;
-  String? _accountsError;
+  LedgerProblem? _accountsError;
 
   String? _accountId;
   String? _month;
   AccountHistory? _history;
   bool _loadingHistory = false;
-  String? _historyError;
+  LedgerProblem? _historyError;
 
   PendingWrite? _pending;
   SaveStatus _saveStatus = SaveStatus.idle;
-  String? _saveError;
+  LedgerProblem? _saveError;
+
+  /// Categories seen in loaded entries: lower case -> first spelling seen.
+  final _categories = <String, String>{};
 
   // --- Account list ---
 
@@ -144,7 +180,7 @@ class LedgerViewModel extends ChangeNotifier {
 
   /// The login is valid but has no access to any records.
   bool get accessDenied => _accessDenied;
-  String? get accountsError => _accountsError;
+  LedgerProblem? get accountsError => _accountsError;
 
   bool get isOwner => _accountList?.role == ViewerRole.owner;
   String get ownerName => _accountList?.ownerName ?? '';
@@ -156,8 +192,22 @@ class LedgerViewModel extends ChangeNotifier {
     return null;
   }
 
-  String accountName(String accountId) =>
-      summaryFor(accountId)?.account.displayName ?? '';
+  TrackedAccount? accountFor(String accountId) =>
+      summaryFor(accountId)?.account;
+
+  /// Categories used before, for suggestions on the entry form. Sorted,
+  /// one spelling each.
+  List<String> get knownCategories =>
+      _categories.values.toList()
+        ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+  /// The spelling used before for [category], ignoring case, so "food" is
+  /// saved as "Food" when "Food" exists.
+  String? knownSpelling(String? category) {
+    final trimmed = category?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return _categories[trimmed.toLowerCase()] ?? trimmed;
+  }
 
   // --- Open account ---
 
@@ -165,13 +215,13 @@ class LedgerViewModel extends ChangeNotifier {
   String? get month => _month;
   AccountHistory? get history => _history;
   bool get loadingHistory => _loadingHistory;
-  String? get historyError => _historyError;
+  LedgerProblem? get historyError => _historyError;
 
   // --- Saving ---
 
   SaveStatus get saveStatus => _saveStatus;
   bool get saving => _saveStatus == SaveStatus.saving;
-  String? get saveError => _saveError;
+  LedgerProblem? get saveError => _saveError;
   PendingWrite? get pending => _pending;
 
   /// The last write got no reply. [retry] sends it again with the same
@@ -188,6 +238,7 @@ class LedgerViewModel extends ChangeNotifier {
       if (generation != _generation) return;
       _accountList = list;
       _accessDenied = false;
+      _learnCategories(list.recentEntries);
     } on LedgerException catch (e) {
       if (generation != _generation) return;
       switch (e.code) {
@@ -198,10 +249,12 @@ class LedgerViewModel extends ChangeNotifier {
           _accessDenied = true;
         case LedgerErrorCode.invalidInput:
         case LedgerErrorCode.noReply:
-          _accountsError = e.message;
+          _accountsError = _problemFor(e.code);
       }
     } catch (_) {
-      if (generation == _generation) _accountsError = _unexpected;
+      if (generation == _generation) {
+        _accountsError = LedgerProblem.unexpected;
+      }
     } finally {
       if (generation == _generation) {
         _loadingAccounts = false;
@@ -239,15 +292,16 @@ class LedgerViewModel extends ChangeNotifier {
       );
       if (ticket != _historyTicket) return;
       _history = history;
+      _learnCategories([...history.entries, ...history.undatedEntries]);
     } on LedgerException catch (e) {
       if (ticket != _historyTicket) return;
       if (e.code == LedgerErrorCode.notSignedIn) {
         _expireSession();
       } else {
-        _historyError = e.message;
+        _historyError = _problemFor(e.code);
       }
     } catch (_) {
-      if (ticket == _historyTicket) _historyError = _unexpected;
+      if (ticket == _historyTicket) _historyError = LedgerProblem.unexpected;
     } finally {
       if (ticket == _historyTicket) {
         _loadingHistory = false;
@@ -263,6 +317,10 @@ class LedgerViewModel extends ChangeNotifier {
 
   Future<bool> voidEntry(LedgerEntry entry) =>
       _write(VoidEntryRequest(accountId: entry.accountId, entryId: entry.id));
+
+  /// Voids [original] and saves [draft] in its place.
+  Future<bool> fixEntry(LedgerEntry original, EntryDraft draft) =>
+      _write(FixEntryRequest(entryId: original.id, draft: draft));
 
   /// Sends the write that got no reply again, with the same request ID.
   Future<bool> retry() async {
@@ -296,6 +354,7 @@ class LedgerViewModel extends ChangeNotifier {
     _pending = null;
     _saveStatus = SaveStatus.idle;
     _saveError = null;
+    _categories.clear();
     notifyListeners();
   }
 
@@ -304,7 +363,11 @@ class LedgerViewModel extends ChangeNotifier {
     // The same write again keeps its request ID, so it is counted once.
     final pending = _pending?.request == request
         ? _pending!
-        : PendingWrite(request, _newRequestId());
+        : PendingWrite(
+            request,
+            _newRequestId(),
+            voidRequestId: request is FixEntryRequest ? _newRequestId() : null,
+          );
     return _send(pending);
   }
 
@@ -322,15 +385,7 @@ class LedgerViewModel extends ChangeNotifier {
             requestId: pending.requestId,
           );
         case SaveEntryRequest(:final draft):
-          final saved = await _repository.createTransaction(
-            accountId: draft.accountId,
-            kind: draft.kind,
-            amountMinor: draft.amountMinor,
-            requestId: pending.requestId,
-            occurredOn: draft.occurredOn,
-            category: draft.category,
-            detail: draft.detail,
-          );
+          final saved = await _create(draft, pending.requestId);
           _showBalance(draft.accountId, saved.balanceMinor);
         case VoidEntryRequest(:final accountId, :final entryId):
           final saved = await _repository.voidTransaction(
@@ -339,6 +394,17 @@ class LedgerViewModel extends ChangeNotifier {
             requestId: pending.requestId,
           );
           _showBalance(accountId, saved.balanceMinor);
+        case FixEntryRequest(:final entryId, :final draft):
+          // Void first. If the new entry then fails, the old one is marked
+          // voided and the form keeps the values for Retry. The other order
+          // could leave both entries counted.
+          await _repository.voidTransaction(
+            accountId: draft.accountId,
+            entryId: entryId,
+            requestId: pending.voidRequestId!,
+          );
+          final saved = await _create(draft, pending.requestId);
+          _showBalance(draft.accountId, saved.balanceMinor);
       }
     } on LedgerException catch (e) {
       if (generation != _generation) return false;
@@ -347,7 +413,7 @@ class LedgerViewModel extends ChangeNotifier {
         return false;
       }
       _saveStatus = SaveStatus.failed;
-      _saveError = e.message;
+      _saveError = _problemFor(e.code);
       // Only a lost reply may have saved the change. Other errors need new
       // input, so the next try gets a new request ID.
       if (e.code != LedgerErrorCode.noReply) _pending = null;
@@ -357,7 +423,7 @@ class LedgerViewModel extends ChangeNotifier {
       // Unknown outcome: keep the request ID for a retry.
       if (generation != _generation) return false;
       _saveStatus = SaveStatus.failed;
-      _saveError = _unexpected;
+      _saveError = LedgerProblem.unexpected;
       notifyListeners();
       return false;
     }
@@ -368,6 +434,33 @@ class LedgerViewModel extends ChangeNotifier {
     await Future.wait([loadAccounts(), refreshHistory()]);
     return true;
   }
+
+  Future<SavedEntry> _create(EntryDraft draft, String requestId) =>
+      _repository.createTransaction(
+        accountId: draft.accountId,
+        kind: draft.kind,
+        amountMinor: draft.amountMinor,
+        requestId: requestId,
+        occurredOn: draft.occurredOn,
+        category: draft.category,
+        detail: draft.detail,
+      );
+
+  void _learnCategories(Iterable<HistoryItem> items) {
+    for (final item in items) {
+      final category = item.entry.category?.trim();
+      if (item.voided || category == null || category.isEmpty) continue;
+      _categories.putIfAbsent(category.toLowerCase(), () => category);
+    }
+  }
+
+  static LedgerProblem _problemFor(LedgerErrorCode code) => switch (code) {
+    LedgerErrorCode.forbidden => LedgerProblem.forbidden,
+    LedgerErrorCode.invalidInput => LedgerProblem.invalidInput,
+    LedgerErrorCode.noReply => LedgerProblem.noReply,
+    // Handled before: the session ends.
+    LedgerErrorCode.notSignedIn => LedgerProblem.unexpected,
+  };
 
   /// Shows the balance from the server's reply right away.
   void _showBalance(String accountId, int balanceMinor) {

@@ -42,7 +42,7 @@ void main() {
 
       expect(await vm.saveEntry(draft), isFalse);
       expect(vm.canRetry, isTrue);
-      expect(vm.saveError, 'No reply.');
+      expect(vm.saveError, LedgerProblem.noReply);
 
       expect(await vm.retry(), isTrue);
       expect(repo.requestIds, ['req-1', 'req-1']);
@@ -69,7 +69,7 @@ void main() {
         repo.writeErrors.add(_invalid);
         expect(await vm.saveEntry(draft), isFalse);
         expect(vm.canRetry, isFalse);
-        expect(vm.saveError, 'Bad amount.');
+        expect(vm.saveError, LedgerProblem.invalidInput);
 
         await vm.saveEntry(draft);
         expect(repo.requestIds, ['req-1', 'req-2']);
@@ -97,6 +97,31 @@ void main() {
       expect(repo.requestIds, ['req-1', 'req-1', 'req-2', 'req-2']);
     });
 
+    test('a fix voids first, then saves, each with its own ID', () async {
+      final fixed = EntryDraft.fromEntry(_entry('e-1'));
+      await vm.fixEntry(_entry('e-1'), fixed);
+      expect(repo.calls, ['void e-1 req-2', 'create req-1']);
+    });
+
+    test(
+      'a fix with a lost reply retries both steps with the same IDs',
+      () async {
+        final draft = EntryDraft.fromEntry(_entry('e-1'));
+        // The void is saved, the new entry's reply is lost.
+        repo.writeErrors.addAll([null, _noReply]);
+        expect(await vm.fixEntry(_entry('e-1'), draft), isFalse);
+        expect(vm.canRetry, isTrue);
+
+        expect(await vm.retry(), isTrue);
+        expect(repo.calls, [
+          'void e-1 req-2',
+          'create req-1',
+          'void e-1 req-2',
+          'create req-1',
+        ]);
+      },
+    );
+
     test('shows Saving while it waits for the server', () async {
       repo.hold = Completer<void>();
       final saving = vm.saveEntry(draft);
@@ -105,6 +130,28 @@ void main() {
       await saving;
       expect(vm.saving, isFalse);
     });
+  });
+
+  group('categories', () {
+    test(
+      'remembers categories from loaded entries, one spelling each',
+      () async {
+        repo.recentEntries = [
+          HistoryItem(_entry('e-1', category: 'Food')),
+          HistoryItem(_entry('e-2', category: 'food ')),
+          HistoryItem(_entry('e-3', category: 'Books')),
+          HistoryItem(_entry('e-4', category: 'Wrong'), voided: true),
+        ];
+        await vm.loadAccounts();
+        expect(vm.knownCategories, ['Books', 'Food']);
+        expect(vm.knownSpelling(' FOOD '), 'Food');
+        expect(vm.knownSpelling('Travel'), 'Travel');
+        expect(vm.knownSpelling('  '), isNull);
+
+        vm.clear();
+        expect(vm.knownCategories, isEmpty);
+      },
+    );
   });
 
   group('balance', () {
@@ -170,7 +217,7 @@ void main() {
   });
 }
 
-LedgerEntry _entry(String id) => LedgerEntry(
+LedgerEntry _entry(String id, {String? category}) => LedgerEntry(
   id: id,
   accountId: 'acc-1',
   kind: EntryKind.paidForParty,
@@ -178,6 +225,7 @@ LedgerEntry _entry(String id) => LedgerEntry(
   balanceDeltaMinor: 150,
   recordedAt: DateTime.utc(2026, 11, 26),
   recordedBy: 'user-owner',
+  category: category,
 );
 
 /// Returns fixed data. Its balances do not follow any rule, so a test can
@@ -191,8 +239,12 @@ class _FakeLedgerRepository implements LedgerRepository {
 
   final requestIds = <String>[];
 
-  /// Thrown by the next writes, one per write, before they succeed.
-  final writeErrors = <LedgerException>[];
+  /// The writes in order, such as `void e-1 req-2` or `create req-1`.
+  final calls = <String>[];
+
+  /// Thrown by the next writes, one per write. Null lets that write pass.
+  final writeErrors = <LedgerException?>[];
+  List<HistoryItem> recentEntries = const [];
   LedgerException? listError;
   Completer<void>? hold;
   Completer<void>? holdReads;
@@ -205,7 +257,10 @@ class _FakeLedgerRepository implements LedgerRepository {
   Future<void> _write(String requestId) async {
     requestIds.add(requestId);
     if (hold != null) await hold!.future;
-    if (writeErrors.isNotEmpty) throw writeErrors.removeAt(0);
+    if (writeErrors.isNotEmpty) {
+      final error = writeErrors.removeAt(0);
+      if (error != null) throw error;
+    }
     balance = replyBalance;
   }
 
@@ -217,7 +272,7 @@ class _FakeLedgerRepository implements LedgerRepository {
       role: ViewerRole.owner,
       ownerName: 'Rik',
       accounts: [_summary],
-      recentEntries: const [],
+      recentEntries: recentEntries,
     );
   }
 
@@ -260,6 +315,7 @@ class _FakeLedgerRepository implements LedgerRepository {
     String? category,
     String? detail,
   }) async {
+    calls.add('create $requestId');
     await _write(requestId);
     return SavedEntry(entry: _entry('saved'), balanceMinor: replyBalance);
   }
@@ -270,6 +326,7 @@ class _FakeLedgerRepository implements LedgerRepository {
     required String entryId,
     required String requestId,
   }) async {
+    calls.add('void $entryId $requestId');
     await _write(requestId);
     return SavedEntry(entry: _entry('void'), balanceMinor: replyBalance);
   }

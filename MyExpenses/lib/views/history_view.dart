@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../repositories/ledger_repository.dart';
 import '../view_models/ledger_view_model.dart';
+import 'entry_form_view.dart';
 import 'widgets/entry_tile.dart';
-import 'widgets/formatting.dart';
+import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
 import 'widgets/void_entry.dart';
 
@@ -19,15 +20,16 @@ class HistoryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return ListenableBuilder(
       listenable: ledger,
       builder: (context, _) {
         final history = ledger.history?.summary.account.id == accountId
             ? ledger.history
             : null;
-        final name =
-            history?.summary.account.displayName ??
-            ledger.accountName(accountId);
+        final account =
+            history?.summary.account ?? ledger.accountFor(accountId);
+        final name = account == null ? '' : l10n.accountName(account);
         final month = ledger.month;
         final amountStyle = Theme.of(context).textTheme.titleSmall;
 
@@ -35,9 +37,10 @@ class HistoryView extends StatelessWidget {
           item: item,
           ownerView: ledger.isOwner,
           ownerName: ledger.ownerName,
-          accountName: item.entry.accountId == accountId
-              ? null
-              : ledger.accountName(item.entry.accountId),
+          accountName: _otherAccountName(l10n, item.entry.accountId),
+          onFix: canFix(ledger, item.entry)
+              ? () => openFixForm(context, ledger, item.entry)
+              : null,
           onVoid: ledger.isOwner
               ? () => confirmAndVoid(context, ledger, item.entry)
               : null,
@@ -49,7 +52,7 @@ class HistoryView extends StatelessWidget {
         );
 
         return Scaffold(
-          appBar: AppBar(title: Text('History · $name')),
+          appBar: AppBar(title: Text(l10n.historyTitle(name))),
           body: history == null
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
@@ -65,20 +68,20 @@ class HistoryView extends StatelessWidget {
                               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                               child: Row(
                                 children: [
-                                  const Text('Show'),
+                                  Text(l10n.historyShow),
                                   const SizedBox(width: 12),
                                   DropdownButton<String>(
                                     key: const Key('month'),
                                     value: month ?? _allMonths,
                                     items: [
-                                      const DropdownMenuItem(
+                                      DropdownMenuItem(
                                         value: _allMonths,
-                                        child: Text('All months'),
+                                        child: Text(l10n.allMonths),
                                       ),
                                       for (final m in history.months)
                                         DropdownMenuItem(
                                           value: m,
-                                          child: Text(formatMonth(m)),
+                                          child: Text(l10n.formatMonth(m)),
                                         ),
                                     ],
                                     onChanged: (m) => ledger.setMonth(
@@ -92,47 +95,49 @@ class HistoryView extends StatelessWidget {
                               Padding(
                                 padding: const EdgeInsets.all(16),
                                 child: Text(
-                                  ledger.historyError!,
+                                  l10n.ledgerProblem(ledger.historyError!),
                                   style: TextStyle(
                                     color: Theme.of(context).colorScheme.error,
                                   ),
                                 ),
                               ),
-                            const SectionHeader('Spending by month'),
+                            SectionHeader(l10n.spendingByMonth),
                             if (history.monthlySpendingMinor.isEmpty &&
                                 history.undatedSpendingMinor == 0)
-                              note('No spending yet.'),
+                              note(l10n.noSpending),
                             for (final e
                                 in history.monthlySpendingMinor.entries)
                               ListTile(
-                                title: Text(formatMonth(e.key)),
+                                title: Text(l10n.formatMonth(e.key)),
                                 trailing: Text(
-                                  formatAmount(e.value),
+                                  l10n.formatAmount(e.value),
                                   style: amountStyle,
                                 ),
                               ),
                             if (history.undatedSpendingMinor > 0)
                               ListTile(
-                                title: const Text('Date not recorded'),
-                                subtitle: const Text(
-                                  'Not in the monthly totals',
-                                ),
+                                title: Text(l10n.dateNotRecorded),
+                                subtitle: Text(l10n.notInMonthlyTotals),
                                 trailing: Text(
-                                  formatAmount(history.undatedSpendingMinor),
+                                  l10n.formatAmount(
+                                    history.undatedSpendingMinor,
+                                  ),
                                   style: amountStyle,
                                 ),
                               ),
                             SectionHeader(
                               month == null
-                                  ? 'Entries'
-                                  : 'Entries in ${formatMonth(month)}',
+                                  ? l10n.entries
+                                  : l10n.entriesInMonth(
+                                      l10n.formatMonth(month),
+                                    ),
                             ),
                             if (history.entries.isEmpty)
-                              note('No dated entries.'),
+                              note(l10n.noDatedEntries),
                             for (final item in history.entries) tile(item),
-                            const SectionHeader('Date not recorded'),
+                            SectionHeader(l10n.dateNotRecorded),
                             if (history.undatedEntries.isEmpty)
-                              note('Every entry has a date.'),
+                              note(l10n.everyEntryHasDate),
                             for (final item in history.undatedEntries)
                               tile(item),
                           ],
@@ -144,5 +149,11 @@ class HistoryView extends StatelessWidget {
         );
       },
     );
+  }
+
+  String? _otherAccountName(AppLocalizations l10n, String entryAccountId) {
+    if (entryAccountId == accountId) return null;
+    final account = ledger.accountFor(entryAccountId);
+    return account == null ? null : l10n.accountName(account);
   }
 }

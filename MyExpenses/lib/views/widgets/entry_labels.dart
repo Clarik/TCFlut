@@ -1,63 +1,60 @@
+import '../../l10n/app_localizations.dart';
 import '../../models/entry_kind.dart';
 
 /// What happened, in plain words, from the viewer's side.
 String entryTitle(
+  AppLocalizations l10n,
   EntryKind kind, {
   required bool ownerView,
   required String ownerName,
 }) {
-  if (ownerView) {
-    return switch (kind) {
-      EntryKind.paidForParty => 'I paid for them',
-      EntryKind.advanceToParty => 'I advanced money',
-      EntryKind.repaymentReceived => 'Paid me back',
-      EntryKind.partyPaidForMe => 'They paid for me',
-      EntryKind.repaymentSent => 'I paid them back',
-      EntryKind.spentFromAdvance => 'Spent from an advance',
-      EntryKind.personalExpense => 'Personal expense',
-      EntryKind.openingBalance => 'Opening balance',
-      EntryKind.legacyEntry => 'Old record',
-      EntryKind.voidEntry => 'Correction',
-    };
+  if (!ownerView) {
+    switch (kind) {
+      case EntryKind.paidForParty:
+        return l10n.memberKindPaidForParty(ownerName);
+      case EntryKind.advanceToParty:
+        return l10n.memberKindAdvanceToParty(ownerName);
+      case EntryKind.repaymentReceived:
+        return l10n.memberKindRepaymentReceived(ownerName);
+      case EntryKind.partyPaidForMe:
+        return l10n.memberKindPartyPaidForMe(ownerName);
+      case EntryKind.repaymentSent:
+        return l10n.memberKindRepaymentSent(ownerName);
+      default:
+        break;
+    }
   }
   return switch (kind) {
-    EntryKind.paidForParty => '$ownerName paid for you',
-    EntryKind.advanceToParty => 'Advance from $ownerName',
-    EntryKind.repaymentReceived => 'You paid $ownerName back',
-    EntryKind.partyPaidForMe => 'You paid for $ownerName',
-    EntryKind.repaymentSent => '$ownerName paid you back',
-    EntryKind.spentFromAdvance => 'Spent from an advance',
-    EntryKind.personalExpense => 'Personal expense',
-    EntryKind.openingBalance => 'Opening balance',
-    EntryKind.legacyEntry => 'Old record',
-    EntryKind.voidEntry => 'Correction',
+    EntryKind.paidForParty => l10n.kindPaidForParty,
+    EntryKind.advanceToParty => l10n.kindAdvanceToParty,
+    EntryKind.repaymentReceived => l10n.kindRepaymentReceived,
+    EntryKind.partyPaidForMe => l10n.kindPartyPaidForMe,
+    EntryKind.repaymentSent => l10n.kindRepaymentSent,
+    EntryKind.spentFromAdvance => l10n.kindSpentFromAdvance,
+    EntryKind.personalExpense => l10n.kindPersonalExpense,
+    EntryKind.openingBalance => l10n.kindOpeningBalance,
+    EntryKind.legacyEntry => l10n.kindLegacyEntry,
+    EntryKind.voidEntry => l10n.kindVoidEntry,
   };
 }
 
 /// How the entry changes the balance, shown on the entry form.
-String entryEffect(EntryKind kind, {required bool ownerView}) {
+String entryEffect(
+  AppLocalizations l10n,
+  EntryKind kind, {
+  required bool ownerView,
+}) {
   if (!ownerView && kind == EntryKind.spentFromAdvance) {
-    return 'Records a purchase made with money you got earlier. '
-        'The balance does not change.';
+    return l10n.effectMemberSpentFromAdvance;
   }
   return switch (kind) {
-    EntryKind.paidForParty =>
-      'You paid an expense for them. They owe you this amount more.',
-    EntryKind.advanceToParty =>
-      'You gave them money to spend later. They owe you this amount more.',
-    EntryKind.repaymentReceived =>
-      'They gave money back. They owe you this amount less. '
-          'It can cover several expenses or leave a credit.',
-    EntryKind.partyPaidForMe =>
-      'They paid a bill for you. They owe you this amount less. '
-          'It counts as your own spending.',
-    EntryKind.repaymentSent =>
-      'You gave money back to them. You owe them this amount less.',
-    EntryKind.spentFromAdvance =>
-      'A purchase made with money you advanced. The balance does not '
-          'change, because the advance already counted.',
-    EntryKind.personalExpense =>
-      'Your own spending. It does not change any tracked balance.',
+    EntryKind.paidForParty => l10n.effectPaidForParty,
+    EntryKind.advanceToParty => l10n.effectAdvanceToParty,
+    EntryKind.repaymentReceived => l10n.effectRepaymentReceived,
+    EntryKind.partyPaidForMe => l10n.effectPartyPaidForMe,
+    EntryKind.repaymentSent => l10n.effectRepaymentSent,
+    EntryKind.spentFromAdvance => l10n.effectSpentFromAdvance,
+    EntryKind.personalExpense => l10n.effectPersonalExpense,
     EntryKind.openingBalance ||
     EntryKind.legacyEntry ||
     EntryKind.voidEntry => '',

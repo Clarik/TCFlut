@@ -11,7 +11,7 @@ class AuthUser {
   final String displayName;
 }
 
-/// A failed sign-in. [message] is safe to show to the user.
+/// The email or password is wrong. Other failures use other exceptions.
 class AuthException implements Exception {
   const AuthException(this.message);
 

@@ -4,22 +4,22 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_expenses/app.dart';
+import 'package:my_expenses/models/entry_kind.dart';
 import 'package:my_expenses/repositories/local/local_auth_repository.dart';
 import 'package:my_expenses/repositories/local/local_ledger_repository.dart';
 import 'package:my_expenses/repositories/local/local_store.dart';
 import 'package:my_expenses/repositories/local/local_test_tools.dart';
+import 'package:my_expenses/repositories/settings_store.dart';
 import 'package:my_expenses/view_models/auth_view_model.dart';
 import 'package:my_expenses/view_models/ledger_view_model.dart';
+import 'package:my_expenses/view_models/settings_view_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('owner, no-access, and member flows', (tester) async {
-    tester.view.physicalSize = const Size(1000, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
+    _tallScreen(tester);
     final tools = await _startApp(tester);
 
     // Open the app with no login: sign-in, no expense data.
@@ -147,17 +147,153 @@ void main() {
     await tester.pumpAndSettle();
 
     // Close and reopen the app: the session and the data are still there.
-    final saved = {
-      for (final key in (await SharedPreferences.getInstance()).getKeys())
-        key: (await SharedPreferences.getInstance()).get(key)!,
-    };
-    SharedPreferences.setMockInitialValues(saved);
-    await _startApp(tester);
+    await _reopenApp(tester);
     expect(find.text('Hi, Sam'), findsOneWidget);
     await tester.tap(find.text('You owe Rik 500'));
     await tester.pumpAndSettle();
     expect(find.text('Spending: 190'), findsOneWidget);
   });
+
+  testWidgets('the language changes at once and stays after reopening', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+
+    await _pickLanguage(tester, 'Bahasa Indonesia');
+    expect(find.text('Masuk'), findsOneWidget);
+    expect(find.text('Sign in'), findsNothing);
+
+    await _signIn(tester, 'owner@test.local', 'owner123', button: 'Masuk');
+    expect(find.text('Akun yang dipantau'), findsOneWidget);
+    expect(find.text('Mereka berutang 80 kepada Anda'), findsOneWidget);
+    // The Personal account's name follows the language.
+    expect(find.textContaining('· Pribadi'), findsWidgets);
+
+    // Indonesian groups thousands with dots.
+    await tester.tap(find.text('Book club'));
+    await tester.pumpAndSettle();
+    await _addEntry(tester, button: 'Tambah transaksi', amount: '1500');
+    expect(find.text('Mereka berutang 1.580 kepada Anda'), findsOneWidget);
+    // Material's own texts are translated too: "Back" is "Kembali".
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+
+    await _reopenApp(tester);
+    expect(find.text('Akun yang dipantau'), findsOneWidget);
+
+    await _pickLanguage(tester, 'English');
+    expect(find.text('Tracked accounts'), findsOneWidget);
+    expect(find.text('They owe you 1,580'), findsOneWidget);
+  });
+
+  testWidgets('settle up, fix an entry, category suggestions, amount preview', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Book club'));
+    await tester.pumpAndSettle();
+    expect(find.text('They owe you 80'), findsOneWidget);
+
+    // Settle up opens Paid me back with the balance filled in.
+    await tester.tap(find.byKey(const Key('settle-up')));
+    await tester.pumpAndSettle();
+    expect(_kind(tester), EntryKind.repaymentReceived);
+    expect(_fieldText(tester, 'amount'), '80');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Settled'), findsOneWidget);
+    expect(find.byKey(const Key('settle-up')), findsNothing);
+
+    // The amount is shown with separators while typing, and the category
+    // field suggests one used before.
+    await tester.tap(find.text('Add entry'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '1500000');
+    await tester.pump();
+    expect(find.text('You entered 1,500,000'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('category')), 'bo');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Books'));
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester, 'category'), 'Books');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('They owe you 1,500,000'), findsOneWidget);
+
+    // Fix it: the amount should have been 150. "books" is saved with the
+    // spelling used before.
+    final wrongTile = find.ancestor(
+      of: find.text('1,500,000'),
+      matching: find.byType(ListTile),
+    );
+    await tester.tap(
+      find.descendant(of: wrongTile, matching: find.byTooltip('More')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fix this entry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fix entry'), findsOneWidget);
+    expect(_kind(tester), EntryKind.paidForParty);
+    expect(_fieldText(tester, 'amount'), '1500000');
+    expect(_fieldText(tester, 'category'), 'Books');
+    await tester.enterText(find.byKey(const Key('amount')), '150');
+    await tester.enterText(find.byKey(const Key('category')), 'books');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('They owe you 150'), findsOneWidget);
+    expect(
+      find.descendant(of: wrongTile, matching: find.text('Voided')),
+      findsOneWidget,
+    );
+    final fixedTile = find.ancestor(
+      of: find.text('150'),
+      matching: find.byType(ListTile),
+    );
+    expect(
+      find.descendant(
+        of: fixedTile,
+        matching: find.text('I paid for them · Books'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('sign-in: Enter moves on and signs in, the eye shows the '
+      'password', (tester) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    EditableText password() => tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('password')),
+        matching: find.byType(EditableText),
+      ),
+    );
+
+    expect(password().obscureText, isTrue);
+    await tester.tap(find.byKey(const Key('show-password')));
+    await tester.pump();
+    expect(password().obscureText, isFalse);
+
+    await tester.enterText(find.byKey(const Key('email')), 'owner@test.local');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(password().focusNode.hasFocus, isTrue);
+
+    await tester.enterText(find.byKey(const Key('password')), 'owner123');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Tracked accounts'), findsOneWidget);
+  });
+}
+
+void _tallScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1000, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
 }
 
 Future<LocalTestTools> _startApp(WidgetTester tester) async {
@@ -173,11 +309,15 @@ Future<LocalTestTools> _startApp(WidgetTester tester) async {
     ledgerRepository,
     onSessionExpired: auth.signOut,
   );
+  final settings = SettingsViewModel(
+    SettingsStore(await SharedPreferences.getInstance()),
+  );
   await tester.pumpWidget(
     MyExpensesApp(
       key: UniqueKey(),
       auth: auth,
       ledger: ledger,
+      settings: settings,
       localTools: tools,
     ),
   );
@@ -186,12 +326,47 @@ Future<LocalTestTools> _startApp(WidgetTester tester) async {
   return tools;
 }
 
-Future<void> _signIn(WidgetTester tester, String email, String password) async {
-  await tester.enterText(find.byKey(const Key('email')), email);
-  await tester.enterText(find.byKey(const Key('password')), password);
-  await tester.tap(find.text('Sign in'));
+/// Closes the app and opens it again with what it saved.
+Future<void> _reopenApp(WidgetTester tester) async {
+  final prefs = await SharedPreferences.getInstance();
+  SharedPreferences.setMockInitialValues({
+    for (final key in prefs.getKeys()) key: prefs.get(key)!,
+  });
+  await _startApp(tester);
+}
+
+Future<void> _pickLanguage(WidgetTester tester, String name) async {
+  await tester.tap(find.byKey(const Key('settings')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(name));
   await tester.pumpAndSettle();
 }
+
+Future<void> _signIn(
+  WidgetTester tester,
+  String email,
+  String password, {
+  String button = 'Sign in',
+}) async {
+  await tester.enterText(find.byKey(const Key('email')), email);
+  await tester.enterText(find.byKey(const Key('password')), password);
+  await tester.tap(find.text(button));
+  await tester.pumpAndSettle();
+}
+
+String _fieldText(WidgetTester tester, String key) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: find.byKey(Key(key)),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .controller
+    .text;
+
+EntryKind? _kind(WidgetTester tester) => tester
+    .widget<DropdownButtonFormField<EntryKind>>(find.byKey(const Key('kind')))
+    .initialValue;
 
 Future<void> _addEntry(
   WidgetTester tester, {

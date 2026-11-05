@@ -1,15 +1,61 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/entry_kind.dart';
+import '../models/ledger_entry.dart';
 import '../models/tracked_account.dart';
 import '../view_models/ledger_view_model.dart';
 import 'widgets/entry_labels.dart';
-import 'widgets/formatting.dart';
+import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
 
-/// Records one entry. Shows Saving while it waits, and Retry (same request
-/// ID) when the reply is lost.
+/// What the owner can record in a tracked account.
+const ownerPartyKinds = [
+  EntryKind.paidForParty,
+  EntryKind.advanceToParty,
+  EntryKind.repaymentReceived,
+  EntryKind.partyPaidForMe,
+  EntryKind.repaymentSent,
+  EntryKind.spentFromAdvance,
+];
+
+/// What the owner can record in [account].
+List<EntryKind> ownerKindsFor(TrackedAccount account) =>
+    account.isPersonal ? const [EntryKind.personalExpense] : ownerPartyKinds;
+
+/// Whether the owner can fix [entry] with the form. Imported entries, such
+/// as an opening balance, can only be voided.
+bool canFix(LedgerViewModel ledger, LedgerEntry entry) {
+  final account = ledger.accountFor(entry.accountId);
+  return ledger.isOwner &&
+      account != null &&
+      ownerKindsFor(account).contains(entry.kind);
+}
+
+/// Opens the form filled with [entry]. Saving voids [entry] and saves the
+/// new values in its place.
+void openFixForm(
+  BuildContext context,
+  LedgerViewModel ledger,
+  LedgerEntry entry,
+) {
+  final account = ledger.accountFor(entry.accountId);
+  if (account == null) return;
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EntryFormView(
+        ledger: ledger,
+        account: account,
+        kinds: ownerKindsFor(account),
+        initialKind: entry.kind,
+        replaces: entry,
+      ),
+    ),
+  );
+}
+
+/// Records one entry, or fixes one. Shows Saving while it waits, and Retry
+/// (same request ID) when the reply is lost.
 class EntryFormView extends StatefulWidget {
   const EntryFormView({
     super.key,
@@ -17,6 +63,8 @@ class EntryFormView extends StatefulWidget {
     required this.account,
     required this.kinds,
     required this.initialKind,
+    this.initialAmountMinor,
+    this.replaces,
   });
 
   final LedgerViewModel ledger;
@@ -26,18 +74,35 @@ class EntryFormView extends StatefulWidget {
   final List<EntryKind> kinds;
   final EntryKind initialKind;
 
+  /// Fills in the amount, as Settle up does.
+  final int? initialAmountMinor;
+
+  /// The entry being fixed. The form starts with its values.
+  final LedgerEntry? replaces;
+
   @override
   State<EntryFormView> createState() => _EntryFormViewState();
 }
 
 class _EntryFormViewState extends State<EntryFormView> {
   final _formKey = GlobalKey<FormState>();
-  final _amount = TextEditingController();
-  final _category = TextEditingController();
-  final _detail = TextEditingController();
+  late final _amount = TextEditingController(
+    text: '${widget.replaces?.amountMinor ?? widget.initialAmountMinor ?? ''}',
+  );
+  late final _category = TextEditingController(
+    text: widget.replaces?.category ?? '',
+  );
+  late final _detail = TextEditingController(
+    text: widget.replaces?.detail ?? '',
+  );
+  final _categoryFocus = FocusNode();
   late EntryKind _kind = widget.initialKind;
-  late String? _date = _defaultDate(widget.initialKind);
-  bool _dateChanged = false;
+  late String? _date = widget.replaces == null
+      ? _defaultDate(widget.initialKind)
+      : widget.replaces!.occurredOn;
+
+  /// A fix keeps the old date when the kind changes.
+  late bool _dateChanged = widget.replaces != null;
 
   @override
   void initState() {
@@ -53,6 +118,7 @@ class _EntryFormViewState extends State<EntryFormView> {
     _amount.dispose();
     _category.dispose();
     _detail.dispose();
+    _categoryFocus.dispose();
     super.dispose();
   }
 
@@ -60,11 +126,12 @@ class _EntryFormViewState extends State<EntryFormView> {
   static String? _defaultDate(EntryKind kind) =>
       kind.isPurchase ? toIsoDate(DateTime.now()) : null;
 
-  String get _title {
-    if (widget.kinds.length > 1) return 'Add entry';
+  String _title(AppLocalizations l10n) {
+    if (widget.replaces != null) return l10n.fixEntryTitle;
+    if (widget.kinds.length > 1) return l10n.addEntry;
     return widget.kinds.single == EntryKind.spentFromAdvance
-        ? 'Add spending'
-        : 'Add expense';
+        ? l10n.addSpending
+        : l10n.addExpense;
   }
 
   void _setKind(EntryKind kind) {
@@ -96,23 +163,25 @@ class _EntryFormViewState extends State<EntryFormView> {
     });
   }
 
-  String? _validateAmount(String? text) {
-    final value = int.tryParse(text ?? '');
-    if (value == null || value <= 0) return 'Enter an amount above zero.';
-    return null;
-  }
-
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    final ledger = widget.ledger;
     final draft = EntryDraft(
       accountId: widget.account.id,
       kind: _kind,
       amountMinor: int.parse(_amount.text),
       occurredOn: _date,
-      category: _kind.isPurchase ? _clean(_category.text) : null,
+      category: _kind.isPurchase ? ledger.knownSpelling(_category.text) : null,
       detail: _clean(_detail.text),
     );
-    await _finish(() => widget.ledger.saveEntry(draft));
+    final original = widget.replaces;
+    if (original == null) return _finish(() => ledger.saveEntry(draft));
+    if (draft == EntryDraft.fromEntry(original)) {
+      // Nothing changed, so there is nothing to fix.
+      Navigator.of(context).pop();
+      return;
+    }
+    await _finish(() => ledger.fixEntry(original, draft));
   }
 
   Future<void> _finish(Future<bool> Function() action) async {
@@ -133,9 +202,19 @@ class _EntryFormViewState extends State<EntryFormView> {
   static String? _clean(String text) =>
       text.trim().isEmpty ? null : text.trim();
 
+  /// Categories used before that contain what the user typed.
+  Iterable<String> _categoryOptions(TextEditingValue value) {
+    final typed = value.text.trim().toLowerCase();
+    return widget.ledger.knownCategories.where((category) {
+      final lower = category.toLowerCase();
+      return lower != typed && lower.contains(typed);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final ledger = widget.ledger;
+    final l10n = context.l10n;
     return ListenableBuilder(
       listenable: ledger,
       builder: (context, _) {
@@ -143,8 +222,9 @@ class _EntryFormViewState extends State<EntryFormView> {
         final saving = ledger.saving;
         final canRetry = ledger.canRetry;
         final locked = saving || canRetry;
+        final saveError = ledger.saveError;
         return Scaffold(
-          appBar: AppBar(title: Text(_title)),
+          appBar: AppBar(title: Text(_title(l10n))),
           body: Form(
             key: _formKey,
             child: ListView(
@@ -155,17 +235,26 @@ class _EntryFormViewState extends State<EntryFormView> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        widget.account.displayName,
+                        l10n.accountName(widget.account),
                         style: theme.textTheme.titleMedium,
                       ),
                       const SizedBox(height: 16),
+                      if (widget.replaces != null) ...[
+                        _NoteBox(
+                          icon: Icons.edit_note,
+                          text: l10n.fixEntryNote,
+                          background: theme.colorScheme.tertiaryContainer,
+                          foreground: theme.colorScheme.onTertiaryContainer,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       if (widget.kinds.length > 1) ...[
                         DropdownButtonFormField<EntryKind>(
                           key: const Key('kind'),
                           initialValue: _kind,
-                          decoration: const InputDecoration(
-                            labelText: 'What happened',
-                            border: OutlineInputBorder(),
+                          decoration: InputDecoration(
+                            labelText: l10n.whatHappened,
+                            border: const OutlineInputBorder(),
                           ),
                           items: [
                             for (final kind in widget.kinds)
@@ -173,6 +262,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                                 value: kind,
                                 child: Text(
                                   entryTitle(
+                                    l10n,
                                     kind,
                                     ownerView: ledger.isOwner,
                                     ownerName: ledger.ownerName,
@@ -190,53 +280,74 @@ class _EntryFormViewState extends State<EntryFormView> {
                       ],
                       _NoteBox(
                         icon: Icons.info_outline,
-                        text: entryEffect(_kind, ownerView: ledger.isOwner),
+                        text: entryEffect(
+                          l10n,
+                          _kind,
+                          ownerView: ledger.isOwner,
+                        ),
                         background: theme.colorScheme.secondaryContainer,
                         foreground: theme.colorScheme.onSecondaryContainer,
                       ),
                       const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('amount'),
-                        controller: _amount,
-                        enabled: !locked,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(12),
-                        ],
-                        decoration: const InputDecoration(
-                          labelText: 'Amount',
-                          helperText: 'Whole number',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: _validateAmount,
+                      ListenableBuilder(
+                        listenable: _amount,
+                        builder: (context, _) {
+                          final typed = int.tryParse(_amount.text);
+                          return TextFormField(
+                            key: const Key('amount'),
+                            controller: _amount,
+                            enabled: !locked,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(12),
+                            ],
+                            decoration: InputDecoration(
+                              labelText: l10n.amountLabel,
+                              // Shows "1,500,000", so a missing or extra
+                              // zero is easy to see.
+                              helperText: typed == null || typed <= 0
+                                  ? l10n.amountHelper
+                                  : l10n.amountPreview(
+                                      l10n.formatAmount(typed),
+                                    ),
+                              border: const OutlineInputBorder(),
+                            ),
+                            validator: (text) {
+                              final value = int.tryParse(text ?? '');
+                              return value == null || value <= 0
+                                  ? l10n.amountInvalid
+                                  : null;
+                            },
+                          );
+                        },
                       ),
                       const SizedBox(height: 16),
                       InputDecorator(
-                        decoration: const InputDecoration(
-                          labelText: 'Date (optional)',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: l10n.dateOptional,
+                          border: const OutlineInputBorder(),
                         ),
                         child: Row(
                           children: [
                             Expanded(
                               child: Text(
                                 _date == null
-                                    ? 'Date not recorded'
-                                    : formatDate(_date!),
+                                    ? l10n.dateNotRecorded
+                                    : l10n.formatDate(_date!),
                                 key: const Key('date'),
                               ),
                             ),
                             TextButton(
                               onPressed: locked ? null : _pickDate,
                               child: Text(
-                                _date == null ? 'Set date' : 'Change',
+                                _date == null ? l10n.setDate : l10n.changeDate,
                               ),
                             ),
                             if (_date != null)
                               IconButton(
                                 key: const Key('clear-date'),
-                                tooltip: 'Clear date',
+                                tooltip: l10n.clearDate,
                                 icon: const Icon(Icons.clear),
                                 onPressed: locked ? null : _clearDate,
                               ),
@@ -245,15 +356,26 @@ class _EntryFormViewState extends State<EntryFormView> {
                       ),
                       const SizedBox(height: 16),
                       if (_kind.isPurchase) ...[
-                        TextFormField(
-                          key: const Key('category'),
-                          controller: _category,
-                          enabled: !locked,
-                          decoration: const InputDecoration(
-                            labelText: 'Category (optional)',
-                            hintText: 'Food, Travel, Books…',
-                            border: OutlineInputBorder(),
-                          ),
+                        Autocomplete<String>(
+                          textEditingController: _category,
+                          focusNode: _categoryFocus,
+                          optionsBuilder: _categoryOptions,
+                          fieldViewBuilder:
+                              (context, controller, focusNode, onSubmitted) =>
+                                  TextFormField(
+                                    key: const Key('category'),
+                                    controller: controller,
+                                    focusNode: focusNode,
+                                    enabled: !locked,
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    decoration: InputDecoration(
+                                      labelText: l10n.categoryOptional,
+                                      hintText: l10n.categoryHint,
+                                      border: const OutlineInputBorder(),
+                                    ),
+                                    onFieldSubmitted: (_) => onSubmitted(),
+                                  ),
                         ),
                         const SizedBox(height: 16),
                       ],
@@ -263,19 +385,19 @@ class _EntryFormViewState extends State<EntryFormView> {
                         enabled: !locked,
                         minLines: 1,
                         maxLines: 3,
-                        decoration: const InputDecoration(
-                          labelText: 'Note (optional)',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: l10n.noteOptional,
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 16),
-                      if (ledger.saveError != null) ...[
+                      if (saveError != null) ...[
                         _NoteBox(
                           icon: Icons.error_outline,
                           text: canRetry
-                              ? '${ledger.saveError}\nRetry sends the same '
-                                    'entry. It is counted only once.'
-                              : ledger.saveError!,
+                              ? '${l10n.ledgerProblem(saveError)}\n'
+                                    '${l10n.entryRetryNote}'
+                              : l10n.ledgerProblem(saveError),
                           background: theme.colorScheme.errorContainer,
                           foreground: theme.colorScheme.onErrorContainer,
                         ),
@@ -288,13 +410,13 @@ class _EntryFormViewState extends State<EntryFormView> {
                               child: FilledButton(
                                 key: const Key('retry'),
                                 onPressed: () => _finish(ledger.retry),
-                                child: const Text('Retry'),
+                                child: Text(l10n.retry),
                               ),
                             ),
                             const SizedBox(width: 8),
                             TextButton(
                               onPressed: _discard,
-                              child: const Text('Discard'),
+                              child: Text(l10n.discard),
                             ),
                           ],
                         )
@@ -303,20 +425,20 @@ class _EntryFormViewState extends State<EntryFormView> {
                           key: const Key('save'),
                           onPressed: saving ? null : _save,
                           child: saving
-                              ? const Row(
+                              ? Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    SizedBox.square(
+                                    const SizedBox.square(
                                       dimension: 16,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
                                       ),
                                     ),
-                                    SizedBox(width: 8),
-                                    Text('Saving…'),
+                                    const SizedBox(width: 8),
+                                    Text(l10n.saving),
                                   ],
                                 )
-                              : const Text('Save'),
+                              : Text(l10n.save),
                         ),
                     ],
                   ),

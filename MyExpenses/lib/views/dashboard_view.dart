@@ -4,11 +4,13 @@ import '../models/account_summary.dart';
 import '../repositories/local/local_test_tools.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/ledger_view_model.dart';
+import '../view_models/settings_view_model.dart';
 import 'account_view.dart';
 import 'widgets/balance_label.dart';
 import 'widgets/entry_tile.dart';
-import 'widgets/formatting.dart';
+import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
+import 'widgets/settings_button.dart';
 
 /// The owner's dashboard, or a member's list of accounts.
 class DashboardView extends StatelessWidget {
@@ -16,15 +18,18 @@ class DashboardView extends StatelessWidget {
     super.key,
     required this.auth,
     required this.ledger,
+    required this.settings,
     this.localTools,
   });
 
   final AuthViewModel auth;
   final LedgerViewModel ledger;
+  final SettingsViewModel settings;
   final LocalTestTools? localTools;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return ListenableBuilder(
       listenable: ledger,
       builder: (context, _) {
@@ -40,13 +45,16 @@ class DashboardView extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              isOwner ? 'MyExpenses' : 'Hi, ${auth.user?.displayName ?? ''}',
+              isOwner
+                  ? 'MyExpenses'
+                  : l10n.greeting(auth.user?.displayName ?? ''),
             ),
             actions: [
               if (localTools != null)
                 _LocalToolsMenu(tools: localTools!, ledger: ledger),
+              SettingsButton(settings: settings),
               IconButton(
-                tooltip: 'Sign out',
+                tooltip: l10n.signOut,
                 icon: const Icon(Icons.logout),
                 onPressed: auth.signOut,
               ),
@@ -56,7 +64,7 @@ class DashboardView extends StatelessWidget {
               ? FloatingActionButton.extended(
                   onPressed: () => showAddAccountDialog(context, ledger),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add account'),
+                  label: Text(l10n.addAccount),
                 )
               : null,
           body: list == null
@@ -74,14 +82,14 @@ class DashboardView extends StatelessWidget {
                               Padding(
                                 padding: const EdgeInsets.all(16),
                                 child: Text(
-                                  ledger.accountsError!,
+                                  l10n.ledgerProblem(ledger.accountsError!),
                                   style: TextStyle(
                                     color: Theme.of(context).colorScheme.error,
                                   ),
                                 ),
                               ),
                             if (personal != null) ...[
-                              const SectionHeader('Personal spending'),
+                              SectionHeader(l10n.personalSpending),
                               Card(
                                 margin: const EdgeInsets.symmetric(
                                   horizontal: 16,
@@ -90,15 +98,12 @@ class DashboardView extends StatelessWidget {
                                   key: const ValueKey('account-personal'),
                                   leading: const Icon(Icons.person_outline),
                                   title: Text(
-                                    formatAmount(personal.spendingMinor),
+                                    l10n.formatAmount(personal.spendingMinor),
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleLarge,
                                   ),
-                                  subtitle: const Text(
-                                    'Your expenses and bills others paid '
-                                    'for you',
-                                  ),
+                                  subtitle: Text(l10n.personalSpendingHint),
                                   trailing: const Icon(Icons.chevron_right),
                                   onTap: () => openAccount(
                                     context,
@@ -109,7 +114,9 @@ class DashboardView extends StatelessWidget {
                               ),
                             ],
                             SectionHeader(
-                              isOwner ? 'Tracked accounts' : 'Your accounts',
+                              isOwner
+                                  ? l10n.trackedAccounts
+                                  : l10n.yourAccounts,
                             ),
                             if (tracked.isEmpty)
                               Padding(
@@ -118,9 +125,8 @@ class DashboardView extends StatelessWidget {
                                 ),
                                 child: Text(
                                   isOwner
-                                      ? 'No tracked accounts yet. Use Add '
-                                            'account to track a person or group.'
-                                      : 'No accounts yet.',
+                                      ? l10n.noTrackedAccounts
+                                      : l10n.noAccounts,
                                 ),
                               ),
                             for (final s in tracked)
@@ -132,7 +138,7 @@ class DashboardView extends StatelessWidget {
                                 child: ListTile(
                                   key: ValueKey('account-${s.account.id}'),
                                   leading: const Icon(Icons.group_outlined),
-                                  title: Text(s.account.displayName),
+                                  title: Text(l10n.accountName(s.account)),
                                   subtitle: BalanceLabel(
                                     balanceMinor: s.balanceMinor,
                                     ownerView: isOwner,
@@ -146,18 +152,21 @@ class DashboardView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            const SectionHeader('Recent entries'),
+                            SectionHeader(l10n.recentEntries),
                             if (list.recentEntries.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 16),
-                                child: Text('No entries yet.'),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: Text(l10n.noEntries),
                               ),
                             for (final item in list.recentEntries)
                               EntryTile(
                                 item: item,
                                 ownerView: isOwner,
                                 ownerName: ledger.ownerName,
-                                accountName: ledger.accountName(
+                                accountName: _accountName(
+                                  l10n,
                                   item.entry.accountId,
                                 ),
                               ),
@@ -170,6 +179,11 @@ class DashboardView extends StatelessWidget {
         );
       },
     );
+  }
+
+  String? _accountName(AppLocalizations l10n, String accountId) {
+    final account = ledger.accountFor(accountId);
+    return account == null ? null : l10n.accountName(account);
   }
 }
 
@@ -230,18 +244,19 @@ class _AddAccountDialogState extends State<_AddAccountDialog> {
   @override
   Widget build(BuildContext context) {
     final ledger = widget.ledger;
+    final l10n = context.l10n;
     return ListenableBuilder(
       listenable: ledger,
       builder: (context, _) {
         final saving = ledger.saving;
         final canRetry = ledger.canRetry;
         return AlertDialog(
-          title: const Text('Add account'),
+          title: Text(l10n.addAccount),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('A person or group to track, such as Travel group.'),
+              Text(l10n.addAccountHint),
               const SizedBox(height: 16),
               TextField(
                 key: const Key('account-name'),
@@ -249,9 +264,9 @@ class _AddAccountDialogState extends State<_AddAccountDialog> {
                 enabled: !saving && !canRetry,
                 autofocus: true,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.accountNameLabel,
+                  border: const OutlineInputBorder(),
                 ),
                 onSubmitted: (_) =>
                     _finish(() => ledger.addAccount(_name.text)),
@@ -259,16 +274,13 @@ class _AddAccountDialogState extends State<_AddAccountDialog> {
               if (ledger.saveError != null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  ledger.saveError!,
+                  l10n.ledgerProblem(ledger.saveError!),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ],
               if (canRetry) ...[
                 const SizedBox(height: 8),
-                const Text(
-                  'Retry sends the same request. '
-                  'The account is added only once.',
-                ),
+                Text(l10n.addAccountRetryNote),
               ],
             ],
           ),
@@ -280,19 +292,19 @@ class _AddAccountDialogState extends State<_AddAccountDialog> {
                       ledger.discardPending();
                       Navigator.of(context).pop();
                     },
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             if (canRetry)
               FilledButton(
                 onPressed: () => _finish(ledger.retry),
-                child: const Text('Retry'),
+                child: Text(l10n.retry),
               )
             else
               FilledButton(
                 onPressed: saving
                     ? null
                     : () => _finish(() => ledger.addAccount(_name.text)),
-                child: Text(saving ? 'Saving…' : 'Add'),
+                child: Text(saving ? l10n.saving : l10n.add),
               ),
           ],
         );
@@ -311,34 +323,25 @@ class _LocalToolsMenu extends StatelessWidget {
 
   Future<void> _onSelected(BuildContext context, _Tool tool) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     switch (tool) {
       case _Tool.loseReply:
         tools.loseNextReply();
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text(
-              'The next save is stored, but the app gets no reply. '
-              'Then use Retry.',
-            ),
-          ),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(l10n.testLoseReplyDone)));
       case _Tool.reset:
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Reset sample data?'),
-            content: const Text(
-              'This deletes every local account and entry on this device '
-              'and puts the sample data back.',
-            ),
+            title: Text(l10n.testResetTitle),
+            content: Text(l10n.testResetBody),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: Text(l10n.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Reset'),
+                child: Text(l10n.testResetConfirm),
               ),
             ],
           ),
@@ -346,27 +349,23 @@ class _LocalToolsMenu extends StatelessWidget {
         if (confirmed != true) return;
         await tools.resetData();
         await ledger.loadAccounts();
-        messenger.showSnackBar(
-          const SnackBar(content: Text('Sample data restored.')),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(l10n.testResetDone)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return PopupMenuButton<_Tool>(
-      tooltip: 'Local test tools',
+      tooltip: l10n.testToolsTooltip,
       icon: const Icon(Icons.science_outlined),
       onSelected: (tool) => _onSelected(context, tool),
-      itemBuilder: (context) => const [
+      itemBuilder: (context) => [
         PopupMenuItem(
           value: _Tool.loseReply,
-          child: Text('Test: lose the next reply'),
+          child: Text(l10n.testToolLoseReply),
         ),
-        PopupMenuItem(
-          value: _Tool.reset,
-          child: Text('Test: reset sample data'),
-        ),
+        PopupMenuItem(value: _Tool.reset, child: Text(l10n.testToolReset)),
       ],
     );
   }

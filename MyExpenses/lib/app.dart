@@ -3,22 +3,27 @@ import 'package:material_ui/material_ui.dart';
 import 'repositories/local/local_test_tools.dart';
 import 'view_models/auth_view_model.dart';
 import 'view_models/ledger_view_model.dart';
+import 'view_models/settings_view_model.dart';
 import 'views/access_denied_view.dart';
 import 'views/dashboard_view.dart';
 import 'views/sign_in_view.dart';
+import 'views/widgets/l10n.dart';
 
 /// Shows sign-in, access denied, or the dashboard. Loads the accounts after
-/// sign-in and clears every record on sign-out.
+/// sign-in and clears every record on sign-out. Shows the language from
+/// [settings].
 class MyExpensesApp extends StatefulWidget {
   const MyExpensesApp({
     super.key,
     required this.auth,
     required this.ledger,
+    required this.settings,
     this.localTools,
   });
 
   final AuthViewModel auth;
   final LedgerViewModel ledger;
+  final SettingsViewModel settings;
   final LocalTestTools? localTools;
 
   @override
@@ -60,42 +65,62 @@ class _MyExpensesAppState extends State<MyExpensesApp> {
   @override
   Widget build(BuildContext context) {
     const seed = Color(0xFF2E7D6B);
-    return MaterialApp(
-      title: 'MyExpenses',
-      navigatorKey: _navigatorKey,
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: seed),
-      darkTheme: ThemeData(colorSchemeSeed: seed, brightness: Brightness.dark),
-      home: ListenableBuilder(
-        listenable: widget.auth,
-        builder: (context, _) => switch (widget.auth.status) {
-          AuthStatus.checking => const _Loading(),
-          AuthStatus.signedOut => SignInView(
-            viewModel: widget.auth,
-            localTools: widget.localTools,
-          ),
-          AuthStatus.signedIn => ListenableBuilder(
-            listenable: widget.ledger,
-            builder: (context, _) => _signedInHome(),
-          ),
+    return ListenableBuilder(
+      listenable: widget.settings,
+      builder: (context, _) => MaterialApp(
+        title: 'MyExpenses',
+        navigatorKey: _navigatorKey,
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(colorSchemeSeed: seed),
+        darkTheme: ThemeData(
+          colorSchemeSeed: seed,
+          brightness: Brightness.dark,
+        ),
+        // Null follows the device. Other device languages get English.
+        locale: switch (widget.settings.language) {
+          null => null,
+          final language => Locale(language.code),
         },
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: ListenableBuilder(
+          listenable: widget.auth,
+          builder: (context, _) => switch (widget.auth.status) {
+            AuthStatus.checking => const _Loading(),
+            AuthStatus.signedOut => SignInView(
+              viewModel: widget.auth,
+              settings: widget.settings,
+              localTools: widget.localTools,
+            ),
+            AuthStatus.signedIn => ListenableBuilder(
+              listenable: widget.ledger,
+              builder: (context, _) => _signedInHome(context),
+            ),
+          },
+        ),
       ),
     );
   }
 
-  Widget _signedInHome() {
+  Widget _signedInHome(BuildContext context) {
     final ledger = widget.ledger;
-    if (ledger.accessDenied) return AccessDeniedView(auth: widget.auth);
+    if (ledger.accessDenied) {
+      return AccessDeniedView(auth: widget.auth, settings: widget.settings);
+    }
     if (ledger.accountList != null) {
       return DashboardView(
         auth: widget.auth,
         ledger: ledger,
+        settings: widget.settings,
         localTools: widget.localTools,
       );
     }
     if (ledger.accountsError != null) {
       return _LoadFailed(
-        message: ledger.accountsError!,
+        message: context.l10n.ledgerProblem(ledger.accountsError!),
         onRetry: ledger.loadAccounts,
         onSignOut: widget.auth.signOut,
       );
@@ -125,6 +150,7 @@ class _LoadFailed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       body: Center(
         child: Padding(
@@ -134,8 +160,8 @@ class _LoadFailed extends StatelessWidget {
             children: [
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 16),
-              FilledButton(onPressed: onRetry, child: const Text('Try again')),
-              TextButton(onPressed: onSignOut, child: const Text('Sign out')),
+              FilledButton(onPressed: onRetry, child: Text(l10n.tryAgain)),
+              TextButton(onPressed: onSignOut, child: Text(l10n.signOut)),
             ],
           ),
         ),

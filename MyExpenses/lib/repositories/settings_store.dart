@@ -1,0 +1,20 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Choices that belong to this device, in local and remote mode alike.
+/// "Reset sample data" does not touch them.
+class SettingsStore {
+  SettingsStore(this._prefs);
+
+  static const _languageKey = 'settings.language';
+
+  final SharedPreferences _prefs;
+
+  static Future<SettingsStore> open() async =>
+      SettingsStore(await SharedPreferences.getInstance());
+
+  /// A language code such as `en`, or null when the user never picked one.
+  String? loadLanguage() => _prefs.getString(_languageKey);
+
+  Future<void> saveLanguage(String code) =>
+      _prefs.setString(_languageKey, code);
+}

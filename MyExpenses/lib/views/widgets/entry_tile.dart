@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/entry_kind.dart';
 import '../../repositories/ledger_repository.dart';
 import 'entry_labels.dart';
-import 'formatting.dart';
+import 'l10n.dart';
 
 /// One entry in a history list.
 class EntryTile extends StatelessWidget {
@@ -13,6 +13,7 @@ class EntryTile extends StatelessWidget {
     required this.ownerView,
     required this.ownerName,
     this.accountName,
+    this.onFix,
     this.onVoid,
   });
 
@@ -23,22 +24,25 @@ class EntryTile extends StatelessWidget {
   /// Shown when the list mixes accounts.
   final String? accountName;
 
-  /// Shown as a menu action when set and the entry is not voided.
+  /// Menu actions, shown when set and the entry is not voided.
+  final VoidCallback? onFix;
   final VoidCallback? onVoid;
 
   @override
   Widget build(BuildContext context) {
     final entry = item.entry;
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final title = entryTitle(
+      l10n,
       entry.kind,
       ownerView: ownerView,
       ownerName: ownerName,
     );
     final details = [
       entry.occurredOn == null
-          ? 'Date not recorded'
-          : formatDate(entry.occurredOn!),
+          ? l10n.dateNotRecorded
+          : l10n.formatDate(entry.occurredOn!),
       if (accountName != null && accountName!.isNotEmpty) accountName!,
       if (entry.detail != null) entry.detail!,
     ];
@@ -68,22 +72,25 @@ class EntryTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(formatAmount(entry.amountMinor), style: amountStyle),
+              Text(l10n.formatAmount(entry.amountMinor), style: amountStyle),
               if (item.voided)
                 Text(
-                  'Voided',
+                  l10n.entryVoided,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.error,
                   ),
                 ),
             ],
           ),
-          if (onVoid != null && !item.voided)
-            PopupMenuButton<String>(
-              tooltip: 'More',
-              onSelected: (_) => onVoid!(),
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'void', child: Text('Void this entry')),
+          if ((onFix != null || onVoid != null) && !item.voided)
+            PopupMenuButton<VoidCallback>(
+              tooltip: l10n.moreActions,
+              onSelected: (action) => action(),
+              itemBuilder: (context) => [
+                if (onFix != null)
+                  PopupMenuItem(value: onFix, child: Text(l10n.fixThisEntry)),
+                if (onVoid != null)
+                  PopupMenuItem(value: onVoid, child: Text(l10n.voidThisEntry)),
               ],
             ),
         ],

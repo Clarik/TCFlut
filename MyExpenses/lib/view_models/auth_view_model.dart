@@ -4,6 +4,9 @@ import '../repositories/auth_repository.dart';
 
 enum AuthStatus { checking, signedOut, signedIn }
 
+/// Why sign-in failed. The view shows it in the user's language.
+enum AuthProblem { missingFields, wrongLogin, failed }
+
 /// Sign-in, session recovery, and sign-out.
 class AuthViewModel extends ChangeNotifier {
   AuthViewModel(this._repository);
@@ -13,12 +16,12 @@ class AuthViewModel extends ChangeNotifier {
   AuthStatus _status = AuthStatus.checking;
   AuthUser? _user;
   bool _busy = false;
-  String? _errorMessage;
+  AuthProblem? _error;
 
   AuthStatus get status => _status;
   AuthUser? get user => _user;
   bool get busy => _busy;
-  String? get errorMessage => _errorMessage;
+  AuthProblem? get error => _error;
 
   Future<void> restoreSession() async {
     try {
@@ -33,20 +36,20 @@ class AuthViewModel extends ChangeNotifier {
   Future<void> signIn(String email, String password) async {
     if (_busy) return;
     if (email.trim().isEmpty || password.isEmpty) {
-      _errorMessage = 'Enter your email and password.';
+      _error = AuthProblem.missingFields;
       notifyListeners();
       return;
     }
     _busy = true;
-    _errorMessage = null;
+    _error = null;
     notifyListeners();
     try {
       _user = await _repository.signIn(email: email, password: password);
       _status = AuthStatus.signedIn;
-    } on AuthException catch (e) {
-      _errorMessage = e.message;
+    } on AuthException {
+      _error = AuthProblem.wrongLogin;
     } catch (_) {
-      _errorMessage = 'Sign-in failed. Try again.';
+      _error = AuthProblem.failed;
     } finally {
       _busy = false;
       notifyListeners();
@@ -59,7 +62,7 @@ class AuthViewModel extends ChangeNotifier {
     } finally {
       _user = null;
       _status = AuthStatus.signedOut;
-      _errorMessage = null;
+      _error = null;
       notifyListeners();
     }
   }

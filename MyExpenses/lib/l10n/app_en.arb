@@ -1,0 +1,226 @@
+{
+  "@@locale": "en",
+
+  "settingsTitle": "Settings",
+  "settingsLanguage": "Language",
+  "close": "Close",
+  "cancel": "Cancel",
+  "retry": "Retry",
+  "tryAgain": "Try again",
+  "save": "Save",
+  "saving": "Saving…",
+  "discard": "Discard",
+  "add": "Add",
+  "signOut": "Sign out",
+
+  "signInSubtitle": "Sign in to see your records.",
+  "emailLabel": "Email",
+  "passwordLabel": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "signInButton": "Sign in",
+  "signInMissingFields": "Enter your email and password.",
+  "signInWrongLogin": "Wrong email or password.",
+  "signInFailed": "Sign-in failed. Try again.",
+  "testLoginsTitle": "Local mode. Tap a test login:",
+  "testLogin": "{role}: {email}",
+  "@testLogin": {
+    "placeholders": {
+      "role": {"type": "String"},
+      "email": {"type": "String"}
+    }
+  },
+  "roleOwner": "Owner",
+  "roleMember": "Member",
+  "roleNoAccess": "No access",
+
+  "noAccessTitle": "No access",
+  "noAccessBody": "You are signed in as {email}, but this login has no access to any expense records. Ask the owner to give you access.",
+  "@noAccessBody": {
+    "placeholders": {
+      "email": {"type": "String"}
+    }
+  },
+
+  "problemForbidden": "You do not have access to do this.",
+  "problemInvalidInput": "The server did not accept this. Check the values and try again.",
+  "problemNoReply": "No reply from the server. Check the connection and try again.",
+  "problemUnexpected": "Something went wrong. Try again.",
+
+  "greeting": "Hi, {name}",
+  "@greeting": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "personalAccountName": "Personal",
+  "personalSpending": "Personal spending",
+  "personalSpendingHint": "Your expenses and bills others paid for you",
+  "trackedAccounts": "Tracked accounts",
+  "yourAccounts": "Your accounts",
+  "noTrackedAccounts": "No tracked accounts yet. Use Add account to track a person or group.",
+  "noAccounts": "No accounts yet.",
+  "recentEntries": "Recent entries",
+  "noEntries": "No entries yet.",
+
+  "addAccount": "Add account",
+  "addAccountHint": "A person or group to track, such as Travel group.",
+  "accountNameLabel": "Name",
+  "addAccountRetryNote": "Retry sends the same request. The account is added only once.",
+
+  "testToolsTooltip": "Local test tools",
+  "testToolLoseReply": "Test: lose the next reply",
+  "testToolReset": "Test: reset sample data",
+  "testLoseReplyDone": "The next save is stored, but the app gets no reply. Then use Retry.",
+  "testResetTitle": "Reset sample data?",
+  "testResetBody": "This deletes every local account and entry on this device and puts the sample data back.",
+  "testResetConfirm": "Reset",
+  "testResetDone": "Sample data restored.",
+
+  "fullHistory": "Full history",
+  "latestEntries": "Latest entries",
+  "addEntry": "Add entry",
+  "addSpending": "Add spending",
+  "addExpense": "Add expense",
+  "settleUp": "Settle up",
+  "yourSpending": "Your spending",
+  "yourSpendingHint": "Your expenses, plus bills others paid for you.",
+  "balanceTitle": "Balance",
+  "spendingLine": "Spending: {amount}",
+  "@spendingLine": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+
+  "balanceSettled": "Settled",
+  "balanceTheyOweYou": "They owe you {amount}",
+  "@balanceTheyOweYou": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "balanceYouOweThem": "You owe them {amount}",
+  "@balanceYouOweThem": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "balanceYouOweOwner": "You owe {owner} {amount}",
+  "@balanceYouOweOwner": {
+    "placeholders": {
+      "owner": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "balanceOwnerOwesYou": "{owner} owes you {amount}",
+  "@balanceOwnerOwesYou": {
+    "placeholders": {
+      "owner": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+
+  "kindPaidForParty": "I paid for them",
+  "kindAdvanceToParty": "I advanced money",
+  "kindRepaymentReceived": "Paid me back",
+  "kindPartyPaidForMe": "They paid for me",
+  "kindRepaymentSent": "I paid them back",
+  "kindSpentFromAdvance": "Spent from an advance",
+  "kindPersonalExpense": "Personal expense",
+  "kindOpeningBalance": "Opening balance",
+  "kindLegacyEntry": "Old record",
+  "kindVoidEntry": "Correction",
+  "memberKindPaidForParty": "{owner} paid for you",
+  "@memberKindPaidForParty": {
+    "placeholders": {
+      "owner": {"type": "String"}
+    }
+  },
+  "memberKindAdvanceToParty": "Advance from {owner}",
+  "@memberKindAdvanceToParty": {
+    "placeholders": {
+      "owner": {"type": "String"}
+    }
+  },
+  "memberKindRepaymentReceived": "You paid {owner} back",
+  "@memberKindRepaymentReceived": {
+    "placeholders": {
+      "owner": {"type": "String"}
+    }
+  },
+  "memberKindPartyPaidForMe": "You paid for {owner}",
+  "@memberKindPartyPaidForMe": {
+    "placeholders": {
+      "owner": {"type": "String"}
+    }
+  },
+  "memberKindRepaymentSent": "{owner} paid you back",
+  "@memberKindRepaymentSent": {
+    "placeholders": {
+      "owner": {"type": "String"}
+    }
+  },
+
+  "effectPaidForParty": "You paid an expense for them. They owe you this amount more.",
+  "effectAdvanceToParty": "You gave them money to spend later. They owe you this amount more.",
+  "effectRepaymentReceived": "They gave money back. They owe you this amount less. It can cover several expenses or leave a credit.",
+  "effectPartyPaidForMe": "They paid a bill for you. They owe you this amount less. It counts as your own spending.",
+  "effectRepaymentSent": "You gave money back to them. You owe them this amount less.",
+  "effectSpentFromAdvance": "A purchase made with money you advanced. The balance does not change, because the advance already counted.",
+  "effectPersonalExpense": "Your own spending. It does not change any tracked balance.",
+  "effectMemberSpentFromAdvance": "Records a purchase made with money you got earlier. The balance does not change.",
+
+  "fixEntryTitle": "Fix entry",
+  "fixEntryNote": "Saving voids the old entry and saves this one. The old entry stays in history, marked as voided.",
+  "whatHappened": "What happened",
+  "amountLabel": "Amount",
+  "amountHelper": "Whole number",
+  "amountPreview": "You entered {amount}",
+  "@amountPreview": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "amountInvalid": "Enter an amount above zero.",
+  "dateOptional": "Date (optional)",
+  "dateNotRecorded": "Date not recorded",
+  "setDate": "Set date",
+  "changeDate": "Change",
+  "clearDate": "Clear date",
+  "categoryOptional": "Category (optional)",
+  "categoryHint": "Food, Travel, Books…",
+  "noteOptional": "Note (optional)",
+  "entryRetryNote": "Retry sends the same entry. It is counted only once.",
+
+  "historyTitle": "History · {name}",
+  "@historyTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "historyShow": "Show",
+  "allMonths": "All months",
+  "spendingByMonth": "Spending by month",
+  "noSpending": "No spending yet.",
+  "notInMonthlyTotals": "Not in the monthly totals",
+  "entries": "Entries",
+  "entriesInMonth": "Entries in {month}",
+  "@entriesInMonth": {
+    "placeholders": {
+      "month": {"type": "String"}
+    }
+  },
+  "noDatedEntries": "No dated entries.",
+  "everyEntryHasDate": "Every entry has a date.",
+
+  "entryVoided": "Voided",
+  "moreActions": "More",
+  "fixThisEntry": "Fix this entry",
+  "voidThisEntry": "Void this entry",
+  "voidDialogTitle": "Void this entry?",
+  "voidDialogBody": "It stays in history marked as voided, and is left out of the balance and spending. You can then record the correct entry.",
+  "voidDialogCancel": "Cancel",
+  "voidDialogConfirm": "Void",
+  "voidDone": "Entry voided."
+}

@@ -1,34 +1,21 @@
-const _shortMonths = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
+import 'package:intl/intl.dart';
 
-const _longMonths = [
-  'January', 'February', 'March', 'April', 'May', 'June', //
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
+import '../../l10n/app_localizations.dart';
 
-/// 1234567 -> "1,234,567". Amounts are whole numbers in the smallest unit.
-String formatAmount(int amountMinor) {
-  final digits = amountMinor.abs().toString();
-  final buffer = StringBuffer(amountMinor < 0 ? '-' : '');
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
-    buffer.write(digits[i]);
-  }
-  return buffer.toString();
-}
+/// Numbers and dates in the app language. English: "1,500,000" and
+/// "26 Nov 2026". Indonesian: "1.500.000" and "26 Nov 2026".
+extension Formats on AppLocalizations {
+  /// Amounts are whole numbers in the smallest unit.
+  String formatAmount(int amountMinor) =>
+      NumberFormat.decimalPattern(localeName).format(amountMinor);
 
-/// "2026-11-26" -> "26 Nov 2026".
-String formatDate(String isoDate) {
-  final parts = isoDate.split('-');
-  return '${int.parse(parts[2])} ${_shortMonths[int.parse(parts[1]) - 1]} ${parts[0]}';
-}
+  /// "2026-11-26" -> "26 Nov 2026".
+  String formatDate(String isoDate) =>
+      DateFormat('d MMM y', localeName).format(DateTime.parse(isoDate));
 
-/// "2026-11" -> "November 2026".
-String formatMonth(String isoMonth) {
-  final parts = isoMonth.split('-');
-  return '${_longMonths[int.parse(parts[1]) - 1]} ${parts[0]}';
+  /// "2026-11" -> "November 2026".
+  String formatMonth(String isoMonth) =>
+      DateFormat.yMMMM(localeName).format(DateTime.parse('$isoMonth-01'));
 }
 
 /// A local date as "YYYY-MM-DD".

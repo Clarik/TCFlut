@@ -1,22 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'formatting.dart';
+import 'l10n.dart';
 
 /// "They owe you 50", "You owe them 100", or "Settled" on the owner's
 /// screen. On a member's screen: "You owe Rik 50" or "Rik owes you 100".
 String balanceText(
+  AppLocalizations l10n,
   int balanceMinor, {
   required bool ownerView,
   required String ownerName,
 }) {
-  if (balanceMinor == 0) return 'Settled';
-  final amount = formatAmount(balanceMinor.abs());
+  if (balanceMinor == 0) return l10n.balanceSettled;
+  final amount = l10n.formatAmount(balanceMinor.abs());
   if (ownerView) {
-    return balanceMinor > 0 ? 'They owe you $amount' : 'You owe them $amount';
+    return balanceMinor > 0
+        ? l10n.balanceTheyOweYou(amount)
+        : l10n.balanceYouOweThem(amount);
   }
   return balanceMinor > 0
-      ? 'You owe $ownerName $amount'
-      : '$ownerName owes you $amount';
+      ? l10n.balanceYouOweOwner(ownerName, amount)
+      : l10n.balanceOwnerOwesYou(ownerName, amount);
 }
 
 class BalanceLabel extends StatelessWidget {
@@ -44,7 +47,12 @@ class BalanceLabel extends StatelessWidget {
         ? colors.primary
         : colors.error;
     return Text(
-      balanceText(balanceMinor, ownerView: ownerView, ownerName: ownerName),
+      balanceText(
+        context.l10n,
+        balanceMinor,
+        ownerView: ownerView,
+        ownerName: ownerName,
+      ),
       style: (style ?? Theme.of(context).textTheme.bodyMedium)?.copyWith(
         color: color,
         fontWeight: FontWeight.w600,

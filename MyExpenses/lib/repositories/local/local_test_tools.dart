@@ -4,12 +4,13 @@ import 'sample_data.dart';
 
 class TestLogin {
   const TestLogin({
-    required this.label,
+    required this.role,
     required this.email,
     required this.password,
   });
 
-  final String label;
+  /// `owner`, `member`, or null for a login with no access.
+  final String? role;
   final String email;
   final String password;
 }
@@ -24,7 +25,7 @@ class LocalTestTools {
   List<TestLogin> get logins => [
     for (final user in testUsers)
       TestLogin(
-        label: '${accountAccess[user.id]?['role'] ?? 'no access'}',
+        role: accountAccess[user.id]?['role'] as String?,
         email: user.email,
         password: user.password,
       ),
