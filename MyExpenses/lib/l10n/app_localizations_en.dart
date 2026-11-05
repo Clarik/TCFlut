@@ -438,4 +438,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voidDone => 'Entry voided.';
+
+  @override
+  String get removeThisEntry => 'Remove this entry';
+
+  @override
+  String get removeDialogTitle => 'Remove this entry?';
+
+  @override
+  String get removeDialogBody =>
+      'It leaves the history, the balance, and spending. For 24 hours you can get it back from Recently deleted on the main screen. After that it is deleted for good.';
+
+  @override
+  String get removeDialogConfirm => 'Remove';
+
+  @override
+  String get removeDone => 'Entry removed. You can restore it for 24 hours.';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get recentlyDeleted => 'Recently deleted';
+
+  @override
+  String get recentlyDeletedHint =>
+      'Removed entries stay here for 24 hours. After that they are deleted for good.';
+
+  @override
+  String get noDeletedEntries => 'Nothing was removed in the last 24 hours.';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String get restoreDone => 'Entry restored.';
+
+  @override
+  String deletedHoursLeft(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours left',
+      one: '1 hour left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deletedUnderAnHour => 'Less than 1 hour left';
 }

@@ -438,4 +438,49 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get voidDone => 'Transaksi dibatalkan.';
+
+  @override
+  String get removeThisEntry => 'Hapus transaksi ini';
+
+  @override
+  String get removeDialogTitle => 'Hapus transaksi ini?';
+
+  @override
+  String get removeDialogBody =>
+      'Transaksi ini keluar dari riwayat, saldo, dan pengeluaran. Selama 24 jam Anda bisa mengembalikannya dari Baru dihapus di layar utama. Setelah itu transaksi dihapus permanen.';
+
+  @override
+  String get removeDialogConfirm => 'Hapus';
+
+  @override
+  String get removeDone =>
+      'Transaksi dihapus. Anda bisa memulihkannya selama 24 jam.';
+
+  @override
+  String get undo => 'Urungkan';
+
+  @override
+  String get recentlyDeleted => 'Baru dihapus';
+
+  @override
+  String get recentlyDeletedHint =>
+      'Transaksi yang dihapus disimpan di sini selama 24 jam. Setelah itu transaksi dihapus permanen.';
+
+  @override
+  String get noDeletedEntries =>
+      'Tidak ada transaksi yang dihapus dalam 24 jam terakhir.';
+
+  @override
+  String get restore => 'Pulihkan';
+
+  @override
+  String get restoreDone => 'Transaksi dipulihkan.';
+
+  @override
+  String deletedHoursLeft(int hours) {
+    return 'Sisa $hours jam';
+  }
+
+  @override
+  String get deletedUnderAnHour => 'Sisa kurang dari 1 jam';
 }

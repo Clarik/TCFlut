@@ -222,5 +222,24 @@
   "voidDialogBody": "It stays in history marked as voided, and is left out of the balance and spending. You can then record the correct entry.",
   "voidDialogCancel": "Cancel",
   "voidDialogConfirm": "Void",
-  "voidDone": "Entry voided."
+  "voidDone": "Entry voided.",
+
+  "removeThisEntry": "Remove this entry",
+  "removeDialogTitle": "Remove this entry?",
+  "removeDialogBody": "It leaves the history, the balance, and spending. For 24 hours you can get it back from Recently deleted on the main screen. After that it is deleted for good.",
+  "removeDialogConfirm": "Remove",
+  "removeDone": "Entry removed. You can restore it for 24 hours.",
+  "undo": "Undo",
+  "recentlyDeleted": "Recently deleted",
+  "recentlyDeletedHint": "Removed entries stay here for 24 hours. After that they are deleted for good.",
+  "noDeletedEntries": "Nothing was removed in the last 24 hours.",
+  "restore": "Restore",
+  "restoreDone": "Entry restored.",
+  "deletedHoursLeft": "{hours, plural, =1{1 hour left} other{{hours} hours left}}",
+  "@deletedHoursLeft": {
+    "placeholders": {
+      "hours": {"type": "int"}
+    }
+  },
+  "deletedUnderAnHour": "Less than 1 hour left"
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_expenses/models/entry_kind.dart';
+import 'package:my_expenses/models/ledger_entry.dart';
 import 'package:my_expenses/models/tracked_account.dart';
 import 'package:my_expenses/repositories/ledger_repository.dart';
 import 'package:my_expenses/repositories/local/local_ledger_repository.dart';
@@ -12,14 +13,16 @@ void main() {
   late LocalStore store;
   late LocalLedgerRepository repo;
   String? userId;
+  late DateTime clock;
 
   LocalLedgerRepository newRepo(LocalStore store) => LocalLedgerRepository(
     store: store,
     currentUserId: () => userId,
-    now: () => DateTime.utc(2026, 11, 26, 9),
+    now: () => clock,
   );
 
   setUp(() async {
+    clock = DateTime.utc(2026, 11, 26, 9);
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     store = LocalStore(prefs);
@@ -69,6 +72,18 @@ void main() {
           entryId: 'sample-1',
           requestId: 'r',
         ),
+        LedgerErrorCode.notSignedIn,
+      );
+      await _expectCode(
+        repo.deleteTransaction(accountId: 'acc-sam', entryId: 'sample-1'),
+        LedgerErrorCode.notSignedIn,
+      );
+      await _expectCode(
+        repo.listDeletedTransactions(),
+        LedgerErrorCode.notSignedIn,
+      );
+      await _expectCode(
+        repo.restoreTransaction(entryId: 'sample-1'),
         LedgerErrorCode.notSignedIn,
       );
     });
@@ -421,6 +436,156 @@ void main() {
     });
   });
 
+  group('recently deleted', () {
+    late String travel;
+    late LedgerEntry expense;
+
+    setUp(() async {
+      travel = await addTravelGroup();
+      await record(travel, EntryKind.paidForParty, 300, requestId: 'a');
+      expense = (await record(
+        travel,
+        EntryKind.paidForParty,
+        150,
+        requestId: 'b',
+      )).entry;
+    });
+
+    Future<SavedEntry> remove() =>
+        repo.deleteTransaction(accountId: travel, entryId: expense.id);
+
+    test('removing takes the entry out of history and the balance', () async {
+      final removed = await remove();
+      expect(removed.entry, expense);
+      expect(removed.balanceMinor, 300);
+
+      final history = await repo.listTransactions(accountId: travel);
+      expect(history.summary.balanceMinor, 300);
+      expect(history.summary.spendingMinor, 300);
+      expect(
+        history.entries.map((i) => i.entry.id),
+        isNot(contains(expense.id)),
+      );
+
+      final deleted = await repo.listDeletedTransactions();
+      expect(deleted.single.item.entry, expense);
+      expect(deleted.single.item.voided, isFalse);
+      expect(deleted.single.deletedAt, clock);
+      expect(deleted.single.expiresAt, clock.add(const Duration(hours: 24)));
+
+      // Removing it again (a retry) has the same effect.
+      clock = clock.add(const Duration(minutes: 5));
+      expect((await remove()).balanceMinor, 300);
+      final again = await repo.listDeletedTransactions();
+      expect(
+        again.single.deletedAt,
+        clock.subtract(const Duration(minutes: 5)),
+      );
+    });
+
+    test('restore within 24 hours puts it back once', () async {
+      await remove();
+      clock = clock.add(const Duration(hours: 23, minutes: 59));
+
+      final restored = await repo.restoreTransaction(entryId: expense.id);
+      expect(restored.entry, expense);
+      expect(restored.balanceMinor, 450);
+      // Restoring it again (a retry) has the same effect.
+      expect(
+        (await repo.restoreTransaction(entryId: expense.id)).balanceMinor,
+        450,
+      );
+
+      final history = await repo.listTransactions(accountId: travel);
+      expect(history.summary.balanceMinor, 450);
+      expect(
+        history.entries.where((i) => i.entry.id == expense.id),
+        hasLength(1),
+      );
+      expect(await repo.listDeletedTransactions(), isEmpty);
+    });
+
+    test('after 24 hours it is deleted for good', () async {
+      await remove();
+      clock = clock.add(const Duration(hours: 24));
+
+      // Any call cleans up, even one that does not show removed entries.
+      await repo.listAccounts();
+      expect(store.loadDeleted(), isEmpty);
+      expect(await repo.listDeletedTransactions(), isEmpty);
+      await _expectCode(
+        repo.restoreTransaction(entryId: expense.id),
+        LedgerErrorCode.invalidInput,
+      );
+      final history = await repo.listTransactions(accountId: travel);
+      expect(history.summary.balanceMinor, 300);
+    });
+
+    test(
+      'a voided entry leaves with its void row, and comes back voided',
+      () async {
+        final voidRow = (await repo.voidTransaction(
+          accountId: travel,
+          entryId: expense.id,
+          requestId: 'v',
+        )).entry;
+        await _expectCode(
+          repo.deleteTransaction(accountId: travel, entryId: voidRow.id),
+          LedgerErrorCode.invalidInput,
+        );
+
+        expect((await remove()).balanceMinor, 300);
+        expect(store.loadEntries().where((e) => e.id == voidRow.id), isEmpty);
+        expect(
+          (await repo.listDeletedTransactions()).single.item.voided,
+          isTrue,
+        );
+
+        expect(
+          (await repo.restoreTransaction(entryId: expense.id)).balanceMinor,
+          300,
+        );
+        final history = await repo.listTransactions(accountId: travel);
+        final item = history.entries.singleWhere(
+          (i) => i.entry.id == expense.id,
+        );
+        expect(item.voided, isTrue);
+        expect(history.summary.spendingMinor, 300);
+      },
+    );
+
+    test('only the owner can remove, list, or restore', () async {
+      await _expectCode(
+        repo.deleteTransaction(accountId: travel, entryId: 'no-such-entry'),
+        LedgerErrorCode.invalidInput,
+      );
+      await remove();
+
+      userId = memberUserId;
+      await _expectCode(
+        repo.deleteTransaction(accountId: 'acc-sam', entryId: 'sample-2'),
+        LedgerErrorCode.forbidden,
+      );
+      await _expectCode(
+        repo.listDeletedTransactions(),
+        LedgerErrorCode.forbidden,
+      );
+      await _expectCode(
+        repo.restoreTransaction(entryId: expense.id),
+        LedgerErrorCode.forbidden,
+      );
+      userId = ownerUserId;
+      expect(await repo.listDeletedTransactions(), hasLength(1));
+    });
+
+    test('a lost reply still removes, and the retry is the same', () async {
+      repo.loseNextReply = true;
+      await _expectCode(remove(), LedgerErrorCode.noReply);
+      expect((await remove()).balanceMinor, 300);
+      expect(await repo.listDeletedTransactions(), hasLength(1));
+    });
+  });
+
   test('data is still there after the app is reopened', () async {
     final travel = await addTravelGroup();
     await record(travel, EntryKind.paidForParty, 300, requestId: 'keep');
@@ -437,7 +602,9 @@ void main() {
 
   test('reset puts the sample data back', () async {
     await addTravelGroup();
+    await repo.deleteTransaction(accountId: 'acc-sam', entryId: 'sample-1');
     await store.resetData();
+    expect(await repo.listDeletedTransactions(), isEmpty);
     final list = await repo.listAccounts();
     expect(list.accounts.map((s) => s.account.id), [
       'personal',

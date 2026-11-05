@@ -43,6 +43,7 @@ class LocalLedgerRepository implements LedgerRepository {
   @override
   Future<AccountList> listAccounts() async {
     final viewer = _authorize();
+    await _openBin();
     final entries = _store.loadEntries();
     final visible =
         _store.loadAccounts().where((a) => viewer.canUse(a)).toList()
@@ -66,12 +67,7 @@ class LocalLedgerRepository implements LedgerRepository {
     required String requestId,
   }) async {
     final viewer = _authorize();
-    if (viewer.role != ViewerRole.owner) {
-      throw const LedgerException(
-        LedgerErrorCode.forbidden,
-        'Only the owner can add accounts.',
-      );
-    }
+    _requireOwner(viewer, 'Only the owner can add accounts.');
     final name = displayName.trim();
     if (name.isEmpty) throw _invalid('Enter a name for the account.');
     if (name.length > 100) throw _invalid('The name is too long.');
@@ -196,12 +192,7 @@ class LocalLedgerRepository implements LedgerRepository {
   }) async {
     final viewer = _authorize();
     final account = _requireAccount(viewer, accountId);
-    if (viewer.role != ViewerRole.owner) {
-      throw const LedgerException(
-        LedgerErrorCode.forbidden,
-        'Only the owner can void entries.',
-      );
-    }
+    _requireOwner(viewer, 'Only the owner can void entries.');
     _checkRequestId(requestId);
 
     final entries = _store.loadEntries();
@@ -244,6 +235,130 @@ class LocalLedgerRepository implements LedgerRepository {
     return _reply(
       SavedEntry(
         entry: voidRow,
+        balanceMinor: totalsFor(account, updated).balanceMinor,
+      ),
+    );
+  }
+
+  @override
+  Future<SavedEntry> deleteTransaction({
+    required String accountId,
+    required String entryId,
+  }) async {
+    final viewer = _authorize();
+    final account = _requireAccount(viewer, accountId);
+    _requireOwner(viewer, 'Only the owner can remove entries.');
+
+    final bin = await _openBin();
+    final entries = _store.loadEntries();
+    // The entry, any copies of it, and its void row leave together.
+    bool leaves(LedgerEntry e) =>
+        e.accountId == account.id &&
+        (e.id == entryId ||
+            (e.kind == EntryKind.voidEntry && e.linkedId == entryId));
+    final rows = entries.where(leaves).toList();
+    final entry = rows.where((e) => e.id == entryId).firstOrNull;
+
+    if (entry == null) {
+      // Removing it again has the same effect.
+      final removed = bin
+          .where((r) => r.entryId == entryId && r.accountId == account.id)
+          .firstOrNull;
+      if (removed == null) throw _invalid('This entry is not in the account.');
+      return _reply(
+        SavedEntry(
+          entry: removed.entry,
+          balanceMinor: totalsFor(account, entries).balanceMinor,
+        ),
+      );
+    }
+    if (entry.kind == EntryKind.voidEntry) {
+      throw _invalid('A correction cannot be removed on its own.');
+    }
+
+    // Save the copy first, so a crash between the two saves loses nothing.
+    await _store.saveDeleted([
+      for (final r in bin)
+        if (r.entryId != entryId) r,
+      DeletedRecord(
+        entryId: entryId,
+        accountId: account.id,
+        deletedAt: _now().toUtc(),
+        deletedBy: viewer.userId,
+        rows: rows,
+      ),
+    ]);
+    final kept = [
+      for (final e in entries)
+        if (!leaves(e)) e,
+    ];
+    await _store.saveEntries(kept);
+    return _reply(
+      SavedEntry(
+        entry: entry,
+        balanceMinor: totalsFor(account, kept).balanceMinor,
+      ),
+    );
+  }
+
+  @override
+  Future<List<DeletedEntry>> listDeletedTransactions() async {
+    final viewer = _authorize();
+    _requireOwner(viewer, 'Only the owner can see removed entries.');
+    final bin = await _openBin()
+      ..sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
+    return [
+      for (final r in bin)
+        DeletedEntry(
+          item: HistoryItem(
+            r.entry,
+            voided: voidedIds(r.rows).contains(r.entryId),
+          ),
+          deletedAt: r.deletedAt,
+          expiresAt: r.deletedAt.add(deletedEntryLifetime),
+        ),
+    ];
+  }
+
+  @override
+  Future<SavedEntry> restoreTransaction({required String entryId}) async {
+    final viewer = _authorize();
+    _requireOwner(viewer, 'Only the owner can restore entries.');
+
+    final bin = await _openBin();
+    final entries = _store.loadEntries();
+    final record = bin.where((r) => r.entryId == entryId).firstOrNull;
+
+    if (record == null) {
+      // Restoring it again has the same effect.
+      final back = entries
+          .where((e) => e.id == entryId && e.kind != EntryKind.voidEntry)
+          .firstOrNull;
+      if (back == null) throw _invalid('This entry was deleted for good.');
+      final account = _requireAccount(viewer, back.accountId);
+      return _reply(
+        SavedEntry(
+          entry: back,
+          balanceMinor: totalsFor(account, entries).balanceMinor,
+        ),
+      );
+    }
+
+    final account = _requireAccount(viewer, record.accountId);
+    // Rows that are already back (after a crash) are not added twice.
+    final present = {for (final e in entries) e.id};
+    final updated = [
+      ...entries,
+      ...record.rows.where((r) => !present.contains(r.id)),
+    ];
+    await _store.saveEntries(updated);
+    await _store.saveDeleted([
+      for (final r in bin)
+        if (r.entryId != entryId) r,
+    ]);
+    return _reply(
+      SavedEntry(
+        entry: record.entry,
         balanceMinor: totalsFor(account, updated).balanceMinor,
       ),
     );
@@ -293,6 +408,12 @@ class LocalLedgerRepository implements LedgerRepository {
     }
     if (!viewer.canUse(account)) throw denied;
     return account;
+  }
+
+  void _requireOwner(_Viewer viewer, String message) {
+    if (viewer.role != ViewerRole.owner) {
+      throw LedgerException(LedgerErrorCode.forbidden, message);
+    }
   }
 
   String _ownerName() {
@@ -351,6 +472,19 @@ class LocalLedgerRepository implements LedgerRepository {
       );
     }
     return value;
+  }
+
+  /// The removed entries that can still be restored. Older ones are
+  /// deleted for good here, as a clean-up job on the server would do.
+  Future<List<DeletedRecord>> _openBin() async {
+    final now = _now();
+    final all = _store.loadDeleted();
+    final kept = [
+      for (final r in all)
+        if (now.isBefore(r.deletedAt.add(deletedEntryLifetime))) r,
+    ];
+    if (kept.length != all.length) await _store.saveDeleted(kept);
+    return kept;
   }
 
   /// Personal history also lists bills that someone else paid for you,

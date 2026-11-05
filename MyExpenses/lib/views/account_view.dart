@@ -11,7 +11,7 @@ import 'widgets/balance_label.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
-import 'widgets/void_entry.dart';
+import 'widgets/entry_actions.dart';
 
 /// One account's balance, actions, and latest entries.
 class AccountView extends StatefulWidget {
@@ -188,6 +188,13 @@ class _AccountViewState extends State<AccountView> {
                                     : null,
                                 onVoid: isOwner
                                     ? () => confirmAndVoid(
+                                        context,
+                                        ledger,
+                                        item.entry,
+                                      )
+                                    : null,
+                                onRemove: isOwner
+                                    ? () => confirmAndRemove(
                                         context,
                                         ledger,
                                         item.entry,

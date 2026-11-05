@@ -15,6 +15,7 @@ class EntryTile extends StatelessWidget {
     this.accountName,
     this.onFix,
     this.onVoid,
+    this.onRemove,
   });
 
   final HistoryItem item;
@@ -27,6 +28,9 @@ class EntryTile extends StatelessWidget {
   /// Menu actions, shown when set and the entry is not voided.
   final VoidCallback? onFix;
   final VoidCallback? onVoid;
+
+  /// Menu action, shown when set, also for a voided entry.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +49,11 @@ class EntryTile extends StatelessWidget {
           : l10n.formatDate(entry.occurredOn!),
       if (accountName != null && accountName!.isNotEmpty) accountName!,
       if (entry.detail != null) entry.detail!,
+    ];
+    final actions = [
+      if (onFix != null && !item.voided) (onFix!, l10n.fixThisEntry),
+      if (onVoid != null && !item.voided) (onVoid!, l10n.voidThisEntry),
+      if (onRemove != null) (onRemove!, l10n.removeThisEntry),
     ];
     final amountStyle = theme.textTheme.titleSmall?.copyWith(
       decoration: item.voided ? TextDecoration.lineThrough : null,
@@ -82,15 +91,13 @@ class EntryTile extends StatelessWidget {
                 ),
             ],
           ),
-          if ((onFix != null || onVoid != null) && !item.voided)
+          if (actions.isNotEmpty)
             PopupMenuButton<VoidCallback>(
               tooltip: l10n.moreActions,
               onSelected: (action) => action(),
               itemBuilder: (context) => [
-                if (onFix != null)
-                  PopupMenuItem(value: onFix, child: Text(l10n.fixThisEntry)),
-                if (onVoid != null)
-                  PopupMenuItem(value: onVoid, child: Text(l10n.voidThisEntry)),
+                for (final (action, label) in actions)
+                  PopupMenuItem(value: action, child: Text(label)),
               ],
             ),
         ],

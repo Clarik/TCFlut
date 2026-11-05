@@ -121,6 +121,38 @@ class FixEntryRequest extends WriteRequest {
   int get hashCode => Object.hash(entryId, draft);
 }
 
+/// Moves an entry to "recently deleted". Removing again has the same
+/// effect, so the server needs no request ID for it.
+class DeleteEntryRequest extends WriteRequest {
+  const DeleteEntryRequest({required this.accountId, required this.entryId});
+
+  final String accountId;
+  final String entryId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DeleteEntryRequest &&
+      other.accountId == accountId &&
+      other.entryId == entryId;
+
+  @override
+  int get hashCode => Object.hash(accountId, entryId);
+}
+
+/// Puts a removed entry back. Restoring again has the same effect.
+class RestoreEntryRequest extends WriteRequest {
+  const RestoreEntryRequest(this.entryId);
+
+  final String entryId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RestoreEntryRequest && other.entryId == entryId;
+
+  @override
+  int get hashCode => entryId.hashCode;
+}
+
 /// A write that is saving, or that got no reply. It keeps its request IDs,
 /// so a retry is counted once by the server.
 @immutable
@@ -165,6 +197,10 @@ class LedgerViewModel extends ChangeNotifier {
   AccountHistory? _history;
   bool _loadingHistory = false;
   LedgerProblem? _historyError;
+
+  List<DeletedEntry>? _deleted;
+  bool _loadingDeleted = false;
+  LedgerProblem? _deletedError;
 
   PendingWrite? _pending;
   SaveStatus _saveStatus = SaveStatus.idle;
@@ -216,6 +252,13 @@ class LedgerViewModel extends ChangeNotifier {
   AccountHistory? get history => _history;
   bool get loadingHistory => _loadingHistory;
   LedgerProblem? get historyError => _historyError;
+
+  // --- Recently deleted (owner only) ---
+
+  /// Null until [loadDeleted] is called.
+  List<DeletedEntry>? get deleted => _deleted;
+  bool get loadingDeleted => _loadingDeleted;
+  LedgerProblem? get deletedError => _deletedError;
 
   // --- Saving ---
 
@@ -310,6 +353,32 @@ class LedgerViewModel extends ChangeNotifier {
     }
   }
 
+  Future<void> loadDeleted() async {
+    final generation = _generation;
+    _loadingDeleted = true;
+    _deletedError = null;
+    notifyListeners();
+    try {
+      final deleted = await _repository.listDeletedTransactions();
+      if (generation != _generation) return;
+      _deleted = deleted;
+    } on LedgerException catch (e) {
+      if (generation != _generation) return;
+      if (e.code == LedgerErrorCode.notSignedIn) {
+        _expireSession();
+      } else {
+        _deletedError = _problemFor(e.code);
+      }
+    } catch (_) {
+      if (generation == _generation) _deletedError = LedgerProblem.unexpected;
+    } finally {
+      if (generation == _generation) {
+        _loadingDeleted = false;
+        notifyListeners();
+      }
+    }
+  }
+
   Future<bool> addAccount(String displayName) =>
       _write(AddAccountRequest(displayName.trim()));
 
@@ -321,6 +390,14 @@ class LedgerViewModel extends ChangeNotifier {
   /// Voids [original] and saves [draft] in its place.
   Future<bool> fixEntry(LedgerEntry original, EntryDraft draft) =>
       _write(FixEntryRequest(entryId: original.id, draft: draft));
+
+  /// Moves [entry] to "recently deleted" for [deletedEntryLifetime].
+  Future<bool> deleteEntry(LedgerEntry entry) =>
+      _write(DeleteEntryRequest(accountId: entry.accountId, entryId: entry.id));
+
+  /// Puts a removed entry back in its account.
+  Future<bool> restoreEntry(String entryId) =>
+      _write(RestoreEntryRequest(entryId));
 
   /// Sends the write that got no reply again, with the same request ID.
   Future<bool> retry() async {
@@ -351,6 +428,9 @@ class LedgerViewModel extends ChangeNotifier {
     _history = null;
     _loadingHistory = false;
     _historyError = null;
+    _deleted = null;
+    _loadingDeleted = false;
+    _deletedError = null;
     _pending = null;
     _saveStatus = SaveStatus.idle;
     _saveError = null;
@@ -405,6 +485,15 @@ class LedgerViewModel extends ChangeNotifier {
           );
           final saved = await _create(draft, pending.requestId);
           _showBalance(draft.accountId, saved.balanceMinor);
+        case DeleteEntryRequest(:final accountId, :final entryId):
+          final saved = await _repository.deleteTransaction(
+            accountId: accountId,
+            entryId: entryId,
+          );
+          _showBalance(accountId, saved.balanceMinor);
+        case RestoreEntryRequest(:final entryId):
+          final saved = await _repository.restoreTransaction(entryId: entryId);
+          _showBalance(saved.entry.accountId, saved.balanceMinor);
       }
     } on LedgerException catch (e) {
       if (generation != _generation) return false;
@@ -431,7 +520,11 @@ class LedgerViewModel extends ChangeNotifier {
     _pending = null;
     _saveStatus = SaveStatus.idle;
     notifyListeners();
-    await Future.wait([loadAccounts(), refreshHistory()]);
+    await Future.wait([
+      loadAccounts(),
+      refreshHistory(),
+      if (_deleted != null) loadDeleted(),
+    ]);
     return true;
   }
 

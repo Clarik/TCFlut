@@ -139,5 +139,19 @@
   "voidDialogBody": "Transaksi tetap ada di riwayat dengan tanda dibatalkan, dan tidak dihitung dalam saldo dan pengeluaran. Setelah itu Anda bisa mencatat transaksi yang benar.",
   "voidDialogCancel": "Tidak",
   "voidDialogConfirm": "Ya, batalkan",
-  "voidDone": "Transaksi dibatalkan."
+  "voidDone": "Transaksi dibatalkan.",
+
+  "removeThisEntry": "Hapus transaksi ini",
+  "removeDialogTitle": "Hapus transaksi ini?",
+  "removeDialogBody": "Transaksi ini keluar dari riwayat, saldo, dan pengeluaran. Selama 24 jam Anda bisa mengembalikannya dari Baru dihapus di layar utama. Setelah itu transaksi dihapus permanen.",
+  "removeDialogConfirm": "Hapus",
+  "removeDone": "Transaksi dihapus. Anda bisa memulihkannya selama 24 jam.",
+  "undo": "Urungkan",
+  "recentlyDeleted": "Baru dihapus",
+  "recentlyDeletedHint": "Transaksi yang dihapus disimpan di sini selama 24 jam. Setelah itu transaksi dihapus permanen.",
+  "noDeletedEntries": "Tidak ada transaksi yang dihapus dalam 24 jam terakhir.",
+  "restore": "Pulihkan",
+  "restoreDone": "Transaksi dipulihkan.",
+  "deletedHoursLeft": "Sisa {hours} jam",
+  "deletedUnderAnHour": "Sisa kurang dari 1 jam"
 }

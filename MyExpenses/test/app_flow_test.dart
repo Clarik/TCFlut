@@ -135,10 +135,12 @@ void main() {
     expect(find.text('Book club'), findsNothing);
     expect(find.text('Travel group'), findsNothing);
     expect(find.text('Add account'), findsNothing);
+    expect(find.text('Recently deleted'), findsNothing);
     expect(find.text('You owe Rik 500'), findsOneWidget);
     await tester.tap(find.text('You owe Rik 500'));
     await tester.pumpAndSettle();
     expect(find.text('Add entry'), findsNothing);
+    expect(find.byTooltip('More'), findsNothing);
     expect(find.text('Paid me back'), findsNothing);
     await _addEntry(tester, button: 'Add spending', amount: '70');
     expect(find.text('You owe Rik 500'), findsOneWidget);
@@ -152,6 +154,85 @@ void main() {
     await tester.tap(find.text('You owe Rik 500'));
     await tester.pumpAndSettle();
     expect(find.text('Spending: 190'), findsOneWidget);
+  });
+
+  testWidgets('remove an entry, undo it, and restore it from the bin', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    await tester.tap(find.text('Book club'));
+    await tester.pumpAndSettle();
+    expect(find.text('They owe you 80'), findsOneWidget);
+    await _addEntry(tester, button: 'Add entry', amount: '20');
+    expect(find.text('They owe you 100'), findsOneWidget);
+
+    Future<void> removeEntry(String amount) async {
+      final tile = find.ancestor(
+        of: find.text(amount),
+        matching: find.byType(ListTile),
+      );
+      await tester.tap(
+        find.descendant(of: tile, matching: find.byTooltip('More')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove this entry'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remove this entry?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+      await tester.pumpAndSettle();
+    }
+
+    // Remove the 20 expense: it leaves the balance and the list. Undo.
+    await removeEntry('20');
+    expect(find.text('They owe you 80'), findsOneWidget);
+    expect(find.text('20'), findsNothing);
+    expect(
+      find.text('Entry removed. You can restore it for 24 hours.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Entry restored.'), findsOneWidget);
+    expect(find.text('They owe you 100'), findsOneWidget);
+    expect(find.text('20'), findsOneWidget);
+
+    // Remove it again. The message with Undo goes away by itself.
+    await removeEntry('20');
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+
+    // The main screen links to Recently deleted, which shows the time left.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recently deleted'));
+    await tester.pumpAndSettle();
+    final removed = find.byType(ListTile);
+    expect(
+      find.descendant(
+        of: removed,
+        matching: find.textContaining('Book club · '),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('24 hours left'), findsOneWidget);
+    await tester.tap(find.text('Restore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Entry restored.'), findsOneWidget);
+    expect(
+      find.text('Nothing was removed in the last 24 hours.'),
+      findsOneWidget,
+    );
+
+    // Back in the account with its balance.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Book club'));
+    await tester.pumpAndSettle();
+    expect(find.text('They owe you 100'), findsOneWidget);
   });
 
   testWidgets('the language changes at once and stays after reopening', (

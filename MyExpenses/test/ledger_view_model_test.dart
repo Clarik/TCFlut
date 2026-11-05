@@ -174,6 +174,54 @@ void main() {
     });
   });
 
+  group('recently deleted', () {
+    test(
+      'remove and restore show the reply balance and reload the list',
+      () async {
+        await vm.loadDeleted();
+        expect(vm.deleted, isEmpty);
+
+        repo.replyBalance = 70;
+        expect(await vm.deleteEntry(_entry('e-1')), isTrue);
+        expect(vm.summaryFor('acc-1')!.balanceMinor, 70);
+        expect(vm.deleted!.single.item.entry.id, 'e-1');
+
+        repo.replyBalance = 220;
+        expect(await vm.restoreEntry('e-1'), isTrue);
+        expect(vm.history!.summary.balanceMinor, 220);
+        expect(vm.deleted, isEmpty);
+        expect(repo.calls, ['delete e-1', 'restore e-1']);
+      },
+    );
+
+    test('a lost reply on remove offers Retry', () async {
+      repo.writeErrors.add(_noReply);
+      expect(await vm.deleteEntry(_entry('e-1')), isFalse);
+      expect(vm.canRetry, isTrue);
+      expect(vm.saveError, LedgerProblem.noReply);
+
+      expect(await vm.retry(), isTrue);
+      expect(repo.calls, ['delete e-1', 'delete e-1']);
+    });
+
+    test('a load error is kept apart, and sign-out clears the list', () async {
+      repo.deletedError = const LedgerException(
+        LedgerErrorCode.forbidden,
+        'Owner only.',
+      );
+      await vm.loadDeleted();
+      expect(vm.deletedError, LedgerProblem.forbidden);
+      expect(vm.accountsError, isNull);
+
+      repo.deletedError = null;
+      await vm.loadDeleted();
+      expect(vm.deleted, isEmpty);
+      vm.clear();
+      expect(vm.deleted, isNull);
+      expect(vm.deletedError, isNull);
+    });
+  });
+
   group('access and session', () {
     test('403 on the account list means access denied', () async {
       repo.listError = const LedgerException(
@@ -242,6 +290,10 @@ class _FakeLedgerRepository implements LedgerRepository {
   /// The writes in order, such as `void e-1 req-2` or `create req-1`.
   final calls = <String>[];
 
+  /// What [listDeletedTransactions] returns. Remove and restore change it.
+  final deleted = <DeletedEntry>[];
+  LedgerException? deletedError;
+
   /// Thrown by the next writes, one per write. Null lets that write pass.
   final writeErrors = <LedgerException?>[];
   List<HistoryItem> recentEntries = const [];
@@ -254,8 +306,8 @@ class _FakeLedgerRepository implements LedgerRepository {
   AccountSummary get _summary =>
       AccountSummary(account: account, balanceMinor: balance, spendingMinor: 0);
 
-  Future<void> _write(String requestId) async {
-    requestIds.add(requestId);
+  Future<void> _write([String? requestId]) async {
+    if (requestId != null) requestIds.add(requestId);
     if (hold != null) await hold!.future;
     if (writeErrors.isNotEmpty) {
       final error = writeErrors.removeAt(0);
@@ -329,5 +381,36 @@ class _FakeLedgerRepository implements LedgerRepository {
     calls.add('void $entryId $requestId');
     await _write(requestId);
     return SavedEntry(entry: _entry('void'), balanceMinor: replyBalance);
+  }
+
+  @override
+  Future<SavedEntry> deleteTransaction({
+    required String accountId,
+    required String entryId,
+  }) async {
+    calls.add('delete $entryId');
+    await _write();
+    deleted.add(
+      DeletedEntry(
+        item: HistoryItem(_entry(entryId)),
+        deletedAt: DateTime.utc(2026, 11, 26),
+        expiresAt: DateTime.utc(2026, 11, 27),
+      ),
+    );
+    return SavedEntry(entry: _entry(entryId), balanceMinor: replyBalance);
+  }
+
+  @override
+  Future<List<DeletedEntry>> listDeletedTransactions() async {
+    if (deletedError != null) throw deletedError!;
+    return [...deleted];
+  }
+
+  @override
+  Future<SavedEntry> restoreTransaction({required String entryId}) async {
+    calls.add('restore $entryId');
+    await _write();
+    deleted.removeWhere((d) => d.item.entry.id == entryId);
+    return SavedEntry(entry: _entry(entryId), balanceMinor: replyBalance);
   }
 }

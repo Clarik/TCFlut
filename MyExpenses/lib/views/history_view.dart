@@ -6,7 +6,7 @@ import 'entry_form_view.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
-import 'widgets/void_entry.dart';
+import 'widgets/entry_actions.dart';
 
 /// Purchases, advances, repayments, and corrections of one account.
 /// Undated entries are listed apart from the monthly totals.
@@ -43,6 +43,9 @@ class HistoryView extends StatelessWidget {
               : null,
           onVoid: ledger.isOwner
               ? () => confirmAndVoid(context, ledger, item.entry)
+              : null,
+          onRemove: ledger.isOwner
+              ? () => confirmAndRemove(context, ledger, item.entry)
               : null,
         );
 

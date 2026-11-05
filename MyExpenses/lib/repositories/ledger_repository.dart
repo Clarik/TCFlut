@@ -3,7 +3,7 @@ import '../models/entry_kind.dart';
 import '../models/ledger_entry.dart';
 import '../models/tracked_account.dart';
 
-/// The five actions of the `ledger` API.
+/// The actions of the `ledger` API.
 ///
 /// Local mode: `LocalLedgerRepository` plays the server.
 /// Remote mode (later): calls the Supabase `ledger` Edge Function.
@@ -43,7 +43,31 @@ abstract interface class LedgerRepository {
     required String entryId,
     required String requestId,
   });
+
+  /// Owner only. Takes an entry (and its void row) out of the account and
+  /// keeps it in "recently deleted" for [deletedEntryLifetime]. The reply
+  /// has the removed entry and the account's new balance.
+  ///
+  /// Removing it again has the same effect, so it needs no request ID.
+  Future<SavedEntry> deleteTransaction({
+    required String accountId,
+    required String entryId,
+  });
+
+  /// Owner only. Entries removed in the last [deletedEntryLifetime],
+  /// newest first. Older ones are deleted for good.
+  Future<List<DeletedEntry>> listDeletedTransactions();
+
+  /// Owner only. Puts a removed entry back in its account. The reply has
+  /// the entry and the account's new balance.
+  ///
+  /// Restoring it again has the same effect. After [deletedEntryLifetime]
+  /// it fails with [LedgerErrorCode.invalidInput].
+  Future<SavedEntry> restoreTransaction({required String entryId});
 }
+
+/// How long a removed entry can be restored.
+const deletedEntryLifetime = Duration(hours: 24);
 
 enum ViewerRole { owner, member }
 
@@ -120,8 +144,23 @@ class AccountHistory {
   );
 }
 
-/// Result of [LedgerRepository.createTransaction] and
-/// [LedgerRepository.voidTransaction].
+/// An entry in "recently deleted".
+class DeletedEntry {
+  const DeletedEntry({
+    required this.item,
+    required this.deletedAt,
+    required this.expiresAt,
+  });
+
+  /// The entry as it was in history, with its Voided mark.
+  final HistoryItem item;
+  final DateTime deletedAt;
+
+  /// From this time on, it is deleted for good and cannot be restored.
+  final DateTime expiresAt;
+}
+
+/// Result of the actions that change entries.
 class SavedEntry {
   const SavedEntry({required this.entry, required this.balanceMinor});
 

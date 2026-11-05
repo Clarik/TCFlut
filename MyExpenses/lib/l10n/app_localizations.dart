@@ -853,6 +853,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Entry voided.'**
   String get voidDone;
+
+  /// No description provided for @removeThisEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this entry'**
+  String get removeThisEntry;
+
+  /// No description provided for @removeDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this entry?'**
+  String get removeDialogTitle;
+
+  /// No description provided for @removeDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It leaves the history, the balance, and spending. For 24 hours you can get it back from Recently deleted on the main screen. After that it is deleted for good.'**
+  String get removeDialogBody;
+
+  /// No description provided for @removeDialogConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeDialogConfirm;
+
+  /// No description provided for @removeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry removed. You can restore it for 24 hours.'**
+  String get removeDone;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @recentlyDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently deleted'**
+  String get recentlyDeleted;
+
+  /// No description provided for @recentlyDeletedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed entries stay here for 24 hours. After that they are deleted for good.'**
+  String get recentlyDeletedHint;
+
+  /// No description provided for @noDeletedEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was removed in the last 24 hours.'**
+  String get noDeletedEntries;
+
+  /// No description provided for @restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restore;
+
+  /// No description provided for @restoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry restored.'**
+  String get restoreDone;
+
+  /// No description provided for @deletedHoursLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour left} other{{hours} hours left}}'**
+  String deletedHoursLeft(int hours);
+
+  /// No description provided for @deletedUnderAnHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than 1 hour left'**
+  String get deletedUnderAnHour;
 }
 
 class _AppLocalizationsDelegate

@@ -6,6 +6,7 @@ import '../view_models/auth_view_model.dart';
 import '../view_models/ledger_view_model.dart';
 import '../view_models/settings_view_model.dart';
 import 'account_view.dart';
+import 'recently_deleted_view.dart';
 import 'widgets/balance_label.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
@@ -152,7 +153,20 @@ class DashboardView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            SectionHeader(l10n.recentEntries),
+                            SectionHeader(
+                              l10n.recentEntries,
+                              trailing: isOwner
+                                  ? TextButton.icon(
+                                      key: const Key('recently-deleted'),
+                                      onPressed: () =>
+                                          openRecentlyDeleted(context, ledger),
+                                      icon: const Icon(
+                                        Icons.restore_from_trash_outlined,
+                                      ),
+                                      label: Text(l10n.recentlyDeleted),
+                                    )
+                                  : null,
+                            ),
                             if (list.recentEntries.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.symmetric(
