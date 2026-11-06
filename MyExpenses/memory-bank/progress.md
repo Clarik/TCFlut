@@ -1,0 +1,56 @@
+# Progress
+
+## Plan steps (Local_First_Plan.md section 3)
+
+- [x] 1. Install Flutter (3.50.1 in `~/development/flutter`).
+- [x] 2. Create the project (`PJ/MyExpenses`, web + android, shared_preferences, uuid).
+- [x] 3. Models and balance rules. `balance_rules_test.dart`: 20 tests pass.
+- [x] 4. Local repositories. `local_ledger_repository_test.dart`: 18 tests pass.
+- [x] 5. ViewModels. `ledger_view_model_test.dart`: 13 tests pass.
+- [x] 6. Views. `app_flow_test.dart` walks section 4 through the real screens: passes.
+- [x] 7. Web: `flutter build web` works. Checked in headless Windows Chrome with puppeteer (phone width): sign-in, dashboard, add account, entry form, account, history all render; no JS errors. Android: needs the SDK (user).
+- [x] 8. Section 4 checks: all covered by tests (table below).
+- [x] Git: 6 commits pushed to `origin/main` (2026-11-26). Desktop-width browser check also passed.
+
+Total after the first round: 52 tests.
+
+## Second round (2026-11-26, commit `9f05a61`)
+
+- [x] Indonesian language + settings button (gear): `l10n_test.dart` (2), app flow "language" test.
+- [x] Settle up, Fix this entry, category suggestions, amount preview: app flow test + view model tests (fix order and retry IDs, categories).
+- [x] Sign-in: Enter moves on / signs in, eye button: app flow test.
+- [x] Browser check in Indonesian at phone width (`scripts/check2.js`, shots in `shots-v2/`).
+
+Total: 60 tests, `flutter analyze` clean.
+
+## Third round (2026-11-26): remove one entry, restore within 24 hours
+
+- [x] User asked: "remove a list from the data, and make a backup if I want to get it back in 1 days limit". Asked what "a list" means; user chose **one entry**.
+- [x] Repository: `deleteTransaction`, `listDeletedTransactions`, `restoreTransaction` (6 repo tests + 3 in the "no session" test).
+- [x] View model: `deleteEntry`, `restoreEntry`, `loadDeleted` (3 tests).
+- [x] Views: "Remove this entry" in the ⋮ menu, confirm dialog, snackbar with Undo, "Recently deleted" screen (app flow test).
+- [x] Browser check in Indonesian at phone width (`scripts/check3.js`, shots in `shots-v3/`): no JS errors.
+
+Total: 70 tests, `flutter analyze` clean.
+
+## Section 4 checks
+
+| Check | Covered by |
+|---|---|
+| No login → sign-in, no data | app_flow_test |
+| No-access user → access denied | app_flow_test, repo test |
+| Owner adds Travel group + expense | app_flow_test, repo test |
+| Same request ID → one Travel group | app_flow_test (lost reply + Retry), repo test |
+| 300, Paid me back 400 no date → You owe them 100, Date not recorded | app_flow_test, repo test, fixture |
+| Then 150 expense → They owe you 50 | app_flow_test, repo test, fixture |
+| Void 150 twice → You owe them 100, not in spending | app_flow_test (Retry), repo test (two request IDs) |
+| Member asks other account / Personal → permission error | repo test (UI never offers it) |
+| Member spending saves; repayment and add account fail | app_flow_test (UI), repo test (403) |
+| Reopen → data still there | app_flow_test, repo test |
+| Sign out → clears, back to sign-in | app_flow_test, view model test |
+
+## Browser check tools (scratchpad, may be gone)
+
+- Serve: `python3 -m http.server 8090 --bind 127.0.0.1` in `build/web` (`check2.js` uses port 8080).
+- Chrome: Windows `chrome.exe --headless=new --remote-debugging-port=9333 --user-data-dir=C:\Users\c.linadi\AppData\Local\Temp\myexpenses-check`. WSL uses mirrored networking, so 127.0.0.1 is shared.
+- Driver: puppeteer-core in the session scratchpad; click Flutter widgets through the semantics tree (`flt-semantics-placeholder` click first).
