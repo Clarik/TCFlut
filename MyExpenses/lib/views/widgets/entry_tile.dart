@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/entry_kind.dart';
 import '../../repositories/ledger_repository.dart';
 import 'entry_labels.dart';
 import 'l10n.dart';
@@ -10,26 +9,18 @@ class EntryTile extends StatelessWidget {
   const EntryTile({
     super.key,
     required this.item,
-    required this.ownerView,
-    required this.ownerName,
-    this.accountName,
-    this.onFix,
-    this.onVoid,
+    required this.personName,
+    this.onEdit,
     this.onRemove,
   });
 
   final HistoryItem item;
-  final bool ownerView;
-  final String ownerName;
 
-  /// Shown when the list mixes accounts.
-  final String? accountName;
+  /// The name of the entry's person.
+  final String personName;
 
-  /// Menu actions, shown when set and the entry is not voided.
-  final VoidCallback? onFix;
-  final VoidCallback? onVoid;
-
-  /// Menu action, shown when set, also for a voided entry.
+  /// Menu actions, shown when set.
+  final VoidCallback? onEdit;
   final VoidCallback? onRemove;
 
   @override
@@ -37,62 +28,34 @@ class EntryTile extends StatelessWidget {
     final entry = item.entry;
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    final title = entryTitle(
-      l10n,
-      entry.kind,
-      ownerView: ownerView,
-      ownerName: ownerName,
-    );
+    final title = entryTitle(l10n, entry.kind, personName);
+    final category = l10n.categoryOf(item);
     final details = [
       entry.occurredOn == null
           ? l10n.dateNotRecorded
           : l10n.formatDate(entry.occurredOn!),
-      if (accountName != null && accountName!.isNotEmpty) accountName!,
       if (entry.detail != null) entry.detail!,
     ];
     final actions = [
-      if (onFix != null && !item.voided) (onFix!, l10n.fixThisEntry),
-      if (onVoid != null && !item.voided) (onVoid!, l10n.voidThisEntry),
+      if (onEdit != null) (onEdit!, l10n.editThisEntry),
       if (onRemove != null) (onRemove!, l10n.removeThisEntry),
     ];
-    final amountStyle = theme.textTheme.titleSmall?.copyWith(
-      decoration: item.voided ? TextDecoration.lineThrough : null,
-      color: item.voided ? theme.colorScheme.onSurfaceVariant : null,
-    );
 
     return ListTile(
       key: ValueKey('entry-${entry.id}'),
       leading: CircleAvatar(
         backgroundColor: theme.colorScheme.secondaryContainer,
         foregroundColor: theme.colorScheme.onSecondaryContainer,
-        child: Icon(_iconFor(entry.kind), size: 20),
+        child: Icon(kindIcon(entry.kind), size: 20),
       ),
-      title: Text(
-        entry.category == null ? title : '$title · ${entry.category}',
-        style: item.voided
-            ? const TextStyle(decoration: TextDecoration.lineThrough)
-            : null,
-      ),
+      title: Text(category == null ? title : '$title · $category'),
       subtitle: Text(details.join(' · ')),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                context.amounts.format(entry.amountMinor),
-                style: amountStyle,
-              ),
-              if (item.voided)
-                Text(
-                  l10n.entryVoided,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-            ],
+          Text(
+            context.amounts.format(entry.amountMinor),
+            style: theme.textTheme.titleSmall,
           ),
           if (actions.isNotEmpty)
             PopupMenuButton<VoidCallback>(
@@ -106,13 +69,5 @@ class EntryTile extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  static IconData _iconFor(EntryKind kind) {
-    if (kind.isPurchase) return Icons.shopping_bag_outlined;
-    return switch (kind) {
-      EntryKind.openingBalance || EntryKind.legacyEntry => Icons.history,
-      _ => Icons.swap_horiz,
-    };
   }
 }

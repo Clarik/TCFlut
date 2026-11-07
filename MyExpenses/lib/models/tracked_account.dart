@@ -1,42 +1,28 @@
-/// `personal` is your own spending. `party` is a person or group you track.
-enum AccountKind { personal, party }
-
-/// One row of the Accounts tab.
+/// One row of the Accounts tab: one person you track.
 class TrackedAccount {
-  const TrackedAccount({
-    required this.id,
-    required this.displayName,
-    required this.kind,
-  });
+  const TrackedAccount({required this.id, required this.displayName});
 
   factory TrackedAccount.fromJson(Map<String, dynamic> json) => TrackedAccount(
     id: json['id'] as String,
     displayName: json['display_name'] as String,
-    kind: AccountKind.values.byName(json['kind'] as String),
   );
 
   final String id;
+
+  /// The person's name, such as "Mom".
   final String displayName;
-  final AccountKind kind;
 
-  bool get isPersonal => kind == AccountKind.personal;
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'display_name': displayName,
-    'kind': kind.name,
-  };
+  Map<String, dynamic> toJson() => {'id': id, 'display_name': displayName};
 
   @override
   bool operator ==(Object other) =>
       other is TrackedAccount &&
       other.id == id &&
-      other.displayName == displayName &&
-      other.kind == kind;
+      other.displayName == displayName;
 
   @override
-  int get hashCode => Object.hash(id, displayName, kind);
+  int get hashCode => Object.hash(id, displayName);
 
   @override
-  String toString() => 'TrackedAccount($id, $displayName, ${kind.name})';
+  String toString() => 'TrackedAccount($id, $displayName)';
 }

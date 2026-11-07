@@ -128,6 +128,12 @@ abstract class AppLocalizations {
   /// **'When off, amounts are rounded down to whole numbers.'**
   String get settingsShowCentsHint;
 
+  /// No description provided for @settingsData.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get settingsData;
+
   /// No description provided for @close.
   ///
   /// In en, this message translates to:
@@ -254,16 +260,10 @@ abstract class AppLocalizations {
   /// **'Owner'**
   String get roleOwner;
 
-  /// No description provided for @roleMember.
-  ///
-  /// In en, this message translates to:
-  /// **'Member'**
-  String get roleMember;
-
   /// No description provided for @roleNoAccess.
   ///
   /// In en, this message translates to:
-  /// **'No access'**
+  /// **'Not the owner'**
   String get roleNoAccess;
 
   /// No description provided for @noAccessTitle.
@@ -275,7 +275,7 @@ abstract class AppLocalizations {
   /// No description provided for @noAccessBody.
   ///
   /// In en, this message translates to:
-  /// **'You are signed in as {email}, but this login has no access to any expense records. Ask the owner to give you access.'**
+  /// **'You are signed in as {email}. Only the owner of this app can see its records.'**
   String noAccessBody(String email);
 
   /// No description provided for @problemForbidden.
@@ -302,59 +302,11 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Try again.'**
   String get problemUnexpected;
 
-  /// No description provided for @greeting.
+  /// No description provided for @noPeople.
   ///
   /// In en, this message translates to:
-  /// **'Hi, {name}'**
-  String greeting(String name);
-
-  /// No description provided for @personalAccountName.
-  ///
-  /// In en, this message translates to:
-  /// **'Personal'**
-  String get personalAccountName;
-
-  /// No description provided for @personalSpending.
-  ///
-  /// In en, this message translates to:
-  /// **'Personal spending'**
-  String get personalSpending;
-
-  /// No description provided for @personalSpendingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Your expenses and bills others paid for you'**
-  String get personalSpendingHint;
-
-  /// No description provided for @trackedAccounts.
-  ///
-  /// In en, this message translates to:
-  /// **'Tracked accounts'**
-  String get trackedAccounts;
-
-  /// No description provided for @yourAccounts.
-  ///
-  /// In en, this message translates to:
-  /// **'Your accounts'**
-  String get yourAccounts;
-
-  /// No description provided for @noTrackedAccounts.
-  ///
-  /// In en, this message translates to:
-  /// **'No tracked accounts yet. Use Add account to track a person or group.'**
-  String get noTrackedAccounts;
-
-  /// No description provided for @noAccounts.
-  ///
-  /// In en, this message translates to:
-  /// **'No accounts yet.'**
-  String get noAccounts;
-
-  /// No description provided for @recentEntries.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent entries'**
-  String get recentEntries;
+  /// **'No people yet. Use Add person to track money with someone.'**
+  String get noPeople;
 
   /// No description provided for @noEntries.
   ///
@@ -362,29 +314,29 @@ abstract class AppLocalizations {
   /// **'No entries yet.'**
   String get noEntries;
 
-  /// No description provided for @addAccount.
+  /// No description provided for @addPerson.
   ///
   /// In en, this message translates to:
-  /// **'Add account'**
-  String get addAccount;
+  /// **'Add person'**
+  String get addPerson;
 
-  /// No description provided for @addAccountHint.
+  /// No description provided for @addPersonHint.
   ///
   /// In en, this message translates to:
-  /// **'A person or group to track, such as Travel group.'**
-  String get addAccountHint;
+  /// **'Someone you send money to or get money from, such as Mom.'**
+  String get addPersonHint;
 
-  /// No description provided for @accountNameLabel.
+  /// No description provided for @personNameLabel.
   ///
   /// In en, this message translates to:
   /// **'Name'**
-  String get accountNameLabel;
+  String get personNameLabel;
 
-  /// No description provided for @addAccountRetryNote.
+  /// No description provided for @addPersonRetryNote.
   ///
   /// In en, this message translates to:
-  /// **'Retry sends the same request. The account is added only once.'**
-  String get addAccountRetryNote;
+  /// **'Retry sends the same request. The person is added only once.'**
+  String get addPersonRetryNote;
 
   /// No description provided for @testToolsTooltip.
   ///
@@ -419,7 +371,7 @@ abstract class AppLocalizations {
   /// No description provided for @testResetBody.
   ///
   /// In en, this message translates to:
-  /// **'This deletes every local account and entry on this device and puts the sample data back.'**
+  /// **'This deletes every local person, entry, and category on this device and puts the sample data back.'**
   String get testResetBody;
 
   /// No description provided for @testResetConfirm.
@@ -446,53 +398,17 @@ abstract class AppLocalizations {
   /// **'Latest entries'**
   String get latestEntries;
 
-  /// No description provided for @addEntry.
-  ///
-  /// In en, this message translates to:
-  /// **'Add entry'**
-  String get addEntry;
-
-  /// No description provided for @addSpending.
-  ///
-  /// In en, this message translates to:
-  /// **'Add spending'**
-  String get addSpending;
-
-  /// No description provided for @addExpense.
-  ///
-  /// In en, this message translates to:
-  /// **'Add expense'**
-  String get addExpense;
-
   /// No description provided for @settleUp.
   ///
   /// In en, this message translates to:
   /// **'Settle up'**
   String get settleUp;
 
-  /// No description provided for @yourSpending.
-  ///
-  /// In en, this message translates to:
-  /// **'Your spending'**
-  String get yourSpending;
-
-  /// No description provided for @yourSpendingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Your expenses, plus bills others paid for you.'**
-  String get yourSpendingHint;
-
   /// No description provided for @balanceTitle.
   ///
   /// In en, this message translates to:
   /// **'Balance'**
   String get balanceTitle;
-
-  /// No description provided for @spendingLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Spending: {amount}'**
-  String spendingLine(String amount);
 
   /// No description provided for @balanceSettled.
   ///
@@ -503,182 +419,62 @@ abstract class AppLocalizations {
   /// No description provided for @balanceTheyOweYou.
   ///
   /// In en, this message translates to:
-  /// **'They owe you {amount}'**
-  String balanceTheyOweYou(String amount);
+  /// **'{name} owes you {amount}'**
+  String balanceTheyOweYou(String name, String amount);
 
   /// No description provided for @balanceYouOweThem.
   ///
   /// In en, this message translates to:
-  /// **'You owe them {amount}'**
-  String balanceYouOweThem(String amount);
+  /// **'You owe {name} {amount}'**
+  String balanceYouOweThem(String name, String amount);
 
-  /// No description provided for @balanceYouOweOwner.
+  /// No description provided for @kindSentChoice.
   ///
   /// In en, this message translates to:
-  /// **'You owe {owner} {amount}'**
-  String balanceYouOweOwner(String owner, String amount);
+  /// **'I sent {name}'**
+  String kindSentChoice(String name);
 
-  /// No description provided for @balanceOwnerOwesYou.
+  /// No description provided for @kindReceivedChoice.
   ///
   /// In en, this message translates to:
-  /// **'{owner} owes you {amount}'**
-  String balanceOwnerOwesYou(String owner, String amount);
+  /// **'{name} sent me'**
+  String kindReceivedChoice(String name);
 
-  /// No description provided for @kindPaidForParty.
+  /// No description provided for @entrySentTitle.
   ///
   /// In en, this message translates to:
-  /// **'I paid for them'**
-  String get kindPaidForParty;
+  /// **'You sent {name}'**
+  String entrySentTitle(String name);
 
-  /// No description provided for @kindAdvanceToParty.
+  /// No description provided for @entryReceivedTitle.
   ///
   /// In en, this message translates to:
-  /// **'I advanced money'**
-  String get kindAdvanceToParty;
+  /// **'{name} sent you'**
+  String entryReceivedTitle(String name);
 
-  /// No description provided for @kindRepaymentReceived.
+  /// No description provided for @effectSent.
   ///
   /// In en, this message translates to:
-  /// **'Paid me back'**
-  String get kindRepaymentReceived;
+  /// **'This adds to what {name} owes you, or lowers what you owe {name}.'**
+  String effectSent(String name);
 
-  /// No description provided for @kindPartyPaidForMe.
+  /// No description provided for @effectReceived.
   ///
   /// In en, this message translates to:
-  /// **'They paid for me'**
-  String get kindPartyPaidForMe;
+  /// **'This lowers what {name} owes you, or adds to what you owe {name}.'**
+  String effectReceived(String name);
 
-  /// No description provided for @kindRepaymentSent.
+  /// No description provided for @newEntryTitle.
   ///
   /// In en, this message translates to:
-  /// **'I paid them back'**
-  String get kindRepaymentSent;
+  /// **'New entry'**
+  String get newEntryTitle;
 
-  /// No description provided for @kindSpentFromAdvance.
+  /// No description provided for @editEntryTitle.
   ///
   /// In en, this message translates to:
-  /// **'Spent from an advance'**
-  String get kindSpentFromAdvance;
-
-  /// No description provided for @kindPersonalExpense.
-  ///
-  /// In en, this message translates to:
-  /// **'Personal expense'**
-  String get kindPersonalExpense;
-
-  /// No description provided for @kindOpeningBalance.
-  ///
-  /// In en, this message translates to:
-  /// **'Opening balance'**
-  String get kindOpeningBalance;
-
-  /// No description provided for @kindLegacyEntry.
-  ///
-  /// In en, this message translates to:
-  /// **'Old record'**
-  String get kindLegacyEntry;
-
-  /// No description provided for @kindVoidEntry.
-  ///
-  /// In en, this message translates to:
-  /// **'Correction'**
-  String get kindVoidEntry;
-
-  /// No description provided for @memberKindPaidForParty.
-  ///
-  /// In en, this message translates to:
-  /// **'{owner} paid for you'**
-  String memberKindPaidForParty(String owner);
-
-  /// No description provided for @memberKindAdvanceToParty.
-  ///
-  /// In en, this message translates to:
-  /// **'Advance from {owner}'**
-  String memberKindAdvanceToParty(String owner);
-
-  /// No description provided for @memberKindRepaymentReceived.
-  ///
-  /// In en, this message translates to:
-  /// **'You paid {owner} back'**
-  String memberKindRepaymentReceived(String owner);
-
-  /// No description provided for @memberKindPartyPaidForMe.
-  ///
-  /// In en, this message translates to:
-  /// **'You paid for {owner}'**
-  String memberKindPartyPaidForMe(String owner);
-
-  /// No description provided for @memberKindRepaymentSent.
-  ///
-  /// In en, this message translates to:
-  /// **'{owner} paid you back'**
-  String memberKindRepaymentSent(String owner);
-
-  /// No description provided for @effectPaidForParty.
-  ///
-  /// In en, this message translates to:
-  /// **'You paid an expense for them. They owe you this amount more.'**
-  String get effectPaidForParty;
-
-  /// No description provided for @effectAdvanceToParty.
-  ///
-  /// In en, this message translates to:
-  /// **'You gave them money to spend later. They owe you this amount more.'**
-  String get effectAdvanceToParty;
-
-  /// No description provided for @effectRepaymentReceived.
-  ///
-  /// In en, this message translates to:
-  /// **'They gave money back. They owe you this amount less. It can cover several expenses or leave a credit.'**
-  String get effectRepaymentReceived;
-
-  /// No description provided for @effectPartyPaidForMe.
-  ///
-  /// In en, this message translates to:
-  /// **'They paid a bill for you. They owe you this amount less. It counts as your own spending.'**
-  String get effectPartyPaidForMe;
-
-  /// No description provided for @effectRepaymentSent.
-  ///
-  /// In en, this message translates to:
-  /// **'You gave money back to them. You owe them this amount less.'**
-  String get effectRepaymentSent;
-
-  /// No description provided for @effectSpentFromAdvance.
-  ///
-  /// In en, this message translates to:
-  /// **'A purchase made with money you advanced. The balance does not change, because the advance already counted.'**
-  String get effectSpentFromAdvance;
-
-  /// No description provided for @effectPersonalExpense.
-  ///
-  /// In en, this message translates to:
-  /// **'Your own spending. It does not change any tracked balance.'**
-  String get effectPersonalExpense;
-
-  /// No description provided for @effectMemberSpentFromAdvance.
-  ///
-  /// In en, this message translates to:
-  /// **'Records a purchase made with money you got earlier. The balance does not change.'**
-  String get effectMemberSpentFromAdvance;
-
-  /// No description provided for @fixEntryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Fix entry'**
-  String get fixEntryTitle;
-
-  /// No description provided for @fixEntryNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Saving voids the old entry and saves this one. The old entry stays in history, marked as voided.'**
-  String get fixEntryNote;
-
-  /// No description provided for @whatHappened.
-  ///
-  /// In en, this message translates to:
-  /// **'What happened'**
-  String get whatHappened;
+  /// **'Edit entry'**
+  String get editEntryTitle;
 
   /// No description provided for @amountLabel.
   ///
@@ -734,18 +530,6 @@ abstract class AppLocalizations {
   /// **'Clear date'**
   String get clearDate;
 
-  /// No description provided for @categoryOptional.
-  ///
-  /// In en, this message translates to:
-  /// **'Category (optional)'**
-  String get categoryOptional;
-
-  /// No description provided for @categoryHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Food, Travel, Books…'**
-  String get categoryHint;
-
   /// No description provided for @noteOptional.
   ///
   /// In en, this message translates to:
@@ -757,6 +541,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry sends the same entry. It is counted only once.'**
   String get entryRetryNote;
+
+  /// No description provided for @categoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get categoryLabel;
+
+  /// No description provided for @noCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get noCategory;
+
+  /// No description provided for @deletedCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted category'**
+  String get deletedCategory;
+
+  /// No description provided for @newCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get newCategory;
+
+  /// No description provided for @newCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as Groceries, Bills, or Pay back.'**
+  String get newCategoryHint;
+
+  /// No description provided for @categoryNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get categoryNameLabel;
+
+  /// No description provided for @categoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get categoriesTitle;
+
+  /// No description provided for @categoriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One list for every person. The most recently used one is first.'**
+  String get categoriesHint;
+
+  /// No description provided for @noCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories yet. Use New category to add one.'**
+  String get noCategories;
+
+  /// No description provided for @deleteCategoryTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete category'**
+  String get deleteCategoryTooltip;
+
+  /// No description provided for @deleteCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String deleteCategoryTitle(String name);
+
+  /// No description provided for @deleteCategoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries with this category will show Deleted category. If you add the same name again, they show it again.'**
+  String get deleteCategoryBody;
+
+  /// No description provided for @deleteCategoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteCategoryConfirm;
+
+  /// No description provided for @categoryDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Category deleted.'**
+  String get categoryDeleted;
 
   /// No description provided for @historyTitle.
   ///
@@ -776,23 +644,29 @@ abstract class AppLocalizations {
   /// **'All months'**
   String get allMonths;
 
-  /// No description provided for @spendingByMonth.
+  /// No description provided for @byCategory.
   ///
   /// In en, this message translates to:
-  /// **'Spending by month'**
-  String get spendingByMonth;
+  /// **'By category'**
+  String get byCategory;
 
-  /// No description provided for @noSpending.
+  /// No description provided for @youSentAmount.
   ///
   /// In en, this message translates to:
-  /// **'No spending yet.'**
-  String get noSpending;
+  /// **'You sent {amount}'**
+  String youSentAmount(String amount);
 
-  /// No description provided for @notInMonthlyTotals.
+  /// No description provided for @theySentAmount.
   ///
   /// In en, this message translates to:
-  /// **'Not in the monthly totals'**
-  String get notInMonthlyTotals;
+  /// **'{name} sent {amount}'**
+  String theySentAmount(String name, String amount);
+
+  /// No description provided for @noTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries in this period.'**
+  String get noTotals;
 
   /// No description provided for @entries.
   ///
@@ -818,59 +692,17 @@ abstract class AppLocalizations {
   /// **'Every entry has a date.'**
   String get everyEntryHasDate;
 
-  /// No description provided for @entryVoided.
-  ///
-  /// In en, this message translates to:
-  /// **'Voided'**
-  String get entryVoided;
-
   /// No description provided for @moreActions.
   ///
   /// In en, this message translates to:
   /// **'More'**
   String get moreActions;
 
-  /// No description provided for @fixThisEntry.
+  /// No description provided for @editThisEntry.
   ///
   /// In en, this message translates to:
-  /// **'Fix this entry'**
-  String get fixThisEntry;
-
-  /// No description provided for @voidThisEntry.
-  ///
-  /// In en, this message translates to:
-  /// **'Void this entry'**
-  String get voidThisEntry;
-
-  /// No description provided for @voidDialogTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Void this entry?'**
-  String get voidDialogTitle;
-
-  /// No description provided for @voidDialogBody.
-  ///
-  /// In en, this message translates to:
-  /// **'It stays in history marked as voided, and is left out of the balance and spending. You can then record the correct entry.'**
-  String get voidDialogBody;
-
-  /// No description provided for @voidDialogCancel.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel'**
-  String get voidDialogCancel;
-
-  /// No description provided for @voidDialogConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Void'**
-  String get voidDialogConfirm;
-
-  /// No description provided for @voidDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Entry voided.'**
-  String get voidDone;
+  /// **'Edit this entry'**
+  String get editThisEntry;
 
   /// No description provided for @removeThisEntry.
   ///
@@ -887,7 +719,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeDialogBody.
   ///
   /// In en, this message translates to:
-  /// **'It leaves the history, the balance, and spending. For 24 hours you can get it back from Recently deleted on the main screen. After that it is deleted for good.'**
+  /// **'It leaves the history and the balance. For 24 hours you can get it back from Recently deleted in Settings. After that it is deleted for good.'**
   String get removeDialogBody;
 
   /// No description provided for @removeDialogConfirm.

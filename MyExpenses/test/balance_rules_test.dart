@@ -1,19 +1,21 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:my_expenses/models/category.dart';
 import 'package:my_expenses/models/entry_kind.dart';
 import 'package:my_expenses/models/ledger_entry.dart';
-import 'package:my_expenses/models/tracked_account.dart';
 import 'package:my_expenses/repositories/local/balance_rules.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final cases = jsonDecode(
     File('test/fixtures/balance_cases.json').readAsStringSync(),
   ) as Map<String, dynamic>;
+  List<Map<String, dynamic>> group_(String name) =>
+      (cases[name] as List).cast<Map<String, dynamic>>();
 
   group('balanceDelta', () {
-    for (final c in (cases['deltas'] as List).cast<Map<String, dynamic>>()) {
+    for (final c in group_('deltas')) {
       test('${c['kind']} ${c['amount_minor']}', () {
         expect(
           balanceDelta(
@@ -25,87 +27,67 @@ void main() {
       });
     }
 
-    test('imported kinds have no rule of their own', () {
-      expect(
-        () => balanceDelta(EntryKind.openingBalance, 100),
-        throwsArgumentError,
-      );
-      expect(
-        () => balanceDelta(EntryKind.legacyEntry, 100),
-        throwsArgumentError,
-      );
+    test('an unknown kind is refused', () {
+      expect(() => EntryKind.fromWire('paid_for_party'), throwsFormatException);
     });
   });
 
-  group('totalsFor', () {
-    for (final c in (cases['balances'] as List).cast<Map<String, dynamic>>()) {
+  group('balanceOf', () {
+    for (final c in group_('balances')) {
       test(c['name'] as String, () {
-        final accountJson = c['account'] as Map<String, dynamic>;
-        final account = TrackedAccount(
-          id: accountJson['id'] as String,
-          displayName: 'Test',
-          kind: AccountKind.values.byName(accountJson['kind'] as String),
-        );
-        final entries = (c['entries'] as List)
-            .cast<Map<String, dynamic>>()
-            .map(_entryFromCase)
-            .toList();
-        final expected = c['expected'] as Map<String, dynamic>;
-
-        final totals = totalsFor(account, entries);
-
         expect(
-          totals.balanceMinor,
-          expected['balance_minor'],
-          reason: 'balance',
-        );
-        expect(
-          totals.spendingMinor,
-          expected['spending_minor'],
-          reason: 'spending',
-        );
-        expect(
-          totals.monthlySpendingMinor,
-          Map<String, int>.from(expected['monthly_spending_minor'] as Map),
-          reason: 'monthly spending',
-        );
-        expect(
-          totals.undatedSpendingMinor,
-          expected['undated_spending_minor'],
-          reason: 'undated spending',
+          balanceOf(c['account_id'] as String, _entries(c['entries'])),
+          c['expected_balance_minor'],
         );
       });
     }
+  });
 
-    test('monthly totals are newest first', () {
-      const account = TrackedAccount(
-        id: 'acc-1',
-        displayName: 'Test',
-        kind: AccountKind.party,
-      );
-      final entries = [
-        _entryFromCase({
-          'id': 'a',
-          'account_id': 'acc-1',
-          'kind': 'paid_for_party',
-          'amount_minor': 1,
-          'occurred_on': '2026-01-05',
-        }),
-        _entryFromCase({
-          'id': 'b',
-          'account_id': 'acc-1',
-          'kind': 'paid_for_party',
-          'amount_minor': 1,
-          'occurred_on': '2026-03-05',
-        }),
-      ];
-      expect(totalsFor(account, entries).monthlySpendingMinor.keys, [
-        '2026-03',
-        '2026-01',
-      ]);
+  group('categoryTotals', () {
+    for (final c in group_('category_totals')) {
+      test(c['name'] as String, () {
+        final categories = [
+          for (final name in (c['categories'] as List).cast<String>())
+            Category(name: name, lastUsedAt: DateTime.utc(2026, 11, 1)),
+        ];
+        final expected = [
+          for (final t in (c['expected'] as List).cast<Map<String, dynamic>>())
+            CategoryTotal(
+              group: CategoryGroup.values.byName(t['group'] as String),
+              name: t['name'] as String?,
+              sentMinor: t['sent_minor'] as int,
+              receivedMinor: t['received_minor'] as int,
+            ),
+        ];
+        expect(categoryTotals(_entries(c['entries']), categories), expected);
+      });
+    }
+  });
+
+  group('resolveCategory', () {
+    final byKey = categoriesByKey([
+      Category(name: 'Food', lastUsedAt: DateTime.utc(2026, 11, 1)),
+    ]);
+
+    test('no category', () {
+      expect(resolveCategory(null, byKey), isNull);
+      expect(resolveCategory('  ', byKey), isNull);
+    });
+
+    test('a name in the list shows its spelling', () {
+      expect(resolveCategory('food', byKey), (name: 'Food', deleted: false));
+    });
+
+    test('a name not in the list is deleted', () {
+      expect(resolveCategory('Books', byKey), (name: null, deleted: true));
     });
   });
 }
+
+List<LedgerEntry> _entries(Object? rows) => [
+  for (final json in (rows as List).cast<Map<String, dynamic>>())
+    _entryFromCase(json),
+];
 
 LedgerEntry _entryFromCase(Map<String, dynamic> json) {
   final kind = EntryKind.fromWire(json['kind'] as String);
@@ -115,11 +97,10 @@ LedgerEntry _entryFromCase(Map<String, dynamic> json) {
     accountId: json['account_id'] as String,
     kind: kind,
     amountMinor: amount,
-    balanceDeltaMinor:
-        json['balance_delta_minor'] as int? ?? balanceDelta(kind, amount),
+    balanceDeltaMinor: balanceDelta(kind, amount),
     occurredOn: json['occurred_on'] as String?,
     recordedAt: DateTime.utc(2026, 11, 26),
     recordedBy: 'user-owner',
-    linkedId: json['linked_id'] as String?,
+    category: json['category'] as String?,
   );
 }

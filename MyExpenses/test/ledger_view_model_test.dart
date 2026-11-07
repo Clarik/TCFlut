@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_expenses/models/account_summary.dart';
+import 'package:my_expenses/models/category.dart';
 import 'package:my_expenses/models/entry_kind.dart';
 import 'package:my_expenses/models/ledger_entry.dart';
 import 'package:my_expenses/models/tracked_account.dart';
@@ -19,7 +20,7 @@ void main() {
 
   const draft = EntryDraft(
     accountId: 'acc-1',
-    kind: EntryKind.repaymentReceived,
+    kind: EntryKind.received,
     amountMinor: 400,
   );
 
@@ -85,42 +86,30 @@ void main() {
       expect(repo.requestIds, ['req-1', 'req-2']);
     });
 
-    test('adding an account and voiding also retry with one ID', () async {
+    test('adding a person also retries with one ID', () async {
       repo.writeErrors.add(_noReply);
-      await vm.addAccount('Travel group');
+      await vm.addAccount('Kim');
       await vm.retry();
       expect(repo.requestIds, ['req-1', 'req-1']);
+    });
 
+    test('an edit sends the new values; a retry sends the same', () async {
+      final changed = EntryDraft(
+        accountId: 'acc-1',
+        kind: EntryKind.received,
+        amountMinor: 100,
+        occurredOn: '2026-11-02',
+        category: 'Food',
+      );
       repo.writeErrors.add(_noReply);
-      await vm.voidEntry(_entry('e-1'));
-      await vm.retry();
-      expect(repo.requestIds, ['req-1', 'req-1', 'req-2', 'req-2']);
+      expect(await vm.editEntry(_entry('e-1'), changed), isFalse);
+      expect(vm.canRetry, isTrue);
+      expect(await vm.retry(), isTrue);
+      expect(repo.calls, [
+        'update e-1 received 100 2026-11-02 Food',
+        'update e-1 received 100 2026-11-02 Food',
+      ]);
     });
-
-    test('a fix voids first, then saves, each with its own ID', () async {
-      final fixed = EntryDraft.fromEntry(_entry('e-1'));
-      await vm.fixEntry(_entry('e-1'), fixed);
-      expect(repo.calls, ['void e-1 req-2', 'create req-1']);
-    });
-
-    test(
-      'a fix with a lost reply retries both steps with the same IDs',
-      () async {
-        final draft = EntryDraft.fromEntry(_entry('e-1'));
-        // The void is saved, the new entry's reply is lost.
-        repo.writeErrors.addAll([null, _noReply]);
-        expect(await vm.fixEntry(_entry('e-1'), draft), isFalse);
-        expect(vm.canRetry, isTrue);
-
-        expect(await vm.retry(), isTrue);
-        expect(repo.calls, [
-          'void e-1 req-2',
-          'create req-1',
-          'void e-1 req-2',
-          'create req-1',
-        ]);
-      },
-    );
 
     test('shows Saving while it waits for the server', () async {
       repo.hold = Completer<void>();
@@ -133,25 +122,54 @@ void main() {
   });
 
   group('categories', () {
-    test(
-      'remembers categories from loaded entries, one spelling each',
-      () async {
-        repo.recentEntries = [
-          HistoryItem(_entry('e-1', category: 'Food')),
-          HistoryItem(_entry('e-2', category: 'food ')),
-          HistoryItem(_entry('e-3', category: 'Books')),
-          HistoryItem(_entry('e-4', category: 'Wrong'), voided: true),
-        ];
-        await vm.loadAccounts();
-        expect(vm.knownCategories, ['Books', 'Food']);
-        expect(vm.knownSpelling(' FOOD '), 'Food');
-        expect(vm.knownSpelling('Travel'), 'Travel');
-        expect(vm.knownSpelling('  '), isNull);
+    test('loads the list as the repository sorts it', () async {
+      expect(vm.categories, isNull);
+      await vm.loadCategories();
+      expect(vm.categories!.map((c) => c.name), ['Pay back', 'Food']);
+    });
 
-        vm.clear();
-        expect(vm.knownCategories, isEmpty);
-      },
-    );
+    test('adding returns the list spelling and reloads', () async {
+      await vm.loadCategories();
+      final reads = repo.historyReads;
+      final added = await vm.addCategory(' food ');
+      expect(added!.name, 'Food');
+      expect(repo.calls, ['create category  food ']);
+      expect(vm.categories, isNotNull);
+      // Entries may show a re-added name again.
+      expect(repo.historyReads, reads + 1);
+      expect(vm.changingCategories, isFalse);
+    });
+
+    test('deleting reloads the list and the history', () async {
+      await vm.loadCategories();
+      final reads = repo.historyReads;
+      expect(await vm.deleteCategory('Food'), isTrue);
+      expect(vm.categories!.map((c) => c.name), ['Pay back']);
+      expect(repo.historyReads, reads + 1);
+    });
+
+    test('a failed change keeps its error apart', () async {
+      repo.categoryErrors.add(_invalid);
+      expect(await vm.addCategory(''), isNull);
+      expect(vm.categoryError, LedgerProblem.invalidInput);
+      expect(vm.saveError, isNull);
+      expect(await vm.addCategory('Food'), isNotNull);
+      expect(vm.categoryError, isNull);
+    });
+
+    test('a saved entry reloads the list, because its order changes', () async {
+      await vm.loadCategories();
+      final reads = repo.categoryReads;
+      await vm.saveEntry(draft);
+      expect(repo.categoryReads, reads + 1);
+    });
+
+    test('sign-out clears the list', () async {
+      await vm.loadCategories();
+      vm.clear();
+      expect(vm.categories, isNull);
+      expect(vm.categoryError, isNull);
+    });
   });
 
   group('balance', () {
@@ -268,7 +286,7 @@ void main() {
 LedgerEntry _entry(String id, {String? category}) => LedgerEntry(
   id: id,
   accountId: 'acc-1',
-  kind: EntryKind.paidForParty,
+  kind: EntryKind.sent,
   amountMinor: 150,
   balanceDeltaMinor: 150,
   recordedAt: DateTime.utc(2026, 11, 26),
@@ -279,15 +297,11 @@ LedgerEntry _entry(String id, {String? category}) => LedgerEntry(
 /// Returns fixed data. Its balances do not follow any rule, so a test can
 /// tell whether the ViewModel shows them as they are.
 class _FakeLedgerRepository implements LedgerRepository {
-  static const account = TrackedAccount(
-    id: 'acc-1',
-    displayName: 'Travel group',
-    kind: AccountKind.party,
-  );
+  static const account = TrackedAccount(id: 'acc-1', displayName: 'Kim');
 
   final requestIds = <String>[];
 
-  /// The writes in order, such as `void e-1 req-2` or `create req-1`.
+  /// The writes in order, such as `create req-1` or `delete e-1`.
   final calls = <String>[];
 
   /// What [listDeletedTransactions] returns. Remove and restore change it.
@@ -296,15 +310,25 @@ class _FakeLedgerRepository implements LedgerRepository {
 
   /// Thrown by the next writes, one per write. Null lets that write pass.
   final writeErrors = <LedgerException?>[];
-  List<HistoryItem> recentEntries = const [];
   LedgerException? listError;
+
+  /// The category list, already in the server's order.
+  final categories = [
+    Category(name: 'Pay back', lastUsedAt: DateTime.utc(2026, 11, 2)),
+    Category(name: 'Food', lastUsedAt: DateTime.utc(2026, 11, 1)),
+  ];
+
+  /// Thrown by the next category changes, one per change.
+  final categoryErrors = <LedgerException>[];
+  int categoryReads = 0;
+  int historyReads = 0;
   Completer<void>? hold;
   Completer<void>? holdReads;
   int balance = 0;
   int replyBalance = 0;
 
   AccountSummary get _summary =>
-      AccountSummary(account: account, balanceMinor: balance, spendingMinor: 0);
+      AccountSummary(account: account, balanceMinor: balance);
 
   Future<void> _write([String? requestId]) async {
     if (requestId != null) requestIds.add(requestId);
@@ -320,12 +344,7 @@ class _FakeLedgerRepository implements LedgerRepository {
   Future<AccountList> listAccounts() async {
     if (holdReads != null) await holdReads!.future;
     if (listError != null) throw listError!;
-    return AccountList(
-      role: ViewerRole.owner,
-      ownerName: 'Rik',
-      accounts: [_summary],
-      recentEntries: recentEntries,
-    );
+    return AccountList(accounts: [_summary]);
   }
 
   @override
@@ -333,14 +352,14 @@ class _FakeLedgerRepository implements LedgerRepository {
     required String accountId,
     String? month,
   }) async {
+    historyReads++;
     if (holdReads != null) await holdReads!.future;
     return AccountHistory(
       summary: _summary,
       entries: const [],
       undatedEntries: const [],
       months: const [],
-      monthlySpendingMinor: const {},
-      undatedSpendingMinor: 0,
+      categoryTotals: const [],
     );
   }
 
@@ -350,11 +369,7 @@ class _FakeLedgerRepository implements LedgerRepository {
     required String requestId,
   }) async {
     await _write(requestId);
-    return TrackedAccount(
-      id: 'new',
-      displayName: displayName,
-      kind: AccountKind.party,
-    );
+    return TrackedAccount(id: 'new', displayName: displayName);
   }
 
   @override
@@ -373,14 +388,20 @@ class _FakeLedgerRepository implements LedgerRepository {
   }
 
   @override
-  Future<SavedEntry> voidTransaction({
+  Future<SavedEntry> updateTransaction({
     required String accountId,
     required String entryId,
-    required String requestId,
+    required EntryKind kind,
+    required int amountMinor,
+    String? occurredOn,
+    String? category,
+    String? detail,
   }) async {
-    calls.add('void $entryId $requestId');
-    await _write(requestId);
-    return SavedEntry(entry: _entry('void'), balanceMinor: replyBalance);
+    calls.add(
+      'update $entryId ${kind.wireName} $amountMinor $occurredOn $category',
+    );
+    await _write();
+    return SavedEntry(entry: _entry(entryId), balanceMinor: replyBalance);
   }
 
   @override
@@ -393,6 +414,7 @@ class _FakeLedgerRepository implements LedgerRepository {
     deleted.add(
       DeletedEntry(
         item: HistoryItem(_entry(entryId)),
+        accountName: 'Kim',
         deletedAt: DateTime.utc(2026, 11, 26),
         expiresAt: DateTime.utc(2026, 11, 27),
       ),
@@ -412,5 +434,29 @@ class _FakeLedgerRepository implements LedgerRepository {
     await _write();
     deleted.removeWhere((d) => d.item.entry.id == entryId);
     return SavedEntry(entry: _entry(entryId), balanceMinor: replyBalance);
+  }
+
+  @override
+  Future<List<Category>> listCategories() async {
+    categoryReads++;
+    return [...categories];
+  }
+
+  @override
+  Future<Category> createCategory({required String name}) async {
+    calls.add('create category $name');
+    if (categoryErrors.isNotEmpty) throw categoryErrors.removeAt(0);
+    final existing = categories
+        .where((c) => c.key == categoryKey(name))
+        .firstOrNull;
+    return existing ??
+        Category(name: name.trim(), lastUsedAt: DateTime.utc(2026, 11, 26));
+  }
+
+  @override
+  Future<void> deleteCategory({required String name}) async {
+    calls.add('delete category $name');
+    if (categoryErrors.isNotEmpty) throw categoryErrors.removeAt(0);
+    categories.removeWhere((c) => c.key == categoryKey(name));
   }
 }

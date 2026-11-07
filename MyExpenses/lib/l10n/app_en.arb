@@ -6,6 +6,7 @@
   "settingsAmounts": "Amounts",
   "settingsShowCents": "Show cents",
   "settingsShowCentsHint": "When off, amounts are rounded down to whole numbers.",
+  "settingsData": "Your data",
   "close": "Close",
   "cancel": "Cancel",
   "retry": "Retry",
@@ -34,11 +35,10 @@
     }
   },
   "roleOwner": "Owner",
-  "roleMember": "Member",
-  "roleNoAccess": "No access",
+  "roleNoAccess": "Not the owner",
 
   "noAccessTitle": "No access",
-  "noAccessBody": "You are signed in as {email}, but this login has no access to any expense records. Ask the owner to give you access.",
+  "noAccessBody": "You are signed in as {email}. Only the owner of this app can see its records.",
   "@noAccessBody": {
     "placeholders": {
       "email": {"type": "String"}
@@ -50,133 +50,81 @@
   "problemNoReply": "No reply from the server. Check the connection and try again.",
   "problemUnexpected": "Something went wrong. Try again.",
 
-  "greeting": "Hi, {name}",
-  "@greeting": {
-    "placeholders": {
-      "name": {"type": "String"}
-    }
-  },
-  "personalAccountName": "Personal",
-  "personalSpending": "Personal spending",
-  "personalSpendingHint": "Your expenses and bills others paid for you",
-  "trackedAccounts": "Tracked accounts",
-  "yourAccounts": "Your accounts",
-  "noTrackedAccounts": "No tracked accounts yet. Use Add account to track a person or group.",
-  "noAccounts": "No accounts yet.",
-  "recentEntries": "Recent entries",
+  "noPeople": "No people yet. Use Add person to track money with someone.",
   "noEntries": "No entries yet.",
-
-  "addAccount": "Add account",
-  "addAccountHint": "A person or group to track, such as Travel group.",
-  "accountNameLabel": "Name",
-  "addAccountRetryNote": "Retry sends the same request. The account is added only once.",
+  "addPerson": "Add person",
+  "addPersonHint": "Someone you send money to or get money from, such as Mom.",
+  "personNameLabel": "Name",
+  "addPersonRetryNote": "Retry sends the same request. The person is added only once.",
 
   "testToolsTooltip": "Local test tools",
   "testToolLoseReply": "Test: lose the next reply",
   "testToolReset": "Test: reset sample data",
   "testLoseReplyDone": "The next save is stored, but the app gets no reply. Then use Retry.",
   "testResetTitle": "Reset sample data?",
-  "testResetBody": "This deletes every local account and entry on this device and puts the sample data back.",
+  "testResetBody": "This deletes every local person, entry, and category on this device and puts the sample data back.",
   "testResetConfirm": "Reset",
   "testResetDone": "Sample data restored.",
 
   "fullHistory": "Full history",
   "latestEntries": "Latest entries",
-  "addEntry": "Add entry",
-  "addSpending": "Add spending",
-  "addExpense": "Add expense",
   "settleUp": "Settle up",
-  "yourSpending": "Your spending",
-  "yourSpendingHint": "Your expenses, plus bills others paid for you.",
   "balanceTitle": "Balance",
-  "spendingLine": "Spending: {amount}",
-  "@spendingLine": {
-    "placeholders": {
-      "amount": {"type": "String"}
-    }
-  },
-
   "balanceSettled": "Settled",
-  "balanceTheyOweYou": "They owe you {amount}",
+  "balanceTheyOweYou": "{name} owes you {amount}",
   "@balanceTheyOweYou": {
     "placeholders": {
+      "name": {"type": "String"},
       "amount": {"type": "String"}
     }
   },
-  "balanceYouOweThem": "You owe them {amount}",
+  "balanceYouOweThem": "You owe {name} {amount}",
   "@balanceYouOweThem": {
     "placeholders": {
-      "amount": {"type": "String"}
-    }
-  },
-  "balanceYouOweOwner": "You owe {owner} {amount}",
-  "@balanceYouOweOwner": {
-    "placeholders": {
-      "owner": {"type": "String"},
-      "amount": {"type": "String"}
-    }
-  },
-  "balanceOwnerOwesYou": "{owner} owes you {amount}",
-  "@balanceOwnerOwesYou": {
-    "placeholders": {
-      "owner": {"type": "String"},
+      "name": {"type": "String"},
       "amount": {"type": "String"}
     }
   },
 
-  "kindPaidForParty": "I paid for them",
-  "kindAdvanceToParty": "I advanced money",
-  "kindRepaymentReceived": "Paid me back",
-  "kindPartyPaidForMe": "They paid for me",
-  "kindRepaymentSent": "I paid them back",
-  "kindSpentFromAdvance": "Spent from an advance",
-  "kindPersonalExpense": "Personal expense",
-  "kindOpeningBalance": "Opening balance",
-  "kindLegacyEntry": "Old record",
-  "kindVoidEntry": "Correction",
-  "memberKindPaidForParty": "{owner} paid for you",
-  "@memberKindPaidForParty": {
+  "kindSentChoice": "I sent {name}",
+  "@kindSentChoice": {
     "placeholders": {
-      "owner": {"type": "String"}
+      "name": {"type": "String"}
     }
   },
-  "memberKindAdvanceToParty": "Advance from {owner}",
-  "@memberKindAdvanceToParty": {
+  "kindReceivedChoice": "{name} sent me",
+  "@kindReceivedChoice": {
     "placeholders": {
-      "owner": {"type": "String"}
+      "name": {"type": "String"}
     }
   },
-  "memberKindRepaymentReceived": "You paid {owner} back",
-  "@memberKindRepaymentReceived": {
+  "entrySentTitle": "You sent {name}",
+  "@entrySentTitle": {
     "placeholders": {
-      "owner": {"type": "String"}
+      "name": {"type": "String"}
     }
   },
-  "memberKindPartyPaidForMe": "You paid for {owner}",
-  "@memberKindPartyPaidForMe": {
+  "entryReceivedTitle": "{name} sent you",
+  "@entryReceivedTitle": {
     "placeholders": {
-      "owner": {"type": "String"}
+      "name": {"type": "String"}
     }
   },
-  "memberKindRepaymentSent": "{owner} paid you back",
-  "@memberKindRepaymentSent": {
+  "effectSent": "This adds to what {name} owes you, or lowers what you owe {name}.",
+  "@effectSent": {
     "placeholders": {
-      "owner": {"type": "String"}
+      "name": {"type": "String"}
+    }
+  },
+  "effectReceived": "This lowers what {name} owes you, or adds to what you owe {name}.",
+  "@effectReceived": {
+    "placeholders": {
+      "name": {"type": "String"}
     }
   },
 
-  "effectPaidForParty": "You paid an expense for them. They owe you this amount more.",
-  "effectAdvanceToParty": "You gave them money to spend later. They owe you this amount more.",
-  "effectRepaymentReceived": "They gave money back. They owe you this amount less. It can cover several expenses or leave a credit.",
-  "effectPartyPaidForMe": "They paid a bill for you. They owe you this amount less. It counts as your own spending.",
-  "effectRepaymentSent": "You gave money back to them. You owe them this amount less.",
-  "effectSpentFromAdvance": "A purchase made with money you advanced. The balance does not change, because the advance already counted.",
-  "effectPersonalExpense": "Your own spending. It does not change any tracked balance.",
-  "effectMemberSpentFromAdvance": "Records a purchase made with money you got earlier. The balance does not change.",
-
-  "fixEntryTitle": "Fix entry",
-  "fixEntryNote": "Saving voids the old entry and saves this one. The old entry stays in history, marked as voided.",
-  "whatHappened": "What happened",
+  "newEntryTitle": "New entry",
+  "editEntryTitle": "Edit entry",
   "amountLabel": "Amount",
   "amountHelper": "Whole number, or with cents like 12.50",
   "amountPreview": "You entered {amount}",
@@ -191,10 +139,28 @@
   "setDate": "Set date",
   "changeDate": "Change",
   "clearDate": "Clear date",
-  "categoryOptional": "Category (optional)",
-  "categoryHint": "Food, Travel, Books…",
   "noteOptional": "Note (optional)",
   "entryRetryNote": "Retry sends the same entry. It is counted only once.",
+
+  "categoryLabel": "Category",
+  "noCategory": "No category",
+  "deletedCategory": "Deleted category",
+  "newCategory": "New category",
+  "newCategoryHint": "Such as Groceries, Bills, or Pay back.",
+  "categoryNameLabel": "Name",
+  "categoriesTitle": "Categories",
+  "categoriesHint": "One list for every person. The most recently used one is first.",
+  "noCategories": "No categories yet. Use New category to add one.",
+  "deleteCategoryTooltip": "Delete category",
+  "deleteCategoryTitle": "Delete {name}?",
+  "@deleteCategoryTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "deleteCategoryBody": "Entries with this category will show Deleted category. If you add the same name again, they show it again.",
+  "deleteCategoryConfirm": "Delete",
+  "categoryDeleted": "Category deleted.",
 
   "historyTitle": "History · {name}",
   "@historyTitle": {
@@ -204,9 +170,21 @@
   },
   "historyShow": "Show",
   "allMonths": "All months",
-  "spendingByMonth": "Spending by month",
-  "noSpending": "No spending yet.",
-  "notInMonthlyTotals": "Not in the monthly totals",
+  "byCategory": "By category",
+  "youSentAmount": "You sent {amount}",
+  "@youSentAmount": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "theySentAmount": "{name} sent {amount}",
+  "@theySentAmount": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "noTotals": "No entries in this period.",
   "entries": "Entries",
   "entriesInMonth": "Entries in {month}",
   "@entriesInMonth": {
@@ -217,19 +195,11 @@
   "noDatedEntries": "No dated entries.",
   "everyEntryHasDate": "Every entry has a date.",
 
-  "entryVoided": "Voided",
   "moreActions": "More",
-  "fixThisEntry": "Fix this entry",
-  "voidThisEntry": "Void this entry",
-  "voidDialogTitle": "Void this entry?",
-  "voidDialogBody": "It stays in history marked as voided, and is left out of the balance and spending. You can then record the correct entry.",
-  "voidDialogCancel": "Cancel",
-  "voidDialogConfirm": "Void",
-  "voidDone": "Entry voided.",
-
+  "editThisEntry": "Edit this entry",
   "removeThisEntry": "Remove this entry",
   "removeDialogTitle": "Remove this entry?",
-  "removeDialogBody": "It leaves the history, the balance, and spending. For 24 hours you can get it back from Recently deleted on the main screen. After that it is deleted for good.",
+  "removeDialogBody": "It leaves the history and the balance. For 24 hours you can get it back from Recently deleted in Settings. After that it is deleted for good.",
   "removeDialogConfirm": "Remove",
   "removeDone": "Entry removed. You can restore it for 24 hours.",
   "undo": "Undo",

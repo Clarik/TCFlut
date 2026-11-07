@@ -1,7 +1,8 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:uuid/uuid.dart';
 
 import '../models/account_summary.dart';
+import '../models/category.dart';
 import '../models/entry_kind.dart';
 import '../models/ledger_entry.dart';
 import '../models/tracked_account.dart';
@@ -24,6 +25,16 @@ class EntryDraft {
     this.detail,
   });
 
+  /// The values of a saved entry, to start an edit from.
+  factory EntryDraft.fromEntry(LedgerEntry entry) => EntryDraft(
+    accountId: entry.accountId,
+    kind: entry.kind,
+    amountMinor: entry.amountMinor,
+    occurredOn: entry.occurredOn,
+    category: entry.category,
+    detail: entry.detail,
+  );
+
   final String accountId;
   final EntryKind kind;
   final int amountMinor;
@@ -44,16 +55,6 @@ class EntryDraft {
   @override
   int get hashCode =>
       Object.hash(accountId, kind, amountMinor, occurredOn, category, detail);
-
-  /// The values of a saved entry, to start a fix from.
-  factory EntryDraft.fromEntry(LedgerEntry entry) => EntryDraft(
-    accountId: entry.accountId,
-    kind: entry.kind,
-    amountMinor: entry.amountMinor,
-    occurredOn: entry.occurredOn,
-    category: entry.category,
-    detail: entry.detail,
-  );
 }
 
 /// A change the user asked for.
@@ -88,32 +89,17 @@ class SaveEntryRequest extends WriteRequest {
   int get hashCode => draft.hashCode;
 }
 
-class VoidEntryRequest extends WriteRequest {
-  const VoidEntryRequest({required this.accountId, required this.entryId});
-
-  final String accountId;
-  final String entryId;
-
-  @override
-  bool operator ==(Object other) =>
-      other is VoidEntryRequest &&
-      other.accountId == accountId &&
-      other.entryId == entryId;
-
-  @override
-  int get hashCode => Object.hash(accountId, entryId);
-}
-
-/// Voids [entryId] and saves [draft] in its place, in the same account.
-class FixEntryRequest extends WriteRequest {
-  const FixEntryRequest({required this.entryId, required this.draft});
+/// Changes a saved entry in place. Sending the same edit again has the
+/// same effect, so the server needs no request ID for it.
+class EditEntryRequest extends WriteRequest {
+  const EditEntryRequest({required this.entryId, required this.draft});
 
   final String entryId;
   final EntryDraft draft;
 
   @override
   bool operator ==(Object other) =>
-      other is FixEntryRequest &&
+      other is EditEntryRequest &&
       other.entryId == entryId &&
       other.draft == draft;
 
@@ -153,23 +139,21 @@ class RestoreEntryRequest extends WriteRequest {
   int get hashCode => entryId.hashCode;
 }
 
-/// A write that is saving, or that got no reply. It keeps its request IDs,
+/// A write that is saving, or that got no reply. It keeps its request ID,
 /// so a retry is counted once by the server.
 @immutable
 class PendingWrite {
-  const PendingWrite(this.request, this.requestId, {this.voidRequestId});
+  const PendingWrite(this.request, this.requestId);
 
   final WriteRequest request;
   final String requestId;
-
-  /// Only for a [FixEntryRequest]: the ID of its void step. [requestId] is
-  /// the ID of the new entry.
-  final String? voidRequestId;
 }
 
-/// Loads accounts and history, and saves changes, through [LedgerRepository].
+/// Loads people, history, and categories, and saves changes, through
+/// [LedgerRepository].
 ///
-/// It never calculates balances. It shows what the repository returns.
+/// It never calculates balances or totals. It shows what the repository
+/// returns.
 class LedgerViewModel extends ChangeNotifier {
   LedgerViewModel(
     this._repository, {
@@ -202,24 +186,23 @@ class LedgerViewModel extends ChangeNotifier {
   bool _loadingDeleted = false;
   LedgerProblem? _deletedError;
 
+  List<Category>? _categories;
+  bool _loadingCategories = false;
+  bool _changingCategories = false;
+  LedgerProblem? _categoryError;
+
   PendingWrite? _pending;
   SaveStatus _saveStatus = SaveStatus.idle;
   LedgerProblem? _saveError;
 
-  /// Categories seen in loaded entries: lower case -> first spelling seen.
-  final _categories = <String, String>{};
-
-  // --- Account list ---
+  // --- People ---
 
   AccountList? get accountList => _accountList;
   bool get loadingAccounts => _loadingAccounts;
 
-  /// The login is valid but has no access to any records.
+  /// The login is valid but is not the owner.
   bool get accessDenied => _accessDenied;
   LedgerProblem? get accountsError => _accountsError;
-
-  bool get isOwner => _accountList?.role == ViewerRole.owner;
-  String get ownerName => _accountList?.ownerName ?? '';
 
   AccountSummary? summaryFor(String accountId) {
     for (final s in _accountList?.accounts ?? const <AccountSummary>[]) {
@@ -231,21 +214,7 @@ class LedgerViewModel extends ChangeNotifier {
   TrackedAccount? accountFor(String accountId) =>
       summaryFor(accountId)?.account;
 
-  /// Categories used before, for suggestions on the entry form. Sorted,
-  /// one spelling each.
-  List<String> get knownCategories =>
-      _categories.values.toList()
-        ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-
-  /// The spelling used before for [category], ignoring case, so "food" is
-  /// saved as "Food" when "Food" exists.
-  String? knownSpelling(String? category) {
-    final trimmed = category?.trim();
-    if (trimmed == null || trimmed.isEmpty) return null;
-    return _categories[trimmed.toLowerCase()] ?? trimmed;
-  }
-
-  // --- Open account ---
+  // --- Open person ---
 
   String? get openAccountId => _accountId;
   String? get month => _month;
@@ -253,12 +222,22 @@ class LedgerViewModel extends ChangeNotifier {
   bool get loadingHistory => _loadingHistory;
   LedgerProblem? get historyError => _historyError;
 
-  // --- Recently deleted (owner only) ---
+  // --- Recently deleted ---
 
   /// Null until [loadDeleted] is called.
   List<DeletedEntry>? get deleted => _deleted;
   bool get loadingDeleted => _loadingDeleted;
   LedgerProblem? get deletedError => _deletedError;
+
+  // --- Categories ---
+
+  /// Most recently used first. Null until [loadCategories] is called.
+  List<Category>? get categories => _categories;
+  bool get loadingCategories => _loadingCategories;
+
+  /// An add or delete is on its way.
+  bool get changingCategories => _changingCategories;
+  LedgerProblem? get categoryError => _categoryError;
 
   // --- Saving ---
 
@@ -281,7 +260,6 @@ class LedgerViewModel extends ChangeNotifier {
       if (generation != _generation) return;
       _accountList = list;
       _accessDenied = false;
-      _learnCategories(list.recentEntries);
     } on LedgerException catch (e) {
       if (generation != _generation) return;
       switch (e.code) {
@@ -335,7 +313,6 @@ class LedgerViewModel extends ChangeNotifier {
       );
       if (ticket != _historyTicket) return;
       _history = history;
-      _learnCategories([...history.entries, ...history.undatedEntries]);
     } on LedgerException catch (e) {
       if (ticket != _historyTicket) return;
       if (e.code == LedgerErrorCode.notSignedIn) {
@@ -379,17 +356,54 @@ class LedgerViewModel extends ChangeNotifier {
     }
   }
 
+  Future<void> loadCategories() async {
+    final generation = _generation;
+    _loadingCategories = true;
+    notifyListeners();
+    try {
+      final categories = await _repository.listCategories();
+      if (generation != _generation) return;
+      _categories = categories;
+      _categoryError = null;
+    } on LedgerException catch (e) {
+      if (generation != _generation) return;
+      if (e.code == LedgerErrorCode.notSignedIn) {
+        _expireSession();
+      } else {
+        _categoryError = _problemFor(e.code);
+      }
+    } catch (_) {
+      if (generation == _generation) _categoryError = LedgerProblem.unexpected;
+    } finally {
+      if (generation == _generation) {
+        _loadingCategories = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Adds [name] to the list, or finds it there. Returns the category with
+  /// the list's spelling, or null when it failed ([categoryError] says why).
+  Future<Category?> addCategory(String name) async {
+    Category? added;
+    final ok = await _changeCategories(() async {
+      added = await _repository.createCategory(name: name);
+    });
+    return ok ? added : null;
+  }
+
+  /// Takes [name] out of the list. Its entries then show "Deleted category".
+  Future<bool> deleteCategory(String name) =>
+      _changeCategories(() => _repository.deleteCategory(name: name));
+
   Future<bool> addAccount(String displayName) =>
       _write(AddAccountRequest(displayName.trim()));
 
   Future<bool> saveEntry(EntryDraft draft) => _write(SaveEntryRequest(draft));
 
-  Future<bool> voidEntry(LedgerEntry entry) =>
-      _write(VoidEntryRequest(accountId: entry.accountId, entryId: entry.id));
-
-  /// Voids [original] and saves [draft] in its place.
-  Future<bool> fixEntry(LedgerEntry original, EntryDraft draft) =>
-      _write(FixEntryRequest(entryId: original.id, draft: draft));
+  /// Changes [original] to the values in [draft].
+  Future<bool> editEntry(LedgerEntry original, EntryDraft draft) =>
+      _write(EditEntryRequest(entryId: original.id, draft: draft));
 
   /// Moves [entry] to "recently deleted" for [deletedEntryLifetime].
   Future<bool> deleteEntry(LedgerEntry entry) =>
@@ -431,11 +445,45 @@ class LedgerViewModel extends ChangeNotifier {
     _deleted = null;
     _loadingDeleted = false;
     _deletedError = null;
+    _categories = null;
+    _loadingCategories = false;
+    _changingCategories = false;
+    _categoryError = null;
     _pending = null;
     _saveStatus = SaveStatus.idle;
     _saveError = null;
-    _categories.clear();
     notifyListeners();
+  }
+
+  Future<bool> _changeCategories(Future<void> Function() change) async {
+    if (_changingCategories) return false;
+    final generation = _generation;
+    _changingCategories = true;
+    _categoryError = null;
+    notifyListeners();
+    try {
+      await change();
+    } on LedgerException catch (e) {
+      if (generation != _generation) return false;
+      if (e.code == LedgerErrorCode.notSignedIn) {
+        _expireSession();
+        return false;
+      }
+      _categoryError = _problemFor(e.code);
+      return false;
+    } catch (_) {
+      if (generation == _generation) _categoryError = LedgerProblem.unexpected;
+      return false;
+    } finally {
+      if (generation == _generation) {
+        _changingCategories = false;
+        notifyListeners();
+      }
+    }
+    if (generation != _generation) return false;
+    // A deleted or re-added name changes how entries show.
+    await Future.wait([loadCategories(), refreshHistory()]);
+    return true;
   }
 
   Future<bool> _write(WriteRequest request) {
@@ -443,11 +491,7 @@ class LedgerViewModel extends ChangeNotifier {
     // The same write again keeps its request ID, so it is counted once.
     final pending = _pending?.request == request
         ? _pending!
-        : PendingWrite(
-            request,
-            _newRequestId(),
-            voidRequestId: request is FixEntryRequest ? _newRequestId() : null,
-          );
+        : PendingWrite(request, _newRequestId());
     return _send(pending);
   }
 
@@ -465,25 +509,26 @@ class LedgerViewModel extends ChangeNotifier {
             requestId: pending.requestId,
           );
         case SaveEntryRequest(:final draft):
-          final saved = await _create(draft, pending.requestId);
-          _showBalance(draft.accountId, saved.balanceMinor);
-        case VoidEntryRequest(:final accountId, :final entryId):
-          final saved = await _repository.voidTransaction(
-            accountId: accountId,
-            entryId: entryId,
+          final saved = await _repository.createTransaction(
+            accountId: draft.accountId,
+            kind: draft.kind,
+            amountMinor: draft.amountMinor,
             requestId: pending.requestId,
+            occurredOn: draft.occurredOn,
+            category: draft.category,
+            detail: draft.detail,
           );
-          _showBalance(accountId, saved.balanceMinor);
-        case FixEntryRequest(:final entryId, :final draft):
-          // Void first. If the new entry then fails, the old one is marked
-          // voided and the form keeps the values for Retry. The other order
-          // could leave both entries counted.
-          await _repository.voidTransaction(
+          _showBalance(draft.accountId, saved.balanceMinor);
+        case EditEntryRequest(:final entryId, :final draft):
+          final saved = await _repository.updateTransaction(
             accountId: draft.accountId,
             entryId: entryId,
-            requestId: pending.voidRequestId!,
+            kind: draft.kind,
+            amountMinor: draft.amountMinor,
+            occurredOn: draft.occurredOn,
+            category: draft.category,
+            detail: draft.detail,
           );
-          final saved = await _create(draft, pending.requestId);
           _showBalance(draft.accountId, saved.balanceMinor);
         case DeleteEntryRequest(:final accountId, :final entryId):
           final saved = await _repository.deleteTransaction(
@@ -524,27 +569,10 @@ class LedgerViewModel extends ChangeNotifier {
       loadAccounts(),
       refreshHistory(),
       if (_deleted != null) loadDeleted(),
+      // Saving an entry moves its category to the top.
+      if (_categories != null) loadCategories(),
     ]);
     return true;
-  }
-
-  Future<SavedEntry> _create(EntryDraft draft, String requestId) =>
-      _repository.createTransaction(
-        accountId: draft.accountId,
-        kind: draft.kind,
-        amountMinor: draft.amountMinor,
-        requestId: requestId,
-        occurredOn: draft.occurredOn,
-        category: draft.category,
-        detail: draft.detail,
-      );
-
-  void _learnCategories(Iterable<HistoryItem> items) {
-    for (final item in items) {
-      final category = item.entry.category?.trim();
-      if (item.voided || category == null || category.isEmpty) continue;
-      _categories.putIfAbsent(category.toLowerCase(), () => category);
-    }
   }
 
   static LedgerProblem _problemFor(LedgerErrorCode code) => switch (code) {

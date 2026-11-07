@@ -2,18 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/account_summary.dart';
 import '../models/entry_kind.dart';
-import '../models/tracked_account.dart';
 import '../repositories/ledger_repository.dart';
 import '../view_models/ledger_view_model.dart';
 import 'entry_form_view.dart';
 import 'history_view.dart';
 import 'widgets/balance_label.dart';
+import 'widgets/entry_actions.dart';
+import 'widgets/entry_labels.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
-import 'widgets/entry_actions.dart';
 
-/// One account's balance, actions, and latest entries.
+/// One person's balance, the two entry buttons, and the latest entries.
 class AccountView extends StatefulWidget {
   const AccountView({super.key, required this.ledger, required this.accountId});
 
@@ -33,35 +33,26 @@ class _AccountViewState extends State<AccountView> {
     );
   }
 
-  void _openForm(
-    TrackedAccount account,
-    List<EntryKind> kinds, {
-    EntryKind? initial,
-    int? amountMinor,
-  }) {
+  void _openForm(AccountSummary summary, EntryKind kind, {int? amountMinor}) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EntryFormView(
           ledger: widget.ledger,
-          account: account,
-          kinds: kinds,
-          initialKind: initial ?? kinds.first,
+          account: summary.account,
+          initialKind: kind,
           initialAmountMinor: amountMinor,
         ),
       ),
     );
   }
 
-  /// Opens the repayment that brings the balance to zero: Paid me back when
-  /// they owe you, I paid them back when you owe them.
+  /// Opens the entry that brings the balance to zero: they send you the
+  /// money when they owe you, you send it when you owe them.
   void _settleUp(AccountSummary summary) {
     final balance = summary.balanceMinor;
     _openForm(
-      summary.account,
-      ownerPartyKinds,
-      initial: balance > 0
-          ? EntryKind.repaymentReceived
-          : EntryKind.repaymentSent,
+      summary,
+      balance > 0 ? EntryKind.received : EntryKind.sent,
       amountMinor: balance.abs(),
     );
   }
@@ -88,7 +79,6 @@ class _AccountViewState extends State<AccountView> {
             ? ledger.history
             : null;
         final summary = history?.summary ?? ledger.summaryFor(widget.accountId);
-        final isOwner = ledger.isOwner;
         final latest = history == null
             ? const <HistoryItem>[]
             : ([...history.entries, ...history.undatedEntries]..sort(
@@ -99,9 +89,7 @@ class _AccountViewState extends State<AccountView> {
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(
-              summary == null ? '' : l10n.accountName(summary.account),
-            ),
+            title: Text(summary?.account.displayName ?? ''),
             actions: [
               IconButton(
                 tooltip: l10n.fullHistory,
@@ -121,11 +109,7 @@ class _AccountViewState extends State<AccountView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _SummaryCard(
-                              summary: summary,
-                              ownerView: isOwner,
-                              ownerName: ledger.ownerName,
-                            ),
+                            _SummaryCard(summary: summary),
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
@@ -133,7 +117,7 @@ class _AccountViewState extends State<AccountView> {
                               child: Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
-                                children: _actions(l10n, summary, isOwner),
+                                children: _actions(l10n, summary),
                               ),
                             ),
                             if (ledger.historyError != null)
@@ -173,33 +157,14 @@ class _AccountViewState extends State<AccountView> {
                             for (final item in latest)
                               EntryTile(
                                 item: item,
-                                ownerView: isOwner,
-                                ownerName: ledger.ownerName,
-                                accountName: _otherAccountName(
-                                  l10n,
-                                  item.entry.accountId,
+                                personName: summary.account.displayName,
+                                onEdit: () =>
+                                    openEditForm(context, ledger, item.entry),
+                                onRemove: () => confirmAndRemove(
+                                  context,
+                                  ledger,
+                                  item.entry,
                                 ),
-                                onFix: canFix(ledger, item.entry)
-                                    ? () => openFixForm(
-                                        context,
-                                        ledger,
-                                        item.entry,
-                                      )
-                                    : null,
-                                onVoid: isOwner
-                                    ? () => confirmAndVoid(
-                                        context,
-                                        ledger,
-                                        item.entry,
-                                      )
-                                    : null,
-                                onRemove: isOwner
-                                    ? () => confirmAndRemove(
-                                        context,
-                                        ledger,
-                                        item.entry,
-                                      )
-                                    : null,
                               ),
                           ],
                         ),
@@ -212,52 +177,20 @@ class _AccountViewState extends State<AccountView> {
     );
   }
 
-  /// The account name of an entry from another account, as in Personal,
-  /// which also lists bills others paid for you.
-  String? _otherAccountName(AppLocalizations l10n, String accountId) {
-    if (accountId == widget.accountId) return null;
-    final account = widget.ledger.accountFor(accountId);
-    return account == null ? null : l10n.accountName(account);
-  }
-
-  List<Widget> _actions(
-    AppLocalizations l10n,
-    AccountSummary summary,
-    bool isOwner,
-  ) {
-    final account = summary.account;
-    if (!isOwner) {
-      return [
-        FilledButton.icon(
-          onPressed: () => _openForm(account, [EntryKind.spentFromAdvance]),
-          icon: const Icon(Icons.add_shopping_cart),
-          label: Text(l10n.addSpending),
-        ),
-      ];
-    }
-    if (account.isPersonal) {
-      return [
-        FilledButton.icon(
-          onPressed: () => _openForm(account, [EntryKind.personalExpense]),
-          icon: const Icon(Icons.add),
-          label: Text(l10n.addExpense),
-        ),
-      ];
-    }
+  List<Widget> _actions(AppLocalizations l10n, AccountSummary summary) {
+    final name = summary.account.displayName;
     return [
       FilledButton.icon(
-        onPressed: () => _openForm(account, ownerPartyKinds),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.addEntry),
+        key: const Key('send'),
+        onPressed: () => _openForm(summary, EntryKind.sent),
+        icon: Icon(kindIcon(EntryKind.sent)),
+        label: Text(kindChoice(l10n, EntryKind.sent, name)),
       ),
-      OutlinedButton.icon(
-        onPressed: () => _openForm(
-          account,
-          ownerPartyKinds,
-          initial: EntryKind.repaymentReceived,
-        ),
-        icon: const Icon(Icons.payments_outlined),
-        label: Text(l10n.kindRepaymentReceived),
+      FilledButton.tonalIcon(
+        key: const Key('receive'),
+        onPressed: () => _openForm(summary, EntryKind.received),
+        icon: Icon(kindIcon(EntryKind.received)),
+        label: Text(kindChoice(l10n, EntryKind.received, name)),
       ),
       if (summary.balanceMinor != 0)
         OutlinedButton.icon(
@@ -271,56 +204,29 @@ class _AccountViewState extends State<AccountView> {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({
-    required this.summary,
-    required this.ownerView,
-    required this.ownerName,
-  });
+  const _SummaryCard({required this.summary});
 
   final AccountSummary summary;
-  final bool ownerView;
-  final String ownerName;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final l10n = context.l10n;
     return Card(
       margin: const EdgeInsets.all(16),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: summary.account.isPersonal
-              ? [
-                  Text(l10n.yourSpending, style: text.labelLarge),
-                  const SizedBox(height: 4),
-                  Text(
-                    context.amounts.format(summary.spendingMinor),
-                    key: const Key('spending'),
-                    style: text.headlineMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(l10n.yourSpendingHint),
-                ]
-              : [
-                  Text(l10n.balanceTitle, style: text.labelLarge),
-                  const SizedBox(height: 4),
-                  BalanceLabel(
-                    key: const Key('balance'),
-                    balanceMinor: summary.balanceMinor,
-                    ownerView: ownerView,
-                    ownerName: ownerName,
-                    style: text.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.spendingLine(
-                      context.amounts.format(summary.spendingMinor),
-                    ),
-                    key: const Key('spending'),
-                  ),
-                ],
+          children: [
+            Text(context.l10n.balanceTitle, style: text.labelLarge),
+            const SizedBox(height: 4),
+            BalanceLabel(
+              key: const Key('balance'),
+              balanceMinor: summary.balanceMinor,
+              name: summary.account.displayName,
+              style: text.headlineSmall,
+            ),
+          ],
         ),
       ),
     );

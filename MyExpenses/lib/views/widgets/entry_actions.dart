@@ -4,31 +4,6 @@ import '../../models/ledger_entry.dart';
 import '../../view_models/ledger_view_model.dart';
 import 'l10n.dart';
 
-/// Asks first, then voids [entry]. On a lost reply, offers Retry with the
-/// same request ID.
-Future<void> confirmAndVoid(
-  BuildContext context,
-  LedgerViewModel ledger,
-  LedgerEntry entry,
-) async {
-  final l10n = context.l10n;
-  final confirmed = await _confirm(
-    context,
-    title: l10n.voidDialogTitle,
-    body: l10n.voidDialogBody,
-    cancel: l10n.voidDialogCancel,
-    confirm: l10n.voidDialogConfirm,
-  );
-  if (!confirmed || !context.mounted) return;
-  await _runWithFeedback(
-    ScaffoldMessenger.of(context),
-    l10n,
-    ledger,
-    () => ledger.voidEntry(entry),
-    done: l10n.voidDone,
-  );
-}
-
 /// Asks first, then moves [entry] to "recently deleted". The message that
 /// follows offers Undo.
 Future<void> confirmAndRemove(
@@ -37,7 +12,7 @@ Future<void> confirmAndRemove(
   LedgerEntry entry,
 ) async {
   final l10n = context.l10n;
-  final confirmed = await _confirm(
+  final confirmed = await confirmDialog(
     context,
     title: l10n.removeDialogTitle,
     body: l10n.removeDialogBody,
@@ -79,7 +54,8 @@ Future<void> restoreRemovedEntry(
   );
 }
 
-Future<bool> _confirm(
+/// Asks a yes or no question. True when the user confirmed.
+Future<bool> confirmDialog(
   BuildContext context, {
   required String title,
   required String body,

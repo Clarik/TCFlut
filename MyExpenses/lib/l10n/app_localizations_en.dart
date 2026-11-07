@@ -26,6 +26,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'When off, amounts are rounded down to whole numbers.';
 
   @override
+  String get settingsData => 'Your data';
+
+  @override
   String get close => 'Close';
 
   @override
@@ -91,17 +94,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roleOwner => 'Owner';
 
   @override
-  String get roleMember => 'Member';
-
-  @override
-  String get roleNoAccess => 'No access';
+  String get roleNoAccess => 'Not the owner';
 
   @override
   String get noAccessTitle => 'No access';
 
   @override
   String noAccessBody(String email) {
-    return 'You are signed in as $email, but this login has no access to any expense records. Ask the owner to give you access.';
+    return 'You are signed in as $email. Only the owner of this app can see its records.';
   }
 
   @override
@@ -119,52 +119,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get problemUnexpected => 'Something went wrong. Try again.';
 
   @override
-  String greeting(String name) {
-    return 'Hi, $name';
-  }
-
-  @override
-  String get personalAccountName => 'Personal';
-
-  @override
-  String get personalSpending => 'Personal spending';
-
-  @override
-  String get personalSpendingHint =>
-      'Your expenses and bills others paid for you';
-
-  @override
-  String get trackedAccounts => 'Tracked accounts';
-
-  @override
-  String get yourAccounts => 'Your accounts';
-
-  @override
-  String get noTrackedAccounts =>
-      'No tracked accounts yet. Use Add account to track a person or group.';
-
-  @override
-  String get noAccounts => 'No accounts yet.';
-
-  @override
-  String get recentEntries => 'Recent entries';
+  String get noPeople =>
+      'No people yet. Use Add person to track money with someone.';
 
   @override
   String get noEntries => 'No entries yet.';
 
   @override
-  String get addAccount => 'Add account';
+  String get addPerson => 'Add person';
 
   @override
-  String get addAccountHint =>
-      'A person or group to track, such as Travel group.';
+  String get addPersonHint =>
+      'Someone you send money to or get money from, such as Mom.';
 
   @override
-  String get accountNameLabel => 'Name';
+  String get personNameLabel => 'Name';
 
   @override
-  String get addAccountRetryNote =>
-      'Retry sends the same request. The account is added only once.';
+  String get addPersonRetryNote =>
+      'Retry sends the same request. The person is added only once.';
 
   @override
   String get testToolsTooltip => 'Local test tools';
@@ -184,7 +157,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get testResetBody =>
-      'This deletes every local account and entry on this device and puts the sample data back.';
+      'This deletes every local person, entry, and category on this device and puts the sample data back.';
 
   @override
   String get testResetConfirm => 'Reset';
@@ -199,151 +172,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get latestEntries => 'Latest entries';
 
   @override
-  String get addEntry => 'Add entry';
-
-  @override
-  String get addSpending => 'Add spending';
-
-  @override
-  String get addExpense => 'Add expense';
-
-  @override
   String get settleUp => 'Settle up';
-
-  @override
-  String get yourSpending => 'Your spending';
-
-  @override
-  String get yourSpendingHint =>
-      'Your expenses, plus bills others paid for you.';
 
   @override
   String get balanceTitle => 'Balance';
 
   @override
-  String spendingLine(String amount) {
-    return 'Spending: $amount';
-  }
-
-  @override
   String get balanceSettled => 'Settled';
 
   @override
-  String balanceTheyOweYou(String amount) {
-    return 'They owe you $amount';
+  String balanceTheyOweYou(String name, String amount) {
+    return '$name owes you $amount';
   }
 
   @override
-  String balanceYouOweThem(String amount) {
-    return 'You owe them $amount';
+  String balanceYouOweThem(String name, String amount) {
+    return 'You owe $name $amount';
   }
 
   @override
-  String balanceYouOweOwner(String owner, String amount) {
-    return 'You owe $owner $amount';
+  String kindSentChoice(String name) {
+    return 'I sent $name';
   }
 
   @override
-  String balanceOwnerOwesYou(String owner, String amount) {
-    return '$owner owes you $amount';
+  String kindReceivedChoice(String name) {
+    return '$name sent me';
   }
 
   @override
-  String get kindPaidForParty => 'I paid for them';
-
-  @override
-  String get kindAdvanceToParty => 'I advanced money';
-
-  @override
-  String get kindRepaymentReceived => 'Paid me back';
-
-  @override
-  String get kindPartyPaidForMe => 'They paid for me';
-
-  @override
-  String get kindRepaymentSent => 'I paid them back';
-
-  @override
-  String get kindSpentFromAdvance => 'Spent from an advance';
-
-  @override
-  String get kindPersonalExpense => 'Personal expense';
-
-  @override
-  String get kindOpeningBalance => 'Opening balance';
-
-  @override
-  String get kindLegacyEntry => 'Old record';
-
-  @override
-  String get kindVoidEntry => 'Correction';
-
-  @override
-  String memberKindPaidForParty(String owner) {
-    return '$owner paid for you';
+  String entrySentTitle(String name) {
+    return 'You sent $name';
   }
 
   @override
-  String memberKindAdvanceToParty(String owner) {
-    return 'Advance from $owner';
+  String entryReceivedTitle(String name) {
+    return '$name sent you';
   }
 
   @override
-  String memberKindRepaymentReceived(String owner) {
-    return 'You paid $owner back';
+  String effectSent(String name) {
+    return 'This adds to what $name owes you, or lowers what you owe $name.';
   }
 
   @override
-  String memberKindPartyPaidForMe(String owner) {
-    return 'You paid for $owner';
+  String effectReceived(String name) {
+    return 'This lowers what $name owes you, or adds to what you owe $name.';
   }
 
   @override
-  String memberKindRepaymentSent(String owner) {
-    return '$owner paid you back';
-  }
+  String get newEntryTitle => 'New entry';
 
   @override
-  String get effectPaidForParty =>
-      'You paid an expense for them. They owe you this amount more.';
-
-  @override
-  String get effectAdvanceToParty =>
-      'You gave them money to spend later. They owe you this amount more.';
-
-  @override
-  String get effectRepaymentReceived =>
-      'They gave money back. They owe you this amount less. It can cover several expenses or leave a credit.';
-
-  @override
-  String get effectPartyPaidForMe =>
-      'They paid a bill for you. They owe you this amount less. It counts as your own spending.';
-
-  @override
-  String get effectRepaymentSent =>
-      'You gave money back to them. You owe them this amount less.';
-
-  @override
-  String get effectSpentFromAdvance =>
-      'A purchase made with money you advanced. The balance does not change, because the advance already counted.';
-
-  @override
-  String get effectPersonalExpense =>
-      'Your own spending. It does not change any tracked balance.';
-
-  @override
-  String get effectMemberSpentFromAdvance =>
-      'Records a purchase made with money you got earlier. The balance does not change.';
-
-  @override
-  String get fixEntryTitle => 'Fix entry';
-
-  @override
-  String get fixEntryNote =>
-      'Saving voids the old entry and saves this one. The old entry stays in history, marked as voided.';
-
-  @override
-  String get whatHappened => 'What happened';
+  String get editEntryTitle => 'Edit entry';
 
   @override
   String get amountLabel => 'Amount';
@@ -375,17 +256,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearDate => 'Clear date';
 
   @override
-  String get categoryOptional => 'Category (optional)';
-
-  @override
-  String get categoryHint => 'Food, Travel, Books…';
-
-  @override
   String get noteOptional => 'Note (optional)';
 
   @override
   String get entryRetryNote =>
       'Retry sends the same entry. It is counted only once.';
+
+  @override
+  String get categoryLabel => 'Category';
+
+  @override
+  String get noCategory => 'No category';
+
+  @override
+  String get deletedCategory => 'Deleted category';
+
+  @override
+  String get newCategory => 'New category';
+
+  @override
+  String get newCategoryHint => 'Such as Groceries, Bills, or Pay back.';
+
+  @override
+  String get categoryNameLabel => 'Name';
+
+  @override
+  String get categoriesTitle => 'Categories';
+
+  @override
+  String get categoriesHint =>
+      'One list for every person. The most recently used one is first.';
+
+  @override
+  String get noCategories => 'No categories yet. Use New category to add one.';
+
+  @override
+  String get deleteCategoryTooltip => 'Delete category';
+
+  @override
+  String deleteCategoryTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get deleteCategoryBody =>
+      'Entries with this category will show Deleted category. If you add the same name again, they show it again.';
+
+  @override
+  String get deleteCategoryConfirm => 'Delete';
+
+  @override
+  String get categoryDeleted => 'Category deleted.';
 
   @override
   String historyTitle(String name) {
@@ -399,13 +320,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allMonths => 'All months';
 
   @override
-  String get spendingByMonth => 'Spending by month';
+  String get byCategory => 'By category';
 
   @override
-  String get noSpending => 'No spending yet.';
+  String youSentAmount(String amount) {
+    return 'You sent $amount';
+  }
 
   @override
-  String get notInMonthlyTotals => 'Not in the monthly totals';
+  String theySentAmount(String name, String amount) {
+    return '$name sent $amount';
+  }
+
+  @override
+  String get noTotals => 'No entries in this period.';
 
   @override
   String get entries => 'Entries';
@@ -422,32 +350,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get everyEntryHasDate => 'Every entry has a date.';
 
   @override
-  String get entryVoided => 'Voided';
-
-  @override
   String get moreActions => 'More';
 
   @override
-  String get fixThisEntry => 'Fix this entry';
-
-  @override
-  String get voidThisEntry => 'Void this entry';
-
-  @override
-  String get voidDialogTitle => 'Void this entry?';
-
-  @override
-  String get voidDialogBody =>
-      'It stays in history marked as voided, and is left out of the balance and spending. You can then record the correct entry.';
-
-  @override
-  String get voidDialogCancel => 'Cancel';
-
-  @override
-  String get voidDialogConfirm => 'Void';
-
-  @override
-  String get voidDone => 'Entry voided.';
+  String get editThisEntry => 'Edit this entry';
 
   @override
   String get removeThisEntry => 'Remove this entry';
@@ -457,7 +363,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeDialogBody =>
-      'It leaves the history, the balance, and spending. For 24 hours you can get it back from Recently deleted on the main screen. After that it is deleted for good.';
+      'It leaves the history and the balance. For 24 hours you can get it back from Recently deleted in Settings. After that it is deleted for good.';
 
   @override
   String get removeDialogConfirm => 'Remove';

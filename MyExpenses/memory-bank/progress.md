@@ -41,19 +41,29 @@ Total: 70 tests, `flutter analyze` clean.
 
 Total: 79 tests, `flutter analyze` clean.
 
-## Section 4 checks
+## Fifth round (2026-11-26): the redesign
+
+- [x] Plans updated first (both plan files), then built (user: "Have you update the plan? If so you can start build").
+- [x] Two kinds only (`sent`, `received`), owner only, one account per person, edit in place, categories (one list, recent first, add and delete, "Deleted category"), history totals by category, one-time replace of old test data (`local.schema` = `2`).
+- [x] Tests rewritten: `balance_rules_test.dart` + fixture (deltas, balances, category totals), `local_ledger_repository_test.dart`, `ledger_view_model_test.dart`, `app_flow_test.dart` (6 flows).
+
+Total: 81 tests, `flutter analyze` clean.
+
+## Section 4 checks (round 5 plan)
 
 | Check | Covered by |
 |---|---|
 | No login → sign-in, no data | app_flow_test |
-| No-access user → access denied | app_flow_test, repo test |
-| Owner adds Travel group + expense | app_flow_test, repo test |
-| Same request ID → one Travel group | app_flow_test (lost reply + Retry), repo test |
-| 300, Paid me back 400 no date → You owe them 100, Date not recorded | app_flow_test, repo test, fixture |
-| Then 150 expense → They owe you 50 | app_flow_test, repo test, fixture |
-| Void 150 twice → You owe them 100, not in spending | app_flow_test (Retry), repo test (two request IDs) |
-| Member asks other account / Personal → permission error | repo test (UI never offers it) |
-| Member spending saves; repayment and add account fail | app_flow_test (UI), repo test (403) |
+| Not the owner → access denied | app_flow_test, repo test |
+| Add Kim (Rina in the plan) + I sent → "owes you" | app_flow_test, repo test |
+| Same request ID → one person | app_flow_test (lost reply + Retry), repo test |
+| 300, they send 400 no date → You owe them 100, Date not recorded | app_flow_test, repo test, fixture |
+| Then I send 150 → They owe you 50 | app_flow_test, repo test, fixture |
+| Edit 150 to 100, twice → Settled | app_flow_test (lost reply + Retry), repo test, view model test |
+| Save with Food, then Transport → Transport first | app_flow_test, repo test |
+| Delete Food, add food → Deleted category, then food | app_flow_test, repo test |
+| History for a month → totals by category, sent and received apart | app_flow_test, repo test, fixture |
+| Old data (7 kinds) → replaced once by the sample data | repo test |
 | Reopen → data still there | app_flow_test, repo test |
 | Sign out → clears, back to sign-in | app_flow_test, view model test |
 

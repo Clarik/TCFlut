@@ -7,15 +7,7 @@ import 'widgets/entry_labels.dart';
 import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
 
-void openRecentlyDeleted(BuildContext context, LedgerViewModel ledger) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => RecentlyDeletedView(ledger: ledger),
-    ),
-  );
-}
-
-/// Entries the owner removed in the last 24 hours, with Restore.
+/// Entries removed in the last 24 hours, with Restore.
 class RecentlyDeletedView extends StatefulWidget {
   const RecentlyDeletedView({super.key, required this.ledger});
 
@@ -114,20 +106,13 @@ class _DeletedTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final entry = deleted.item.entry;
-    final title = entryTitle(
-      l10n,
-      entry.kind,
-      ownerView: true,
-      ownerName: ledger.ownerName,
-    );
-    final account = ledger.accountFor(entry.accountId);
+    final title = entryTitle(l10n, entry.kind, deleted.accountName);
+    final category = l10n.categoryOf(deleted.item);
     final details = [
-      if (account != null) l10n.accountName(account),
       entry.occurredOn == null
           ? l10n.dateNotRecorded
           : l10n.formatDate(entry.occurredOn!),
       context.amounts.format(entry.amountMinor),
-      if (deleted.item.voided) l10n.entryVoided,
     ];
     final left = deleted.expiresAt.difference(now);
     final timeLeft = left < const Duration(hours: 1)
@@ -136,9 +121,7 @@ class _DeletedTile extends StatelessWidget {
 
     return ListTile(
       key: ValueKey('deleted-${entry.id}'),
-      title: Text(
-        entry.category == null ? title : '$title · ${entry.category}',
-      ),
+      title: Text(category == null ? title : '$title · $category'),
       subtitle: Text('${details.join(' · ')}\n$timeLeft'),
       isThreeLine: true,
       trailing: TextButton(

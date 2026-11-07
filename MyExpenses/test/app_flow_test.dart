@@ -18,18 +18,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('owner, no-access, and member flows', (tester) async {
+  testWidgets('owner and non-owner flows, add, edit, and retry', (
+    tester,
+  ) async {
     _tallScreen(tester);
     final tools = await _startApp(tester);
 
-    // Open the app with no login: sign-in, no expense data.
+    // Open the app with no login: sign-in, no records.
     expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('Book club'), findsNothing);
+    expect(find.text('Mom'), findsNothing);
 
-    // No-access user: access denied.
-    await _signIn(tester, 'noaccess@test.local', 'noaccess123');
+    // A login that is not the owner: access denied.
+    await _signIn(tester, 'other@test.local', 'other123');
     expect(find.text('No access'), findsOneWidget);
-    expect(find.text('Book club'), findsNothing);
+    expect(find.text('Mom'), findsNothing);
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
 
@@ -37,47 +39,57 @@ void main() {
     await _signIn(tester, 'owner@test.local', 'wrong');
     expect(find.text('Wrong email or password.'), findsOneWidget);
 
-    // Owner adds Travel group. The first reply is lost; Retry uses the same
-    // request ID, so there is still one Travel group.
+    // The owner sees the report: one line per person.
     await _signIn(tester, 'owner@test.local', 'owner123');
-    expect(find.text('Tracked accounts'), findsOneWidget);
+    expect(find.text('Mom owes you 400,000'), findsOneWidget);
+    expect(find.text('Dad owes you 250,000'), findsOneWidget);
+    expect(find.text('You owe Rina 200,000'), findsOneWidget);
+    expect(find.text('Settled'), findsOneWidget);
+
+    // Add Kim. The first reply is lost; Retry uses the same request ID, so
+    // there is still one Kim.
     tools.loseNextReply();
-    await tester.tap(find.text('Add account'));
+    await tester.tap(find.byKey(const Key('add-person')));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('account-name')),
-      'Travel group',
-    );
+    await tester.enterText(find.byKey(const Key('account-name')), 'Kim');
     await tester.tap(find.widgetWithText(FilledButton, 'Add'));
     await tester.pumpAndSettle();
     expect(find.textContaining('No reply from the server'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Retry'));
     await tester.pumpAndSettle();
-    expect(find.text('Travel group'), findsOneWidget);
+    expect(find.text('Kim'), findsOneWidget);
+    expect(find.text('Settled'), findsNWidgets(2));
 
-    // Record an expense of 300.
-    await tester.tap(find.text('Travel group'));
+    // I sent Kim 300.
+    await tester.tap(find.text('Kim'));
     await tester.pumpAndSettle();
     expect(find.text('Settled'), findsOneWidget);
-    await _addEntry(tester, button: 'Add entry', amount: '300');
-    expect(find.text('They owe you 300'), findsOneWidget);
+    await _addEntry(tester, button: 'send', amount: '300');
+    expect(find.text('Kim owes you 300'), findsOneWidget);
 
-    // Paid me back 400 with no date: You owe them 100.
-    await tester.tap(find.text('Paid me back'));
+    // Kim sent me 400, with no date: You owe Kim 100.
+    await tester.tap(find.byKey(const Key('receive')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('date')), findsOneWidget);
+    expect(_kind(tester), EntryKind.received);
+    expect(find.text('Date not recorded'), findsNothing);
+    await tester.tap(find.byKey(const Key('clear-date')));
+    await tester.pump();
     expect(find.text('Date not recorded'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('amount')), '400');
     await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();
-    expect(find.text('You owe them 100'), findsOneWidget);
+    expect(find.text('You owe Kim 100'), findsOneWidget);
 
-    // History shows Date not recorded for the repayment.
+    // History shows Date not recorded for it.
     await tester.tap(find.text('Full history'));
     await tester.pumpAndSettle();
     final undatedTile = find.ancestor(
       of: find.text('400'),
       matching: find.byType(ListTile),
+    );
+    expect(
+      find.descendant(of: undatedTile, matching: find.text('Kim sent you')),
+      findsOneWidget,
     );
     expect(
       find.descendant(
@@ -89,71 +101,159 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // A 150 expense: They owe you 50.
-    await _addEntry(tester, button: 'Add entry', amount: '150');
-    expect(find.text('They owe you 50'), findsOneWidget);
-    expect(find.text('Spending: 450'), findsOneWidget);
+    // I sent Kim 150: Kim owes you 50.
+    await _addEntry(tester, button: 'send', amount: '150');
+    expect(find.text('Kim owes you 50'), findsOneWidget);
 
-    // Void the 150 expense. The first reply is lost, and Retry repeats the
-    // void: back to You owe them 100, and it leaves the spending.
+    // Edit the 150 to 100. The first reply is lost; Retry sends the same
+    // edit: Settled.
+    await _openMenu(tester, '150', 'Edit this entry');
+    expect(find.text('Edit entry'), findsOneWidget);
+    expect(_kind(tester), EntryKind.sent);
+    expect(_fieldText(tester, 'amount'), '150');
+    await tester.enterText(find.byKey(const Key('amount')), '100');
     tools.loseNextReply();
-    final expenseTile = find.ancestor(
-      of: find.text('150'),
-      matching: find.byType(ListTile),
-    );
-    await tester.tap(
-      find.descendant(of: expenseTile, matching: find.byTooltip('More')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Void this entry'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Void'));
+    await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();
     expect(find.textContaining('No reply from the server'), findsOneWidget);
-    await tester.tap(find.widgetWithText(SnackBarAction, 'Retry'));
+    await tester.tap(find.byKey(const Key('retry')));
     await tester.pumpAndSettle();
-    expect(find.text('You owe them 100'), findsOneWidget);
-    expect(find.text('Spending: 300'), findsOneWidget);
-    expect(
-      find.descendant(of: expenseTile, matching: find.text('Voided')),
-      findsOneWidget,
-    );
-    await _letSnackBarsExpire(tester);
+    expect(find.text('Settled'), findsOneWidget);
+    expect(find.text('100'), findsOneWidget);
+    expect(find.text('150'), findsNothing);
 
     // Sign out: records clear, back to sign-in.
     await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(find.text('Settled'), findsNWidgets(2));
     await tester.tap(find.byTooltip('Sign out'));
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('Travel group'), findsNothing);
+    expect(find.text('Kim'), findsNothing);
 
-    // Member: only their account, labels from their side, and only
-    // spending from an advance.
-    await _signIn(tester, 'member@test.local', 'member123');
-    expect(find.text('Hi, Sam'), findsOneWidget);
-    expect(find.text('Book club'), findsNothing);
-    expect(find.text('Travel group'), findsNothing);
-    expect(find.text('Add account'), findsNothing);
-    expect(find.text('Recently deleted'), findsNothing);
-    expect(find.text('You owe Rik 500'), findsOneWidget);
-    await tester.tap(find.text('You owe Rik 500'));
+    // Close and reopen the app: the session and the data are still there.
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await _reopenApp(tester);
+    expect(find.text('Kim'), findsOneWidget);
+    expect(find.text('Settled'), findsNWidgets(2));
+  });
+
+  testWidgets('categories: add, sort by use, delete, and add again', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Rina'));
     await tester.pumpAndSettle();
-    expect(find.text('Add entry'), findsNothing);
-    expect(find.byTooltip('More'), findsNothing);
-    expect(find.text('Paid me back'), findsNothing);
-    await _addEntry(tester, button: 'Add spending', amount: '70');
-    expect(find.text('You owe Rik 500'), findsOneWidget);
-    expect(find.text('Spending: 190'), findsOneWidget);
+
+    // A new entry starts with no category. Add Food from the form.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(_category(tester), '');
+    expect(_categoryChoices(tester), [
+      'No category',
+      'Pay back',
+      'Groceries',
+      'Bills',
+      'Transport',
+    ]);
+    await tester.tap(find.byKey(const Key('new-category')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('category-name')), ' Food ');
+    await tester.tap(find.byKey(const Key('add-category')));
+    await tester.pumpAndSettle();
+    expect(_category(tester), 'Food');
+    await tester.enterText(find.byKey(const Key('amount')), '300');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('You sent Rina · Food'), findsOneWidget);
+
+    // Food was used last, so it is first. Pick Transport this time.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(_categoryChoices(tester).take(3), [
+      'No category',
+      'Food',
+      'Pay back',
+    ]);
+    await tester.tap(find.byKey(const Key('category')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transport').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '50');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+
+    // Now Transport is first, then Food.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(_categoryChoices(tester).take(3), [
+      'No category',
+      'Transport',
+      'Food',
+    ]);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // Close and reopen the app: the session and the data are still there.
-    await _reopenApp(tester);
-    expect(find.text('Hi, Sam'), findsOneWidget);
-    await tester.tap(find.text('You owe Rik 500'));
+    // History: totals by category, you and Rina apart.
+    await tester.tap(find.text('Full history'));
     await tester.pumpAndSettle();
-    expect(find.text('Spending: 190'), findsOneWidget);
+    expect(find.text('By category'), findsOneWidget);
+    expect(_totalText(tester, 'Food'), 'You sent 300');
+    expect(_totalText(tester, 'Groceries'), 'Rina sent 300,000');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Delete Food in Settings > Categories.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _openSettingsPage(tester, 'open-categories');
+    expect(find.text('Food'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('delete-category-Food')));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Food?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Category deleted.'), findsOneWidget);
+    expect(find.text('Food'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // The entry shows Deleted category, and an edit can keep it.
+    await tester.tap(find.text('Rina'));
+    await tester.pumpAndSettle();
+    expect(find.text('You sent Rina · Deleted category'), findsOneWidget);
+    await _openMenu(tester, '300', 'Edit this entry');
+    expect(_category(tester), 'Food');
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('category')),
+        matching: find.text('Deleted category'),
+      ),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byKey(const Key('amount')), '350');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('You sent Rina · Deleted category'), findsOneWidget);
+    expect(find.text('350'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Add "food" again: the entry shows it again.
+    await _openSettingsPage(tester, 'open-categories');
+    await tester.tap(find.byKey(const Key('new-category')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('category-name')), 'food');
+    await tester.tap(find.byKey(const Key('add-category')));
+    await tester.pumpAndSettle();
+    expect(find.text('food'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rina'));
+    await tester.pumpAndSettle();
+    expect(find.text('You sent Rina · food'), findsOneWidget);
   });
 
   testWidgets('remove an entry, undo it, and restore it from the bin', (
@@ -163,31 +263,22 @@ void main() {
     await _startApp(tester);
     await _signIn(tester, 'owner@test.local', 'owner123');
 
-    await tester.tap(find.text('Book club'));
+    await tester.tap(find.text('Mom'));
     await tester.pumpAndSettle();
-    expect(find.text('They owe you 80'), findsOneWidget);
-    await _addEntry(tester, button: 'Add entry', amount: '20');
-    expect(find.text('They owe you 100'), findsOneWidget);
+    expect(find.text('Mom owes you 400,000'), findsOneWidget);
+    await _addEntry(tester, button: 'send', amount: '20');
+    expect(find.text('Mom owes you 400,020'), findsOneWidget);
 
     Future<void> removeEntry(String amount) async {
-      final tile = find.ancestor(
-        of: find.text(amount),
-        matching: find.byType(ListTile),
-      );
-      await tester.tap(
-        find.descendant(of: tile, matching: find.byTooltip('More')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Remove this entry'));
-      await tester.pumpAndSettle();
+      await _openMenu(tester, amount, 'Remove this entry');
       expect(find.text('Remove this entry?'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
       await tester.pumpAndSettle();
     }
 
-    // Remove the 20 expense: it leaves the balance and the list. Undo.
+    // Remove the 20: it leaves the balance and the list. Undo.
     await removeEntry('20');
-    expect(find.text('They owe you 80'), findsOneWidget);
+    expect(find.text('Mom owes you 400,000'), findsOneWidget);
     expect(find.text('20'), findsNothing);
     expect(
       find.text('Entry removed. You can restore it for 24 hours.'),
@@ -196,7 +287,7 @@ void main() {
     await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
     await tester.pumpAndSettle();
     expect(find.text('Entry restored.'), findsOneWidget);
-    expect(find.text('They owe you 100'), findsOneWidget);
+    expect(find.text('Mom owes you 400,020'), findsOneWidget);
     expect(find.text('20'), findsOneWidget);
 
     // Remove it again. The message with Undo goes away by itself.
@@ -205,19 +296,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsNothing);
 
-    // The main screen links to Recently deleted, which shows the time left.
+    // Settings opens Recently deleted, which shows the time left.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Recently deleted'));
-    await tester.pumpAndSettle();
-    final removed = find.byType(ListTile);
-    expect(
-      find.descendant(
-        of: removed,
-        matching: find.textContaining('Book club · '),
-      ),
-      findsOneWidget,
-    );
+    await _openSettingsPage(tester, 'recently-deleted');
+    expect(find.text('You sent Mom'), findsOneWidget);
     expect(find.textContaining('24 hours left'), findsOneWidget);
     await tester.tap(find.text('Restore'));
     await tester.pumpAndSettle();
@@ -227,12 +310,10 @@ void main() {
       findsOneWidget,
     );
 
-    // Back in the account with its balance.
+    // The report has the balance back.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Book club'));
-    await tester.pumpAndSettle();
-    expect(find.text('They owe you 100'), findsOneWidget);
+    expect(find.text('Mom owes you 400,020'), findsOneWidget);
   });
 
   testWidgets('cents: typed, rounded down when hidden, shown when on', (
@@ -243,9 +324,9 @@ void main() {
     await _signIn(tester, 'owner@test.local', 'owner123');
 
     // Type 12.5. The preview shows the cents, even though cents are hidden.
-    await tester.tap(find.text('Book club'));
+    await tester.tap(find.text('Sam'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add entry'));
+    await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('amount')), '12.5');
     await tester.pump();
@@ -253,39 +334,42 @@ void main() {
     await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();
 
-    // 80 + 12.50 = 92.50, shown rounded down.
-    expect(find.text('They owe you 92'), findsOneWidget);
+    // 12.50, shown rounded down.
+    expect(find.text('Sam owes you 12'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
 
     // Turn cents on in the settings: every amount shows its cents at once.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('They owe you 92'), findsOneWidget);
+    expect(find.text('Sam owes you 12'), findsOneWidget);
     await tester.tap(find.byKey(const Key('settings')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('show-cents')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('They owe you 92.50'), findsOneWidget);
-    expect(find.text('12.50'), findsOneWidget);
+    expect(find.text('Sam owes you 12.50'), findsOneWidget);
+    expect(find.text('Mom owes you 400,000.00'), findsOneWidget);
 
-    // Settle up fills in the exact balance, cents included.
-    await tester.tap(find.text('Book club'));
+    // Settle up fills in the exact balance, cents included, as money Sam
+    // sends you.
+    await tester.tap(find.text('Sam'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settle-up')));
     await tester.pumpAndSettle();
-    expect(_fieldText(tester, 'amount'), '92.50');
-    expect(find.text('You entered 92.50'), findsOneWidget);
+    expect(_kind(tester), EntryKind.received);
+    expect(_fieldText(tester, 'amount'), '12.50');
+    expect(find.text('You entered 12.50'), findsOneWidget);
     await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();
     expect(find.text('Settled'), findsOneWidget);
+    expect(find.byKey(const Key('settle-up')), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     // The setting stays after the app is reopened.
     await _reopenApp(tester);
-    expect(find.text('80.00'), findsOneWidget);
+    expect(find.text('Mom owes you 400,000.00'), findsOneWidget);
   });
 
   testWidgets('the language changes at once and stays after reopening', (
@@ -299,101 +383,25 @@ void main() {
     expect(find.text('Sign in'), findsNothing);
 
     await _signIn(tester, 'owner@test.local', 'owner123', button: 'Masuk');
-    expect(find.text('Akun yang dipantau'), findsOneWidget);
-    expect(find.text('Mereka berutang 80 kepada Anda'), findsOneWidget);
-    // The Personal account's name follows the language.
-    expect(find.textContaining('· Pribadi'), findsWidgets);
-
     // Indonesian groups thousands with dots.
-    await tester.tap(find.text('Book club'));
+    expect(find.text('Mom berutang 400.000 kepada Anda'), findsOneWidget);
+    expect(find.text('Anda berutang 200.000 kepada Rina'), findsOneWidget);
+    expect(find.text('Lunas'), findsOneWidget);
+
+    await tester.tap(find.text('Sam'));
     await tester.pumpAndSettle();
-    await _addEntry(tester, button: 'Tambah transaksi', amount: '1500');
-    expect(find.text('Mereka berutang 1.580 kepada Anda'), findsOneWidget);
+    expect(find.text('Saya kirim ke Sam'), findsOneWidget);
+    await _addEntry(tester, button: 'send', amount: '1500');
+    expect(find.text('Sam berutang 1.500 kepada Anda'), findsOneWidget);
     // Material's own texts are translated too: "Back" is "Kembali".
     await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
 
     await _reopenApp(tester);
-    expect(find.text('Akun yang dipantau'), findsOneWidget);
+    expect(find.text('Sam berutang 1.500 kepada Anda'), findsOneWidget);
 
     await _pickLanguage(tester, 'English');
-    expect(find.text('Tracked accounts'), findsOneWidget);
-    expect(find.text('They owe you 1,580'), findsOneWidget);
-  });
-
-  testWidgets('settle up, fix an entry, category suggestions, amount preview', (
-    tester,
-  ) async {
-    _tallScreen(tester);
-    await _startApp(tester);
-    await _signIn(tester, 'owner@test.local', 'owner123');
-    await tester.tap(find.text('Book club'));
-    await tester.pumpAndSettle();
-    expect(find.text('They owe you 80'), findsOneWidget);
-
-    // Settle up opens Paid me back with the balance filled in.
-    await tester.tap(find.byKey(const Key('settle-up')));
-    await tester.pumpAndSettle();
-    expect(_kind(tester), EntryKind.repaymentReceived);
-    expect(_fieldText(tester, 'amount'), '80');
-    await tester.tap(find.byKey(const Key('save')));
-    await tester.pumpAndSettle();
-    expect(find.text('Settled'), findsOneWidget);
-    expect(find.byKey(const Key('settle-up')), findsNothing);
-
-    // The amount is shown with separators while typing, and the category
-    // field suggests one used before.
-    await tester.tap(find.text('Add entry'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('amount')), '1500000');
-    await tester.pump();
-    expect(find.text('You entered 1,500,000'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('category')), 'bo');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Books'));
-    await tester.pumpAndSettle();
-    expect(_fieldText(tester, 'category'), 'Books');
-    await tester.tap(find.byKey(const Key('save')));
-    await tester.pumpAndSettle();
-    expect(find.text('They owe you 1,500,000'), findsOneWidget);
-
-    // Fix it: the amount should have been 150. "books" is saved with the
-    // spelling used before.
-    final wrongTile = find.ancestor(
-      of: find.text('1,500,000'),
-      matching: find.byType(ListTile),
-    );
-    await tester.tap(
-      find.descendant(of: wrongTile, matching: find.byTooltip('More')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Fix this entry'));
-    await tester.pumpAndSettle();
-    expect(find.text('Fix entry'), findsOneWidget);
-    expect(_kind(tester), EntryKind.paidForParty);
-    expect(_fieldText(tester, 'amount'), '1500000');
-    expect(_fieldText(tester, 'category'), 'Books');
-    await tester.enterText(find.byKey(const Key('amount')), '150');
-    await tester.enterText(find.byKey(const Key('category')), 'books');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('save')));
-    await tester.pumpAndSettle();
-    expect(find.text('They owe you 150'), findsOneWidget);
-    expect(
-      find.descendant(of: wrongTile, matching: find.text('Voided')),
-      findsOneWidget,
-    );
-    final fixedTile = find.ancestor(
-      of: find.text('150'),
-      matching: find.byType(ListTile),
-    );
-    expect(
-      find.descendant(
-        of: fixedTile,
-        matching: find.text('I paid for them · Books'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Sam owes you 1,500'), findsOneWidget);
   });
 
   testWidgets('sign-in: Enter moves on and signs in, the eye shows the '
@@ -420,7 +428,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('password')), 'owner123');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.text('Tracked accounts'), findsOneWidget);
+    expect(find.text('Add person'), findsOneWidget);
   });
 }
 
@@ -431,7 +439,7 @@ void _tallScreen(WidgetTester tester) {
 }
 
 Future<LocalTestTools> _startApp(WidgetTester tester) async {
-  final store = LocalStore(await SharedPreferences.getInstance());
+  final store = await LocalStore.open();
   final authRepository = LocalAuthRepository(store);
   final ledgerRepository = LocalLedgerRepository(
     store: store,
@@ -498,23 +506,69 @@ String _fieldText(WidgetTester tester, String key) => tester
     .controller
     .text;
 
-EntryKind? _kind(WidgetTester tester) => tester
-    .widget<DropdownButtonFormField<EntryKind>>(find.byKey(const Key('kind')))
-    .initialValue;
+EntryKind _kind(WidgetTester tester) => tester
+    .widget<SegmentedButton<EntryKind>>(find.byKey(const Key('kind')))
+    .selected
+    .single;
 
+DropdownButton<String> _categoryField(WidgetTester tester) =>
+    tester.widget<DropdownButton<String>>(find.byKey(const Key('category')));
+
+/// The chosen category name, or '' for none.
+String? _category(WidgetTester tester) => _categoryField(tester).value;
+
+/// The names in the category list on the form, in order.
+List<String> _categoryChoices(WidgetTester tester) => [
+  for (final item in _categoryField(tester).items!) (item.child as Text).data!,
+];
+
+/// The line under a category in the history's totals.
+String _totalText(WidgetTester tester, String category) => tester
+    .widget<Text>(
+      find
+          .descendant(
+            of: find.byKey(ValueKey('total-named-$category')),
+            matching: find.byType(Text),
+          )
+          .last,
+    )
+    .data!;
+
+/// Opens a page from the settings dialog on the main screen.
+Future<void> _openSettingsPage(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(const Key('settings')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+/// Opens the More menu of the entry that shows [amount], then picks
+/// [action].
+Future<void> _openMenu(
+  WidgetTester tester,
+  String amount,
+  String action,
+) async {
+  final tile = find.ancestor(
+    of: find.text(amount),
+    matching: find.byType(ListTile),
+  );
+  await tester.tap(find.descendant(of: tile, matching: find.byTooltip('More')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(action));
+  await tester.pumpAndSettle();
+}
+
+/// Taps the "I sent" ([button] `send`) or "sent me" (`receive`) button,
+/// types [amount], and saves.
 Future<void> _addEntry(
   WidgetTester tester, {
   required String button,
   required String amount,
 }) async {
-  await tester.tap(find.text(button));
+  await tester.tap(find.byKey(Key(button)));
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('amount')), amount);
   await tester.tap(find.byKey(const Key('save')));
-  await tester.pumpAndSettle();
-}
-
-Future<void> _letSnackBarsExpire(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 11));
   await tester.pumpAndSettle();
 }

@@ -1,40 +1,18 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/category.dart';
 import '../models/entry_kind.dart';
 import '../models/ledger_entry.dart';
 import '../models/tracked_account.dart';
 import '../view_models/ledger_view_model.dart';
+import 'widgets/category_dialog.dart';
 import 'widgets/entry_labels.dart';
 import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
 
-/// What the owner can record in a tracked account.
-const ownerPartyKinds = [
-  EntryKind.paidForParty,
-  EntryKind.advanceToParty,
-  EntryKind.repaymentReceived,
-  EntryKind.partyPaidForMe,
-  EntryKind.repaymentSent,
-  EntryKind.spentFromAdvance,
-];
-
-/// What the owner can record in [account].
-List<EntryKind> ownerKindsFor(TrackedAccount account) =>
-    account.isPersonal ? const [EntryKind.personalExpense] : ownerPartyKinds;
-
-/// Whether the owner can fix [entry] with the form. Imported entries, such
-/// as an opening balance, can only be voided.
-bool canFix(LedgerViewModel ledger, LedgerEntry entry) {
-  final account = ledger.accountFor(entry.accountId);
-  return ledger.isOwner &&
-      account != null &&
-      ownerKindsFor(account).contains(entry.kind);
-}
-
-/// Opens the form filled with [entry]. Saving voids [entry] and saves the
-/// new values in its place.
-void openFixForm(
+/// Opens the form filled with [entry]. Saving changes it in place.
+void openEditForm(
   BuildContext context,
   LedgerViewModel ledger,
   LedgerEntry entry,
@@ -43,75 +21,68 @@ void openFixForm(
   if (account == null) return;
   Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => EntryFormView(
-        ledger: ledger,
-        account: account,
-        kinds: ownerKindsFor(account),
-        initialKind: entry.kind,
-        replaces: entry,
-      ),
+      builder: (_) =>
+          EntryFormView(ledger: ledger, account: account, editing: entry),
     ),
   );
 }
 
-/// Records one entry, or fixes one. Shows Saving while it waits, and Retry
+/// Records one entry, or edits one. Shows Saving while it waits, and Retry
 /// (same request ID) when the reply is lost.
 class EntryFormView extends StatefulWidget {
   const EntryFormView({
     super.key,
     required this.ledger,
     required this.account,
-    required this.kinds,
-    required this.initialKind,
+    this.initialKind = EntryKind.sent,
     this.initialAmountMinor,
-    this.replaces,
+    this.editing,
   });
 
   final LedgerViewModel ledger;
   final TrackedAccount account;
-
-  /// The kinds this user may record here.
-  final List<EntryKind> kinds;
   final EntryKind initialKind;
 
   /// Fills in the amount, as Settle up does.
   final int? initialAmountMinor;
 
-  /// The entry being fixed. The form starts with its values.
-  final LedgerEntry? replaces;
+  /// The entry being edited. The form starts with its values.
+  final LedgerEntry? editing;
 
   @override
   State<EntryFormView> createState() => _EntryFormViewState();
 }
 
 class _EntryFormViewState extends State<EntryFormView> {
+  /// The dropdown value for "No category".
+  static const _none = '';
+
   final _formKey = GlobalKey<FormState>();
   late final _amount = TextEditingController();
-  late final _category = TextEditingController(
-    text: widget.replaces?.category ?? '',
-  );
   late final _detail = TextEditingController(
-    text: widget.replaces?.detail ?? '',
+    text: widget.editing?.detail ?? '',
   );
-  final _categoryFocus = FocusNode();
-  late EntryKind _kind = widget.initialKind;
-  late String? _date = widget.replaces == null
-      ? _defaultDate(widget.initialKind)
-      : widget.replaces!.occurredOn;
+  late EntryKind _kind = widget.editing?.kind ?? widget.initialKind;
 
-  /// A fix keeps the old date when the kind changes.
-  late bool _dateChanged = widget.replaces != null;
+  /// A new entry starts at today. An edit keeps the entry's date.
+  late String? _date = widget.editing == null
+      ? toIsoDate(DateTime.now())
+      : widget.editing!.occurredOn;
+
+  /// The chosen category name, or [_none].
+  late String _category = widget.editing?.category ?? _none;
+
+  bool _amountFilled = false;
 
   @override
   void initState() {
     super.initState();
-    // Forget an old failed write, so its error is not shown here.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => widget.ledger.discardPending(),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Forget an old failed write, so its error is not shown here.
+      widget.ledger.discardPending();
+      widget.ledger.loadCategories();
+    });
   }
-
-  bool _amountFilled = false;
 
   @override
   void didChangeDependencies() {
@@ -119,36 +90,28 @@ class _EntryFormViewState extends State<EntryFormView> {
     // Once: the text uses the language's decimal separator, like "12,50".
     if (_amountFilled) return;
     _amountFilled = true;
-    final start = widget.replaces?.amountMinor ?? widget.initialAmountMinor;
+    final start = widget.editing?.amountMinor ?? widget.initialAmountMinor;
     if (start != null) _amount.text = context.amounts.toInput(start);
   }
 
   @override
   void dispose() {
     _amount.dispose();
-    _category.dispose();
     _detail.dispose();
-    _categoryFocus.dispose();
     super.dispose();
   }
 
-  /// A new purchase starts at today. Money movements start with no date.
-  static String? _defaultDate(EntryKind kind) =>
-      kind.isPurchase ? toIsoDate(DateTime.now()) : null;
+  String get _name => widget.account.displayName;
 
-  String _title(AppLocalizations l10n) {
-    if (widget.replaces != null) return l10n.fixEntryTitle;
-    if (widget.kinds.length > 1) return l10n.addEntry;
-    return widget.kinds.single == EntryKind.spentFromAdvance
-        ? l10n.addSpending
-        : l10n.addExpense;
-  }
-
-  void _setKind(EntryKind kind) {
-    setState(() {
-      _kind = kind;
-      if (!_dateChanged) _date = _defaultDate(kind);
-    });
+  /// The chosen category as the list spells it now. A name that is not in
+  /// the list (a deleted category on an edited entry) stays as it is.
+  String _selected(List<Category> categories) {
+    if (_category == _none) return _none;
+    final key = categoryKey(_category);
+    for (final c in categories) {
+      if (c.key == key) return c.name;
+    }
+    return _category;
   }
 
   Future<void> _pickDate() async {
@@ -160,38 +123,34 @@ class _EntryFormViewState extends State<EntryFormView> {
       lastDate: DateTime(now.year + 5),
     );
     if (picked == null) return;
-    setState(() {
-      _date = toIsoDate(picked);
-      _dateChanged = true;
-    });
+    setState(() => _date = toIsoDate(picked));
   }
 
-  void _clearDate() {
-    setState(() {
-      _date = null;
-      _dateChanged = true;
-    });
+  Future<void> _newCategory() async {
+    final added = await showNewCategoryDialog(context, widget.ledger);
+    if (added != null && mounted) setState(() => _category = added.name);
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final ledger = widget.ledger;
+    final category = _selected(ledger.categories ?? const []);
     final draft = EntryDraft(
       accountId: widget.account.id,
       kind: _kind,
       amountMinor: AmountFormat.parse(_amount.text)!,
       occurredOn: _date,
-      category: _kind.isPurchase ? ledger.knownSpelling(_category.text) : null,
-      detail: _clean(_detail.text),
+      category: category == _none ? null : category,
+      detail: _detail.text.trim().isEmpty ? null : _detail.text.trim(),
     );
-    final original = widget.replaces;
+    final original = widget.editing;
     if (original == null) return _finish(() => ledger.saveEntry(draft));
     if (draft == EntryDraft.fromEntry(original)) {
-      // Nothing changed, so there is nothing to fix.
+      // Nothing changed, so there is nothing to save.
       Navigator.of(context).pop();
       return;
     }
-    await _finish(() => ledger.fixEntry(original, draft));
+    await _finish(() => ledger.editEntry(original, draft));
   }
 
   Future<void> _finish(Future<bool> Function() action) async {
@@ -199,7 +158,7 @@ class _EntryFormViewState extends State<EntryFormView> {
     if (saved && mounted) Navigator.of(context).pop();
   }
 
-  /// Leaves without retrying. The account screen reloads, so it shows
+  /// Leaves without retrying. The person's screen reloads, so it shows
   /// whether the entry was saved after all.
   void _discard() {
     final ledger = widget.ledger;
@@ -207,18 +166,6 @@ class _EntryFormViewState extends State<EntryFormView> {
     ledger.loadAccounts();
     ledger.refreshHistory();
     Navigator.of(context).pop();
-  }
-
-  static String? _clean(String text) =>
-      text.trim().isEmpty ? null : text.trim();
-
-  /// Categories used before that contain what the user typed.
-  Iterable<String> _categoryOptions(TextEditingValue value) {
-    final typed = value.text.trim().toLowerCase();
-    return widget.ledger.knownCategories.where((category) {
-      final lower = category.toLowerCase();
-      return lower != typed && lower.contains(typed);
-    });
   }
 
   @override
@@ -233,8 +180,16 @@ class _EntryFormViewState extends State<EntryFormView> {
         final canRetry = ledger.canRetry;
         final locked = saving || canRetry;
         final saveError = ledger.saveError;
+        final categories = ledger.categories ?? const <Category>[];
+        final selected = _selected(categories);
+        final inList =
+            selected == _none || categories.any((c) => c.name == selected);
         return Scaffold(
-          appBar: AppBar(title: Text(_title(l10n))),
+          appBar: AppBar(
+            title: Text(
+              widget.editing == null ? l10n.newEntryTitle : l10n.editEntryTitle,
+            ),
+          ),
           body: Form(
             key: _formKey,
             child: ListView(
@@ -244,57 +199,29 @@ class _EntryFormViewState extends State<EntryFormView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        l10n.accountName(widget.account),
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 16),
-                      if (widget.replaces != null) ...[
-                        _NoteBox(
-                          icon: Icons.edit_note,
-                          text: l10n.fixEntryNote,
-                          background: theme.colorScheme.tertiaryContainer,
-                          foreground: theme.colorScheme.onTertiaryContainer,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      if (widget.kinds.length > 1) ...[
-                        DropdownButtonFormField<EntryKind>(
-                          key: const Key('kind'),
-                          initialValue: _kind,
-                          decoration: InputDecoration(
-                            labelText: l10n.whatHappened,
-                            border: const OutlineInputBorder(),
-                          ),
-                          items: [
-                            for (final kind in widget.kinds)
-                              DropdownMenuItem(
-                                value: kind,
-                                child: Text(
-                                  entryTitle(
-                                    l10n,
-                                    kind,
-                                    ownerView: ledger.isOwner,
-                                    ownerName: ledger.ownerName,
-                                  ),
-                                ),
+                      SegmentedButton<EntryKind>(
+                        key: const Key('kind'),
+                        showSelectedIcon: false,
+                        segments: [
+                          for (final kind in EntryKind.values)
+                            ButtonSegment(
+                              value: kind,
+                              icon: Icon(kindIcon(kind)),
+                              label: Text(
+                                kindChoice(l10n, kind, _name),
+                                key: Key('kind-${kind.wireName}'),
                               ),
-                          ],
-                          onChanged: locked
-                              ? null
-                              : (kind) {
-                                  if (kind != null) _setKind(kind);
-                                },
-                        ),
-                        const SizedBox(height: 12),
-                      ],
+                            ),
+                        ],
+                        selected: {_kind},
+                        onSelectionChanged: locked
+                            ? null
+                            : (kinds) => setState(() => _kind = kinds.single),
+                      ),
+                      const SizedBox(height: 12),
                       _NoteBox(
                         icon: Icons.info_outline,
-                        text: entryEffect(
-                          l10n,
-                          _kind,
-                          ownerView: ledger.isOwner,
-                        ),
+                        text: entryEffect(l10n, _kind, _name),
                         background: theme.colorScheme.secondaryContainer,
                         foreground: theme.colorScheme.onSecondaryContainer,
                       ),
@@ -363,36 +290,76 @@ class _EntryFormViewState extends State<EntryFormView> {
                                 key: const Key('clear-date'),
                                 tooltip: l10n.clearDate,
                                 icon: const Icon(Icons.clear),
-                                onPressed: locked ? null : _clearDate,
+                                onPressed: locked
+                                    ? null
+                                    : () => setState(() => _date = null),
                               ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 16),
-                      if (_kind.isPurchase) ...[
-                        Autocomplete<String>(
-                          textEditingController: _category,
-                          focusNode: _categoryFocus,
-                          optionsBuilder: _categoryOptions,
-                          fieldViewBuilder:
-                              (context, controller, focusNode, onSubmitted) =>
-                                  TextFormField(
-                                    key: const Key('category'),
-                                    controller: controller,
-                                    focusNode: focusNode,
-                                    enabled: !locked,
-                                    textCapitalization:
-                                        TextCapitalization.sentences,
-                                    decoration: InputDecoration(
-                                      labelText: l10n.categoryOptional,
-                                      hintText: l10n.categoryHint,
-                                      border: const OutlineInputBorder(),
-                                    ),
-                                    onFieldSubmitted: (_) => onSubmitted(),
-                                  ),
+                      InputDecorator(
+                        decoration: InputDecoration(
+                          labelText: l10n.categoryLabel,
+                          border: const OutlineInputBorder(),
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            12,
+                            4,
+                            4,
+                            4,
+                          ),
                         ),
-                        const SizedBox(height: 16),
-                      ],
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  key: const Key('category'),
+                                  isExpanded: true,
+                                  value: selected,
+                                  items: [
+                                    DropdownMenuItem(
+                                      value: _none,
+                                      child: Text(l10n.noCategory),
+                                    ),
+                                    for (final c in categories)
+                                      DropdownMenuItem(
+                                        value: c.name,
+                                        child: Text(c.name),
+                                      ),
+                                    // An edited entry may keep its deleted
+                                    // category. Until the list loads, its
+                                    // name shows.
+                                    if (!inList)
+                                      DropdownMenuItem(
+                                        value: selected,
+                                        child: Text(
+                                          ledger.categories == null
+                                              ? selected
+                                              : l10n.deletedCategory,
+                                        ),
+                                      ),
+                                  ],
+                                  onChanged: locked
+                                      ? null
+                                      : (value) => setState(
+                                          () => _category = value ?? _none,
+                                        ),
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              key: const Key('new-category'),
+                              onPressed: locked || ledger.changingCategories
+                                  ? null
+                                  : _newCategory,
+                              icon: const Icon(Icons.add),
+                              label: Text(l10n.newCategory),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       TextFormField(
                         key: const Key('note'),
                         controller: _detail,

@@ -2,13 +2,14 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../models/category.dart';
 import '../../models/ledger_entry.dart';
 import '../../models/tracked_account.dart';
 import 'sample_data.dart';
 
-/// Saves the local "Sheet" (Accounts and Transactions), the removed entries,
-/// and the test session as JSON with shared_preferences. Works on web and
-/// Android.
+/// Saves the local "Sheet" (Accounts, Transactions, Categories), the removed
+/// entries, and the test session as JSON with shared_preferences. Works on
+/// web and Android.
 ///
 /// Until something is saved, it returns the sample data.
 class LocalStore {
@@ -22,13 +23,17 @@ class LocalStore {
 
   static const _accountsKey = 'local.accounts';
   static const _transactionsKey = 'local.transactions';
+  static const _categoriesKey = 'local.categories';
   static const _deletedKey = 'local.deleted';
-
-  /// Says which unit the saved amounts use. Missing: whole units (before
-  /// cents were added).
-  static const _amountUnitKey = 'local.amount_unit';
-  static const _cents = 'cent';
   static const _sessionKey = 'local.session_user_id';
+
+  /// The shape of the saved data. Version 2 has only `sent` and `received`
+  /// entries and one row per person.
+  static const _schemaKey = 'local.schema';
+  static const _schema = '2';
+
+  /// Only data from before version 2 has this key.
+  static const _oldAmountUnitKey = 'local.amount_unit';
 
   final SharedPreferences _prefs;
 
@@ -48,41 +53,28 @@ class LocalStore {
   Future<void> saveEntries(List<LedgerEntry> entries) =>
       _writeList(_transactionsKey, entries.map((e) => e.toJson()));
 
+  List<Category> loadCategories() => _readList(
+    _categoriesKey,
+    sampleCategories,
+  ).map(Category.fromJson).toList();
+
+  Future<void> saveCategories(List<Category> categories) =>
+      _writeList(_categoriesKey, categories.map((c) => c.toJson()));
+
   List<DeletedRecord> loadDeleted() =>
       _readList(_deletedKey, const []).map(DeletedRecord.fromJson).toList();
 
   Future<void> saveDeleted(List<DeletedRecord> records) =>
       _writeList(_deletedKey, records.map((r) => r.toJson()));
 
-  /// Data saved before cents were added holds whole units. Multiplies its
-  /// amounts by 100, once. Then marks the data as cents, also when there
-  /// is no data yet, so new entries are never multiplied.
+  /// Data from before version 2 used other entry kinds. It was only test
+  /// data, so it is replaced by the sample data, once. The session stays.
   Future<void> upgrade() async {
-    if (_prefs.getString(_amountUnitKey) == _cents) return;
-    if (_prefs.containsKey(_transactionsKey)) {
-      await _writeList(_transactionsKey, [
-        for (final row in _readList(_transactionsKey, const [])) _toCents(row),
-      ]);
-    }
-    if (_prefs.containsKey(_deletedKey)) {
-      await _writeList(_deletedKey, [
-        for (final record in _readList(_deletedKey, const []))
-          {
-            ...record,
-            'rows': [
-              for (final row in (record['rows'] as List)) _toCents(row as Map),
-            ],
-          },
-      ]);
-    }
-    await _prefs.setString(_amountUnitKey, _cents);
+    if (_prefs.getString(_schemaKey) == _schema) return;
+    await resetData();
+    await _prefs.remove(_oldAmountUnitKey);
+    await _prefs.setString(_schemaKey, _schema);
   }
-
-  static Map<String, dynamic> _toCents(Map<dynamic, dynamic> row) => {
-    ...row.cast<String, dynamic>(),
-    'amount_minor': (row['amount_minor'] as int) * 100,
-    'balance_delta_minor': (row['balance_delta_minor'] as int) * 100,
-  };
 
   String? loadSessionUserId() => _prefs.getString(_sessionKey);
 
@@ -94,11 +86,12 @@ class LocalStore {
     }
   }
 
-  /// Puts the sample accounts and entries back and empties "recently
-  /// deleted". Keeps the session.
+  /// Puts the sample people, entries, and categories back and empties
+  /// "recently deleted". Keeps the session.
   Future<void> resetData() async {
     await _prefs.remove(_accountsKey);
     await _prefs.remove(_transactionsKey);
+    await _prefs.remove(_categoriesKey);
     await _prefs.remove(_deletedKey);
   }
 
@@ -115,44 +108,32 @@ class LocalStore {
       _prefs.setString(key, jsonEncode(rows.toList()));
 }
 
-/// One removed entry: every Transactions row that left the account with it
-/// (its copies and its void row), so a restore puts back exactly those rows.
+/// One removed entry, as it was in the Transactions tab.
 class DeletedRecord {
   const DeletedRecord({
-    required this.entryId,
-    required this.accountId,
+    required this.entry,
     required this.deletedAt,
     required this.deletedBy,
-    required this.rows,
   });
 
   factory DeletedRecord.fromJson(Map<String, dynamic> json) => DeletedRecord(
-    entryId: json['entry_id'] as String,
-    accountId: json['account_id'] as String,
+    entry: LedgerEntry.fromJson(json['entry'] as Map<String, dynamic>),
     deletedAt: DateTime.parse(json['deleted_at'] as String).toUtc(),
     deletedBy: json['deleted_by'] as String,
-    rows: (json['rows'] as List)
-        .cast<Map<String, dynamic>>()
-        .map(LedgerEntry.fromJson)
-        .toList(),
   );
 
-  final String entryId;
-  final String accountId;
+  final LedgerEntry entry;
 
   /// When the server removed it, in UTC.
   final DateTime deletedAt;
   final String deletedBy;
-  final List<LedgerEntry> rows;
 
-  /// The removed entry itself.
-  LedgerEntry get entry => rows.firstWhere((r) => r.id == entryId);
+  String get entryId => entry.id;
+  String get accountId => entry.accountId;
 
   Map<String, dynamic> toJson() => {
-    'entry_id': entryId,
-    'account_id': accountId,
+    'entry': entry.toJson(),
     'deleted_at': deletedAt.toUtc().toIso8601String(),
     'deleted_by': deletedBy,
-    'rows': [for (final row in rows) row.toJson()],
   };
 }

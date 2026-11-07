@@ -1,32 +1,34 @@
 import '../models/account_summary.dart';
+import '../models/category.dart';
 import '../models/entry_kind.dart';
 import '../models/ledger_entry.dart';
 import '../models/tracked_account.dart';
 
-/// The actions of the `ledger` API.
+/// The actions of the `ledger` API. Only the owner may use them.
 ///
 /// Local mode: `LocalLedgerRepository` plays the server.
 /// Remote mode (later): calls the Supabase `ledger` Edge Function.
 ///
 /// Every action throws [LedgerException] on failure.
 abstract interface class LedgerRepository {
-  /// The accounts the signed-in user can see, with their summaries.
+  /// Every person, with the balance, sorted by name.
   Future<AccountList> listAccounts();
 
-  /// Owner only. Repeating [requestId] returns the same account.
+  /// Adds a person. Repeating [requestId] returns the same account.
   Future<TrackedAccount> createAccount({
     required String displayName,
     required String requestId,
   });
 
-  /// History, balance, and undated entries of one account.
-  /// [month] is `YYYY-MM` and limits the dated entries.
+  /// History and balance of one person. [month] is `YYYY-MM`; it limits the
+  /// dated entries and the category totals. Without it, all entries count.
   Future<AccountHistory> listTransactions({
     required String accountId,
     String? month,
   });
 
   /// Repeating [requestId] returns the saved entry and counts it once.
+  /// [category] must be a name in the category list, or null.
   Future<SavedEntry> createTransaction({
     required String accountId,
     required EntryKind kind,
@@ -37,16 +39,22 @@ abstract interface class LedgerRepository {
     String? detail,
   });
 
-  /// Owner only. Voiding an entry again has the same effect.
-  Future<SavedEntry> voidTransaction({
+  /// Changes an entry in place and keeps its ID. Every field is replaced,
+  /// so sending the same edit again has the same effect. [category] must be
+  /// in the list, or null, or the entry's own category when it is deleted.
+  Future<SavedEntry> updateTransaction({
     required String accountId,
     required String entryId,
-    required String requestId,
+    required EntryKind kind,
+    required int amountMinor,
+    String? occurredOn,
+    String? category,
+    String? detail,
   });
 
-  /// Owner only. Takes an entry (and its void row) out of the account and
-  /// keeps it in "recently deleted" for [deletedEntryLifetime]. The reply
-  /// has the removed entry and the account's new balance.
+  /// Takes an entry out of the account and keeps it in "recently deleted"
+  /// for [deletedEntryLifetime]. The reply has the removed entry and the
+  /// account's new balance.
   ///
   /// Removing it again has the same effect, so it needs no request ID.
   Future<SavedEntry> deleteTransaction({
@@ -54,58 +62,69 @@ abstract interface class LedgerRepository {
     required String entryId,
   });
 
-  /// Owner only. Entries removed in the last [deletedEntryLifetime],
-  /// newest first. Older ones are deleted for good.
+  /// Entries removed in the last [deletedEntryLifetime], newest first.
+  /// Older ones are deleted for good.
   Future<List<DeletedEntry>> listDeletedTransactions();
 
-  /// Owner only. Puts a removed entry back in its account. The reply has
-  /// the entry and the account's new balance.
+  /// Puts a removed entry back in its account. The reply has the entry and
+  /// the account's new balance.
   ///
   /// Restoring it again has the same effect. After [deletedEntryLifetime]
   /// it fails with [LedgerErrorCode.invalidInput].
   Future<SavedEntry> restoreTransaction({required String entryId});
+
+  /// The one category list, most recently used first.
+  Future<List<Category>> listCategories();
+
+  /// Adds a category, or returns the one with the same name (any upper or
+  /// lower case). Both count as a use, so it moves to the top.
+  Future<Category> createCategory({required String name});
+
+  /// Takes the name out of the list. Entries keep the name and show
+  /// "Deleted category" until the same name is added again. Deleting a
+  /// name that is not in the list has the same effect as deleting it.
+  Future<void> deleteCategory({required String name});
 }
 
 /// How long a removed entry can be restored.
 const deletedEntryLifetime = Duration(hours: 24);
 
-enum ViewerRole { owner, member }
+/// 999,999,999,999.99 in cents. Stays exact in JavaScript numbers on web.
+const maxAmountMinor = 99999999999999;
+
+/// The longest category name.
+const maxCategoryLength = 50;
 
 class AccountList {
-  const AccountList({
-    required this.role,
-    required this.ownerName,
-    required this.accounts,
-    required this.recentEntries,
-  });
+  const AccountList({required this.accounts});
 
-  final ViewerRole role;
-
-  /// Used for labels on a member's screen, such as "You owe Rik".
-  final String ownerName;
   final List<AccountSummary> accounts;
-  final List<HistoryItem> recentEntries;
 
   /// A copy with the balance that the server returned after a save.
   AccountList withBalance(String accountId, int balanceMinor) => AccountList(
-    role: role,
-    ownerName: ownerName,
     accounts: [
       for (final s in accounts)
         s.account.id == accountId ? s.copyWith(balanceMinor: balanceMinor) : s,
     ],
-    recentEntries: recentEntries,
   );
 }
 
 /// One entry as shown in history.
 class HistoryItem {
-  const HistoryItem(this.entry, {this.voided = false});
+  const HistoryItem(
+    this.entry, {
+    this.categoryName,
+    this.categoryDeleted = false,
+  });
 
   final LedgerEntry entry;
 
-  /// The owner voided it. It is left out of balances and spending.
-  final bool voided;
+  /// The category as the list spells it now. Null when the entry has no
+  /// category or its category was deleted.
+  final String? categoryName;
+
+  /// The entry's category is no longer in the list.
+  final bool categoryDeleted;
 }
 
 class AccountHistory {
@@ -114,13 +133,13 @@ class AccountHistory {
     required this.entries,
     required this.undatedEntries,
     required this.months,
-    required this.monthlySpendingMinor,
-    required this.undatedSpendingMinor,
+    required this.categoryTotals,
   });
 
   final AccountSummary summary;
 
-  /// Dated entries, newest first. Only [month] when one was asked for.
+  /// Dated entries, newest first. Only the chosen month when one was asked
+  /// for.
   final List<HistoryItem> entries;
 
   /// Entries with no recorded date ("Date not recorded").
@@ -129,9 +148,9 @@ class AccountHistory {
   /// Every `YYYY-MM` that has a dated entry, newest first.
   final List<String> months;
 
-  /// Spending per `YYYY-MM`, newest first. Undated spending is apart.
-  final Map<String, int> monthlySpendingMinor;
-  final int undatedSpendingMinor;
+  /// Sent and received per category: for the chosen month, or for every
+  /// entry (dated and undated) when no month was asked for.
+  final List<CategoryTotal> categoryTotals;
 
   /// A copy with the balance that the server returned after a save.
   AccountHistory withBalance(int balanceMinor) => AccountHistory(
@@ -139,8 +158,7 @@ class AccountHistory {
     entries: entries,
     undatedEntries: undatedEntries,
     months: months,
-    monthlySpendingMinor: monthlySpendingMinor,
-    undatedSpendingMinor: undatedSpendingMinor,
+    categoryTotals: categoryTotals,
   );
 }
 
@@ -148,12 +166,15 @@ class AccountHistory {
 class DeletedEntry {
   const DeletedEntry({
     required this.item,
+    required this.accountName,
     required this.deletedAt,
     required this.expiresAt,
   });
 
-  /// The entry as it was in history, with its Voided mark.
   final HistoryItem item;
+
+  /// The person's name, for labels such as "You sent Rina".
+  final String accountName;
   final DateTime deletedAt;
 
   /// From this time on, it is deleted for good and cannot be restored.

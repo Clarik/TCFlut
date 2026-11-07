@@ -164,7 +164,7 @@ To run the app straight from `flutter run`, the phone needs **USB debugging** (S
 ## Good to know
 
 - **Your expense data does not move with the code.** The app keeps its data on the device: in the browser for the web version (per address, such as `localhost:8080`) and inside the app on a phone. A new PC starts with the sample data. There is no export yet.
-- **Test logins:** `owner@test.local` / `owner123`, `member@test.local` / `member123`, `noaccess@test.local` / `noaccess123`. The sign-in screen lists them too.
+- **Test logins:** `owner@test.local` / `owner123` (the owner), `other@test.local` / `other123` (not the owner, sees access denied). The sign-in screen lists them too.
 - **Git:** commit messages in this project end with a `Co-Authored-By` line when an AI assistant wrote the change. The memory bank is committed with the code.
 - **Troubleshooting:**
   - `flutter: command not found`: open a new terminal, or run `source ~/.bashrc`.

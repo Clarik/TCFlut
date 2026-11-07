@@ -26,6 +26,9 @@ class AppLocalizationsId extends AppLocalizations {
       'Jika mati, nominal dibulatkan ke bawah ke angka bulat.';
 
   @override
+  String get settingsData => 'Data Anda';
+
+  @override
   String get close => 'Tutup';
 
   @override
@@ -91,17 +94,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get roleOwner => 'Pemilik';
 
   @override
-  String get roleMember => 'Anggota';
-
-  @override
-  String get roleNoAccess => 'Tanpa akses';
+  String get roleNoAccess => 'Bukan pemilik';
 
   @override
   String get noAccessTitle => 'Tidak ada akses';
 
   @override
   String noAccessBody(String email) {
-    return 'Anda masuk sebagai $email, tetapi login ini tidak punya akses ke catatan pengeluaran mana pun. Minta pemilik untuk memberi Anda akses.';
+    return 'Anda masuk sebagai $email. Hanya pemilik aplikasi ini yang bisa melihat catatannya.';
   }
 
   @override
@@ -119,52 +119,25 @@ class AppLocalizationsId extends AppLocalizations {
   String get problemUnexpected => 'Terjadi kesalahan. Coba lagi.';
 
   @override
-  String greeting(String name) {
-    return 'Hai, $name';
-  }
-
-  @override
-  String get personalAccountName => 'Pribadi';
-
-  @override
-  String get personalSpending => 'Pengeluaran pribadi';
-
-  @override
-  String get personalSpendingHint =>
-      'Pengeluaran Anda dan tagihan yang dibayar orang lain untuk Anda';
-
-  @override
-  String get trackedAccounts => 'Akun yang dipantau';
-
-  @override
-  String get yourAccounts => 'Akun Anda';
-
-  @override
-  String get noTrackedAccounts =>
-      'Belum ada akun yang dipantau. Pakai Tambah akun untuk memantau seseorang atau kelompok.';
-
-  @override
-  String get noAccounts => 'Belum ada akun.';
-
-  @override
-  String get recentEntries => 'Transaksi terbaru';
+  String get noPeople =>
+      'Belum ada orang. Pakai Tambah orang untuk mencatat uang dengan seseorang.';
 
   @override
   String get noEntries => 'Belum ada transaksi.';
 
   @override
-  String get addAccount => 'Tambah akun';
+  String get addPerson => 'Tambah orang';
 
   @override
-  String get addAccountHint =>
-      'Seseorang atau kelompok yang ingin dipantau, misalnya Grup liburan.';
+  String get addPersonHint =>
+      'Orang yang Anda kirimi uang atau yang mengirimi Anda uang, misalnya Ibu.';
 
   @override
-  String get accountNameLabel => 'Nama';
+  String get personNameLabel => 'Nama';
 
   @override
-  String get addAccountRetryNote =>
-      'Coba lagi mengirim permintaan yang sama. Akun hanya ditambahkan sekali.';
+  String get addPersonRetryNote =>
+      'Coba lagi mengirim permintaan yang sama. Orang ini hanya ditambahkan sekali.';
 
   @override
   String get testToolsTooltip => 'Alat uji lokal';
@@ -184,7 +157,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get testResetBody =>
-      'Ini menghapus semua akun dan transaksi lokal di perangkat ini, lalu mengembalikan data contoh.';
+      'Ini menghapus semua orang, transaksi, dan kategori lokal di perangkat ini, lalu mengembalikan data contoh.';
 
   @override
   String get testResetConfirm => 'Atur ulang';
@@ -199,151 +172,59 @@ class AppLocalizationsId extends AppLocalizations {
   String get latestEntries => 'Transaksi terakhir';
 
   @override
-  String get addEntry => 'Tambah transaksi';
-
-  @override
-  String get addSpending => 'Tambah belanja';
-
-  @override
-  String get addExpense => 'Tambah pengeluaran';
-
-  @override
   String get settleUp => 'Lunasi';
-
-  @override
-  String get yourSpending => 'Pengeluaran Anda';
-
-  @override
-  String get yourSpendingHint =>
-      'Pengeluaran Anda, ditambah tagihan yang dibayar orang lain untuk Anda.';
 
   @override
   String get balanceTitle => 'Saldo';
 
   @override
-  String spendingLine(String amount) {
-    return 'Pengeluaran: $amount';
-  }
-
-  @override
   String get balanceSettled => 'Lunas';
 
   @override
-  String balanceTheyOweYou(String amount) {
-    return 'Mereka berutang $amount kepada Anda';
+  String balanceTheyOweYou(String name, String amount) {
+    return '$name berutang $amount kepada Anda';
   }
 
   @override
-  String balanceYouOweThem(String amount) {
-    return 'Anda berutang $amount kepada mereka';
+  String balanceYouOweThem(String name, String amount) {
+    return 'Anda berutang $amount kepada $name';
   }
 
   @override
-  String balanceYouOweOwner(String owner, String amount) {
-    return 'Anda berutang $amount kepada $owner';
+  String kindSentChoice(String name) {
+    return 'Saya kirim ke $name';
   }
 
   @override
-  String balanceOwnerOwesYou(String owner, String amount) {
-    return '$owner berutang $amount kepada Anda';
+  String kindReceivedChoice(String name) {
+    return '$name kirim ke saya';
   }
 
   @override
-  String get kindPaidForParty => 'Saya membayar untuk mereka';
-
-  @override
-  String get kindAdvanceToParty => 'Saya memberi uang muka';
-
-  @override
-  String get kindRepaymentReceived => 'Mereka membayar kembali';
-
-  @override
-  String get kindPartyPaidForMe => 'Mereka membayar untuk saya';
-
-  @override
-  String get kindRepaymentSent => 'Saya membayar kembali';
-
-  @override
-  String get kindSpentFromAdvance => 'Belanja dari uang muka';
-
-  @override
-  String get kindPersonalExpense => 'Pengeluaran pribadi';
-
-  @override
-  String get kindOpeningBalance => 'Saldo awal';
-
-  @override
-  String get kindLegacyEntry => 'Data lama';
-
-  @override
-  String get kindVoidEntry => 'Koreksi';
-
-  @override
-  String memberKindPaidForParty(String owner) {
-    return '$owner membayar untuk Anda';
+  String entrySentTitle(String name) {
+    return 'Anda kirim ke $name';
   }
 
   @override
-  String memberKindAdvanceToParty(String owner) {
-    return 'Uang muka dari $owner';
+  String entryReceivedTitle(String name) {
+    return '$name kirim ke Anda';
   }
 
   @override
-  String memberKindRepaymentReceived(String owner) {
-    return 'Anda membayar kembali ke $owner';
+  String effectSent(String name) {
+    return 'Ini menambah utang $name kepada Anda, atau mengurangi utang Anda kepada $name.';
   }
 
   @override
-  String memberKindPartyPaidForMe(String owner) {
-    return 'Anda membayar untuk $owner';
+  String effectReceived(String name) {
+    return 'Ini mengurangi utang $name kepada Anda, atau menambah utang Anda kepada $name.';
   }
 
   @override
-  String memberKindRepaymentSent(String owner) {
-    return '$owner membayar kembali ke Anda';
-  }
+  String get newEntryTitle => 'Transaksi baru';
 
   @override
-  String get effectPaidForParty =>
-      'Anda membayar biaya untuk mereka. Utang mereka kepada Anda bertambah sebesar jumlah ini.';
-
-  @override
-  String get effectAdvanceToParty =>
-      'Anda memberi mereka uang untuk dipakai nanti. Utang mereka kepada Anda bertambah sebesar jumlah ini.';
-
-  @override
-  String get effectRepaymentReceived =>
-      'Mereka mengembalikan uang. Utang mereka kepada Anda berkurang sebesar jumlah ini. Uang ini bisa menutup beberapa biaya atau menyisakan kelebihan.';
-
-  @override
-  String get effectPartyPaidForMe =>
-      'Mereka membayar tagihan untuk Anda. Utang mereka kepada Anda berkurang sebesar jumlah ini. Ini dihitung sebagai pengeluaran Anda sendiri.';
-
-  @override
-  String get effectRepaymentSent =>
-      'Anda mengembalikan uang kepada mereka. Utang Anda kepada mereka berkurang sebesar jumlah ini.';
-
-  @override
-  String get effectSpentFromAdvance =>
-      'Pembelian dengan uang muka yang Anda berikan. Saldo tidak berubah, karena uang muka sudah dihitung.';
-
-  @override
-  String get effectPersonalExpense =>
-      'Pengeluaran Anda sendiri. Tidak mengubah saldo akun yang dipantau.';
-
-  @override
-  String get effectMemberSpentFromAdvance =>
-      'Mencatat pembelian dengan uang yang Anda terima sebelumnya. Saldo tidak berubah.';
-
-  @override
-  String get fixEntryTitle => 'Perbaiki transaksi';
-
-  @override
-  String get fixEntryNote =>
-      'Saat disimpan, transaksi lama dibatalkan dan transaksi ini disimpan. Transaksi lama tetap ada di riwayat dengan tanda dibatalkan.';
-
-  @override
-  String get whatHappened => 'Apa yang terjadi';
+  String get editEntryTitle => 'Ubah transaksi';
 
   @override
   String get amountLabel => 'Jumlah';
@@ -376,17 +257,59 @@ class AppLocalizationsId extends AppLocalizations {
   String get clearDate => 'Hapus tanggal';
 
   @override
-  String get categoryOptional => 'Kategori (opsional)';
-
-  @override
-  String get categoryHint => 'Makan, Perjalanan, Buku…';
-
-  @override
   String get noteOptional => 'Catatan (opsional)';
 
   @override
   String get entryRetryNote =>
       'Coba lagi mengirim transaksi yang sama. Transaksi hanya dihitung sekali.';
+
+  @override
+  String get categoryLabel => 'Kategori';
+
+  @override
+  String get noCategory => 'Tanpa kategori';
+
+  @override
+  String get deletedCategory => 'Kategori dihapus';
+
+  @override
+  String get newCategory => 'Kategori baru';
+
+  @override
+  String get newCategoryHint =>
+      'Misalnya Belanja, Tagihan, atau Bayar kembali.';
+
+  @override
+  String get categoryNameLabel => 'Nama';
+
+  @override
+  String get categoriesTitle => 'Kategori';
+
+  @override
+  String get categoriesHint =>
+      'Satu daftar untuk semua orang. Yang terakhir dipakai ada di atas.';
+
+  @override
+  String get noCategories =>
+      'Belum ada kategori. Pakai Kategori baru untuk menambahkannya.';
+
+  @override
+  String get deleteCategoryTooltip => 'Hapus kategori';
+
+  @override
+  String deleteCategoryTitle(String name) {
+    return 'Hapus $name?';
+  }
+
+  @override
+  String get deleteCategoryBody =>
+      'Transaksi dengan kategori ini akan menampilkan Kategori dihapus. Jika Anda menambahkan nama yang sama lagi, kategori itu tampil lagi.';
+
+  @override
+  String get deleteCategoryConfirm => 'Hapus';
+
+  @override
+  String get categoryDeleted => 'Kategori dihapus.';
 
   @override
   String historyTitle(String name) {
@@ -400,13 +323,20 @@ class AppLocalizationsId extends AppLocalizations {
   String get allMonths => 'Semua bulan';
 
   @override
-  String get spendingByMonth => 'Pengeluaran per bulan';
+  String get byCategory => 'Per kategori';
 
   @override
-  String get noSpending => 'Belum ada pengeluaran.';
+  String youSentAmount(String amount) {
+    return 'Anda kirim $amount';
+  }
 
   @override
-  String get notInMonthlyTotals => 'Tidak masuk total bulanan';
+  String theySentAmount(String name, String amount) {
+    return '$name kirim $amount';
+  }
+
+  @override
+  String get noTotals => 'Tidak ada transaksi pada periode ini.';
 
   @override
   String get entries => 'Transaksi';
@@ -423,32 +353,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get everyEntryHasDate => 'Semua transaksi punya tanggal.';
 
   @override
-  String get entryVoided => 'Dibatalkan';
-
-  @override
   String get moreActions => 'Lainnya';
 
   @override
-  String get fixThisEntry => 'Perbaiki transaksi ini';
-
-  @override
-  String get voidThisEntry => 'Batalkan transaksi ini';
-
-  @override
-  String get voidDialogTitle => 'Batalkan transaksi ini?';
-
-  @override
-  String get voidDialogBody =>
-      'Transaksi tetap ada di riwayat dengan tanda dibatalkan, dan tidak dihitung dalam saldo dan pengeluaran. Setelah itu Anda bisa mencatat transaksi yang benar.';
-
-  @override
-  String get voidDialogCancel => 'Tidak';
-
-  @override
-  String get voidDialogConfirm => 'Ya, batalkan';
-
-  @override
-  String get voidDone => 'Transaksi dibatalkan.';
+  String get editThisEntry => 'Ubah transaksi ini';
 
   @override
   String get removeThisEntry => 'Hapus transaksi ini';
@@ -458,7 +366,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get removeDialogBody =>
-      'Transaksi ini keluar dari riwayat, saldo, dan pengeluaran. Selama 24 jam Anda bisa mengembalikannya dari Baru dihapus di layar utama. Setelah itu transaksi dihapus permanen.';
+      'Transaksi ini keluar dari riwayat dan saldo. Selama 24 jam Anda bisa mengembalikannya dari Baru dihapus di Pengaturan. Setelah itu transaksi dihapus permanen.';
 
   @override
   String get removeDialogConfirm => 'Hapus';

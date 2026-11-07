@@ -40,11 +40,8 @@ class _SignInViewState extends State<SignInView> {
 
   void _submit() => widget.viewModel.signIn(_email.text, _password.text);
 
-  String _roleLabel(AppLocalizations l10n, String? role) => switch (role) {
-    'owner' => l10n.roleOwner,
-    'member' => l10n.roleMember,
-    _ => l10n.roleNoAccess,
-  };
+  String _roleLabel(AppLocalizations l10n, bool isOwner) =>
+      isOwner ? l10n.roleOwner : l10n.roleNoAccess;
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +164,7 @@ class _SignInViewState extends State<SignInView> {
                                   ActionChip(
                                     label: Text(
                                       l10n.testLogin(
-                                        _roleLabel(l10n, login.role),
+                                        _roleLabel(l10n, login.isOwner),
                                         login.email,
                                       ),
                                     ),

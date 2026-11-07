@@ -1,15 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/category.dart';
 import '../repositories/ledger_repository.dart';
 import '../view_models/ledger_view_model.dart';
 import 'entry_form_view.dart';
+import 'widgets/entry_actions.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
-import 'widgets/entry_actions.dart';
 
-/// Purchases, advances, repayments, and corrections of one account.
-/// Undated entries are listed apart from the monthly totals.
+/// One person's entries for a month or for all months, with what was sent
+/// each way per category. Undated entries are listed apart.
 class HistoryView extends StatelessWidget {
   const HistoryView({super.key, required this.ledger, required this.accountId});
 
@@ -29,24 +30,14 @@ class HistoryView extends StatelessWidget {
             : null;
         final account =
             history?.summary.account ?? ledger.accountFor(accountId);
-        final name = account == null ? '' : l10n.accountName(account);
+        final name = account?.displayName ?? '';
         final month = ledger.month;
-        final amountStyle = Theme.of(context).textTheme.titleSmall;
 
         Widget tile(HistoryItem item) => EntryTile(
           item: item,
-          ownerView: ledger.isOwner,
-          ownerName: ledger.ownerName,
-          accountName: _otherAccountName(l10n, item.entry.accountId),
-          onFix: canFix(ledger, item.entry)
-              ? () => openFixForm(context, ledger, item.entry)
-              : null,
-          onVoid: ledger.isOwner
-              ? () => confirmAndVoid(context, ledger, item.entry)
-              : null,
-          onRemove: ledger.isOwner
-              ? () => confirmAndRemove(context, ledger, item.entry)
-              : null,
+          personName: name,
+          onEdit: () => openEditForm(context, ledger, item.entry),
+          onRemove: () => confirmAndRemove(context, ledger, item.entry),
         );
 
         Widget note(String text) => Padding(
@@ -104,30 +95,11 @@ class HistoryView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            SectionHeader(l10n.spendingByMonth),
-                            if (history.monthlySpendingMinor.isEmpty &&
-                                history.undatedSpendingMinor == 0)
-                              note(l10n.noSpending),
-                            for (final e
-                                in history.monthlySpendingMinor.entries)
-                              ListTile(
-                                title: Text(l10n.formatMonth(e.key)),
-                                trailing: Text(
-                                  context.amounts.format(e.value),
-                                  style: amountStyle,
-                                ),
-                              ),
-                            if (history.undatedSpendingMinor > 0)
-                              ListTile(
-                                title: Text(l10n.dateNotRecorded),
-                                subtitle: Text(l10n.notInMonthlyTotals),
-                                trailing: Text(
-                                  context.amounts.format(
-                                    history.undatedSpendingMinor,
-                                  ),
-                                  style: amountStyle,
-                                ),
-                              ),
+                            SectionHeader(l10n.byCategory),
+                            if (history.categoryTotals.isEmpty)
+                              note(l10n.noTotals),
+                            for (final total in history.categoryTotals)
+                              _TotalTile(total: total, personName: name),
                             SectionHeader(
                               month == null
                                   ? l10n.entries
@@ -153,10 +125,35 @@ class HistoryView extends StatelessWidget {
       },
     );
   }
+}
 
-  String? _otherAccountName(AppLocalizations l10n, String entryAccountId) {
-    if (entryAccountId == accountId) return null;
-    final account = ledger.accountFor(entryAccountId);
-    return account == null ? null : l10n.accountName(account);
+/// One category: what you sent and what they sent.
+class _TotalTile extends StatelessWidget {
+  const _TotalTile({required this.total, required this.personName});
+
+  final CategoryTotal total;
+  final String personName;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final amounts = context.amounts;
+    final title = switch (total.group) {
+      CategoryGroup.named => total.name!,
+      CategoryGroup.none => l10n.noCategory,
+      CategoryGroup.deleted => l10n.deletedCategory,
+    };
+    final parts = [
+      if (total.sentMinor > 0)
+        l10n.youSentAmount(amounts.format(total.sentMinor)),
+      if (total.receivedMinor > 0)
+        l10n.theySentAmount(personName, amounts.format(total.receivedMinor)),
+    ];
+    return ListTile(
+      key: ValueKey('total-${total.group.name}-${total.name ?? ''}'),
+      leading: const Icon(Icons.label_outline),
+      title: Text(title),
+      subtitle: Text(parts.join(' · ')),
+    );
   }
 }

@@ -1,21 +1,10 @@
-/// What one Transactions row records.
-///
-/// [wireName] is the text stored in the `kind` column of the Sheet.
+/// Which way the money went. Stored in the `kind` column of the Sheet.
 enum EntryKind {
-  paidForParty('paid_for_party'),
-  advanceToParty('advance_to_party'),
-  repaymentReceived('repayment_received'),
-  partyPaidForMe('party_paid_for_me'),
-  repaymentSent('repayment_sent'),
-  spentFromAdvance('spent_from_advance'),
-  personalExpense('personal_expense'),
+  /// "I sent them". They owe you this amount more.
+  sent('sent'),
 
-  /// Imported rows. They carry their own signed balance change.
-  openingBalance('opening_balance'),
-  legacyEntry('legacy_entry'),
-
-  /// A correction row that cancels the entry named in `linked_id`.
-  voidEntry('void');
+  /// "They sent me". You owe them this amount more.
+  received('received');
 
   const EntryKind(this.wireName);
 
@@ -27,11 +16,4 @@ enum EntryKind {
     }
     throw FormatException('Unknown entry kind: $value');
   }
-
-  /// A purchase, as opposed to money moving between people.
-  bool get isPurchase =>
-      this == paidForParty ||
-      this == partyPaidForMe ||
-      this == spentFromAdvance ||
-      this == personalExpense;
 }

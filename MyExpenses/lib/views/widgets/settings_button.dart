@@ -1,14 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../view_models/ledger_view_model.dart';
 import '../../view_models/settings_view_model.dart';
+import '../categories_view.dart';
+import '../recently_deleted_view.dart';
 import 'l10n.dart';
 
-/// The gear at the top right. Opens the settings: the app language, and
-/// whether amounts show cents.
+/// The gear at the top right. Opens the settings: the app language,
+/// whether amounts show cents, and, when [ledger] is set, the categories
+/// and recently deleted entries.
 class SettingsButton extends StatelessWidget {
-  const SettingsButton({super.key, required this.settings});
+  const SettingsButton({super.key, required this.settings, this.ledger});
 
   final SettingsViewModel settings;
+
+  /// Set on screens of a signed-in owner.
+  final LedgerViewModel? ledger;
 
   @override
   Widget build(BuildContext context) {
@@ -18,20 +25,29 @@ class SettingsButton extends StatelessWidget {
       icon: const Icon(Icons.settings_outlined),
       onPressed: () => showDialog<void>(
         context: context,
-        builder: (_) => _SettingsDialog(settings: settings),
+        builder: (_) => _SettingsDialog(settings: settings, ledger: ledger),
       ),
     );
   }
 }
 
 class _SettingsDialog extends StatelessWidget {
-  const _SettingsDialog({required this.settings});
+  const _SettingsDialog({required this.settings, this.ledger});
 
   final SettingsViewModel settings;
+  final LedgerViewModel? ledger;
+
+  /// Closes the dialog, then opens [page].
+  void _open(BuildContext context, Widget page) {
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    navigator.push(MaterialPageRoute<void>(builder: (_) => page));
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final ledger = this.ledger;
     // What the app shows now, also while it follows the device.
     final current =
         settings.language ??
@@ -40,45 +56,68 @@ class _SettingsDialog extends StatelessWidget {
     final heading = Theme.of(context).textTheme.titleSmall;
     return AlertDialog(
       title: Text(l10n.settingsTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.settingsLanguage, style: heading),
-          const SizedBox(height: 8),
-          RadioGroup<AppLanguage>(
-            groupValue: current,
-            onChanged: (language) {
-              if (language != null) settings.setLanguage(language);
-              Navigator.of(context).pop();
-            },
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final language in AppLanguage.values)
-                  RadioListTile<AppLanguage>(
-                    key: Key('language-${language.code}'),
-                    value: language,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(language.nativeName),
-                  ),
-              ],
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.settingsLanguage, style: heading),
+            const SizedBox(height: 8),
+            RadioGroup<AppLanguage>(
+              groupValue: current,
+              onChanged: (language) {
+                if (language != null) settings.setLanguage(language);
+                Navigator.of(context).pop();
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final language in AppLanguage.values)
+                    RadioListTile<AppLanguage>(
+                      key: Key('language-${language.code}'),
+                      value: language,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(language.nativeName),
+                    ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(l10n.settingsAmounts, style: heading),
-          ListenableBuilder(
-            listenable: settings,
-            builder: (context, _) => SwitchListTile(
-              key: const Key('show-cents'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.settingsShowCents),
-              subtitle: Text(l10n.settingsShowCentsHint),
-              value: settings.showCents,
-              onChanged: settings.setShowCents,
+            const SizedBox(height: 16),
+            Text(l10n.settingsAmounts, style: heading),
+            ListenableBuilder(
+              listenable: settings,
+              builder: (context, _) => SwitchListTile(
+                key: const Key('show-cents'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.settingsShowCents),
+                subtitle: Text(l10n.settingsShowCentsHint),
+                value: settings.showCents,
+                onChanged: settings.setShowCents,
+              ),
             ),
-          ),
-        ],
+            if (ledger != null) ...[
+              const SizedBox(height: 16),
+              Text(l10n.settingsData, style: heading),
+              ListTile(
+                key: const Key('open-categories'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.label_outline),
+                title: Text(l10n.categoriesTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _open(context, CategoriesView(ledger: ledger)),
+              ),
+              ListTile(
+                key: const Key('recently-deleted'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.restore_from_trash_outlined),
+                title: Text(l10n.recentlyDeleted),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () =>
+                    _open(context, RecentlyDeletedView(ledger: ledger)),
+              ),
+            ],
+          ],
+        ),
       ),
       actions: [
         TextButton(

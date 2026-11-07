@@ -8,10 +8,10 @@ Later, you swap the local parts for the real services. The screens and ViewModel
 
 | Real service (later) | Local stand-in (now) |
 |---|---|
-| Supabase Auth | `LocalAuthRepository` with three test users: owner, member, no access |
-| `ACCOUNT_ACCESS_JSON` secret | A Dart map with the same shape, in `local/sample_data.dart` |
-| `ledger` Edge Function | `LocalLedgerRepository`. It checks access, applies the balance rules, and handles request IDs, like the server will |
-| Google Sheets `Accounts` and `Transactions` tabs | JSON saved with `shared_preferences` (works on web and Android) |
+| Supabase Auth | `LocalAuthRepository` with two test users: the owner, and one login that is not the owner |
+| `OWNER_USER_ID` secret | A constant in `local/sample_data.dart` |
+| `ledger` Edge Function | `LocalLedgerRepository`. It checks for the owner, applies the balance rules, and handles request IDs, like the server will |
+| Google Sheets `Accounts`, `Transactions`, `Categories`, and `Deleted` tabs | JSON saved with `shared_preferences` (works on web and Android) |
 | Firebase Hosting | `flutter run -d chrome` or `-d web-server` on your computer |
 
 The local repository plays the role of the server. Keep the server rules in it, not in the ViewModels or views.
@@ -28,19 +28,20 @@ PJ/
       main.dart                   creates repositories and ViewModels
       app_config.dart             reads MODE (local or remote), default local
       models/
-        tracked_account.dart      id, display_name, kind (personal or party)
-        entry_kind.dart           paid_for_party, advance_to_party, ... void
+        tracked_account.dart      id, display_name (one person)
+        entry_kind.dart           sent, received
+        category.dart             name, last_used_at
         ledger_entry.dart         one Transactions row
-        account_summary.dart      account plus balance and spending
+        account_summary.dart      account plus balance
       repositories/
         auth_repository.dart      interface
-        ledger_repository.dart    interface: the five API actions
+        ledger_repository.dart    interface: the API actions
         local/
           local_auth_repository.dart
           local_ledger_repository.dart
           local_store.dart        load and save JSON
           balance_rules.dart      the signed-change table
-          sample_data.dart        test users, access map, sample accounts
+          sample_data.dart        test users, owner ID, sample people and categories
         remote/                   empty for now; Supabase code goes here later
       view_models/
         auth_view_model.dart
@@ -78,8 +79,10 @@ To go online, you add `remote/` classes and change one line in `main.dart`.
    Add `supabase_flutter` later, when you start the remote part.
 3. **Models and balance rules first.** Write `entry_kind.dart`, `ledger_entry.dart`, and `balance_rules.dart`.
    Write `balance_cases.json` with the plan's examples. Make `balance_rules_test.dart` pass before you build screens.
-4. **Local repositories.** Build `LocalAuthRepository` and `LocalLedgerRepository` with the five actions:
-   `list_accounts`, `create_account`, `list_transactions`, `create_transaction`, `void_transaction`.
+4. **Local repositories.** Build `LocalAuthRepository` and `LocalLedgerRepository` with the actions from section 3 of the full plan:
+   accounts (`list_accounts`, `create_account`), entries (`list_transactions`, `create_transaction`, `update_transaction`,
+   `delete_transaction`, `list_deleted_transactions`, `restore_transaction`), and categories (`list_categories`,
+   `create_category`, `delete_category`).
    Return the same errors the server will: not signed in, no permission, invalid input.
 5. **ViewModels.** Build `AuthViewModel` and `LedgerViewModel` with `ChangeNotifier`.
    Test that a retry keeps the same request ID and that the shown balance comes from the repository.
@@ -92,14 +95,16 @@ To go online, you add `remote/` classes and change one line in `main.dart`.
 | Test | Expected result |
 |---|---|
 | Open the app with no login. | Sign-in screen. No expense data. |
-| Sign in as the no-access test user. | Access-denied screen. |
-| As owner, add **Travel group** and record an expense. | It appears with its own balance and history. |
-| Repeat the add with the same request ID. | Still one **Travel group**. |
-| Balance 300, record **Paid me back** 400 with no date. | **You owe them 100**. History shows **Date not recorded**. |
-| Then record a 150 expense. | **They owe you 50**. |
-| Void the 150 expense twice. | Back to **You owe them 100**. The voided expense is not in spending. |
-| As member, ask for another account or Personal. | Permission error. No records. |
-| As member, record spending from an advance. Then try a repayment or add an account. | Spending saves. The other two fail. |
+| Sign in as the test user that is not the owner. | Access-denied screen. |
+| Add **Rina** and record **I sent Rina**. | The dashboard lists **Rina owes you** with the amount. |
+| Repeat the add with the same request ID. | Still one **Rina**. |
+| Balance 300, record **Rina sent me** 400 with no date. | **You owe Rina 100**. History shows **Date not recorded**. |
+| Then record **I sent Rina** 150. | **Rina owes you 50**. |
+| Edit the 150 entry to 100, twice. | **Settled** both times. |
+| Save with **Food**, then with **Transport**. | The category list starts with **Transport**. |
+| Delete **Food**. Then add **food**. | Its entries show **Deleted category**, then **food**. |
+| History for one month. | One total per category, with **You sent** and **Rina sent** apart. |
+| Open the app with data saved by an older version (the seven old entry types). | The old test data is replaced once by the new sample data. |
 | Close and reopen the app. | Data is still there (saved by `shared_preferences`). |
 | Sign out. | Screen clears and returns to sign-in. |
 

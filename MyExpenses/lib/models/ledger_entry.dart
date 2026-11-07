@@ -2,7 +2,7 @@ import 'entry_kind.dart';
 
 /// One row of the Transactions tab.
 ///
-/// Amounts are whole numbers in the currency's smallest unit.
+/// Amounts are whole numbers in cents.
 class LedgerEntry {
   const LedgerEntry({
     required this.id,
@@ -13,10 +13,11 @@ class LedgerEntry {
     required this.recordedAt,
     required this.recordedBy,
     this.occurredOn,
+    this.updatedAt,
+    this.updatedBy,
     this.category,
     this.detail,
     this.sourceRef,
-    this.linkedId,
   });
 
   factory LedgerEntry.fromJson(Map<String, dynamic> json) => LedgerEntry(
@@ -28,10 +29,14 @@ class LedgerEntry {
     occurredOn: json['occurred_on'] as String?,
     recordedAt: DateTime.parse(json['recorded_at'] as String).toUtc(),
     recordedBy: json['recorded_by'] as String,
+    updatedAt: switch (json['updated_at']) {
+      final String text => DateTime.parse(text).toUtc(),
+      _ => null,
+    },
+    updatedBy: json['updated_by'] as String?,
     category: json['category'] as String?,
     detail: json['detail'] as String?,
     sourceRef: json['source_ref'] as String?,
-    linkedId: json['linked_id'] as String?,
   );
 
   final String id;
@@ -46,10 +51,15 @@ class LedgerEntry {
   /// When the server saved the entry, in UTC.
   final DateTime recordedAt;
   final String recordedBy;
+
+  /// The last edit, or null when the entry was never edited.
+  final DateTime? updatedAt;
+  final String? updatedBy;
+
+  /// The category name. It stays when the category is deleted.
   final String? category;
   final String? detail;
   final String? sourceRef;
-  final String? linkedId;
 
   /// `YYYY-MM`, or null when the date is not recorded.
   String? get month => occurredOn?.substring(0, 7);
@@ -63,10 +73,11 @@ class LedgerEntry {
     'occurred_on': occurredOn,
     'recorded_at': recordedAt.toUtc().toIso8601String(),
     'recorded_by': recordedBy,
+    'updated_at': updatedAt?.toUtc().toIso8601String(),
+    'updated_by': updatedBy,
     'category': category,
     'detail': detail,
     'source_ref': sourceRef,
-    'linked_id': linkedId,
   };
 
   @override
@@ -80,10 +91,11 @@ class LedgerEntry {
       other.occurredOn == occurredOn &&
       other.recordedAt == recordedAt &&
       other.recordedBy == recordedBy &&
+      other.updatedAt == updatedAt &&
+      other.updatedBy == updatedBy &&
       other.category == category &&
       other.detail == detail &&
-      other.sourceRef == sourceRef &&
-      other.linkedId == linkedId;
+      other.sourceRef == sourceRef;
 
   @override
   int get hashCode => Object.hash(
@@ -95,7 +107,9 @@ class LedgerEntry {
     occurredOn,
     recordedAt,
     recordedBy,
-    linkedId,
+    updatedAt,
+    category,
+    detail,
   );
 
   @override

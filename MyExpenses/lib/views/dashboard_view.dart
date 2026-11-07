@@ -1,19 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/account_summary.dart';
 import '../repositories/local/local_test_tools.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/ledger_view_model.dart';
 import '../view_models/settings_view_model.dart';
 import 'account_view.dart';
-import 'recently_deleted_view.dart';
 import 'widgets/balance_label.dart';
-import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
 import 'widgets/settings_button.dart';
 
-/// The owner's dashboard, or a member's list of accounts.
+/// The report: one line per person with the balance, such as "Mom owes
+/// you 500,000".
 class DashboardView extends StatelessWidget {
   const DashboardView({
     super.key,
@@ -35,25 +33,13 @@ class DashboardView extends StatelessWidget {
       listenable: ledger,
       builder: (context, _) {
         final list = ledger.accountList;
-        final isOwner = ledger.isOwner;
-        final personal = list?.accounts
-            .where((s) => s.account.isPersonal)
-            .firstOrNull;
-        final tracked = [
-          for (final s in list?.accounts ?? const <AccountSummary>[])
-            if (!s.account.isPersonal) s,
-        ];
         return Scaffold(
           appBar: AppBar(
-            title: Text(
-              isOwner
-                  ? 'MyExpenses'
-                  : l10n.greeting(auth.user?.displayName ?? ''),
-            ),
+            title: const Text('MyExpenses'),
             actions: [
               if (localTools != null)
                 _LocalToolsMenu(tools: localTools!, ledger: ledger),
-              SettingsButton(settings: settings),
+              SettingsButton(settings: settings, ledger: ledger),
               IconButton(
                 tooltip: l10n.signOut,
                 icon: const Icon(Icons.logout),
@@ -61,19 +47,18 @@ class DashboardView extends StatelessWidget {
               ),
             ],
           ),
-          floatingActionButton: isOwner
-              ? FloatingActionButton.extended(
-                  onPressed: () => showAddAccountDialog(context, ledger),
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.addAccount),
-                )
-              : null,
+          floatingActionButton: FloatingActionButton.extended(
+            key: const Key('add-person'),
+            onPressed: () => showAddPersonDialog(context, ledger),
+            icon: const Icon(Icons.person_add_alt),
+            label: Text(l10n.addPerson),
+          ),
           body: list == null
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
                   onRefresh: ledger.loadAccounts,
                   child: ListView(
-                    padding: const EdgeInsets.only(bottom: 96),
+                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 96),
                     children: [
                       PageWidth(
                         child: Column(
@@ -89,50 +74,12 @@ class DashboardView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            if (personal != null) ...[
-                              SectionHeader(l10n.personalSpending),
-                              Card(
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                child: ListTile(
-                                  key: const ValueKey('account-personal'),
-                                  leading: const Icon(Icons.person_outline),
-                                  title: Text(
-                                    context.amounts.format(
-                                      personal.spendingMinor,
-                                    ),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleLarge,
-                                  ),
-                                  subtitle: Text(l10n.personalSpendingHint),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () => openAccount(
-                                    context,
-                                    ledger,
-                                    personal.account.id,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            SectionHeader(
-                              isOwner
-                                  ? l10n.trackedAccounts
-                                  : l10n.yourAccounts,
-                            ),
-                            if (tracked.isEmpty)
+                            if (list.accounts.isEmpty)
                               Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                child: Text(
-                                  isOwner
-                                      ? l10n.noTrackedAccounts
-                                      : l10n.noAccounts,
-                                ),
+                                padding: const EdgeInsets.all(16),
+                                child: Text(l10n.noPeople),
                               ),
-                            for (final s in tracked)
+                            for (final s in list.accounts)
                               Card(
                                 margin: const EdgeInsets.symmetric(
                                   horizontal: 16,
@@ -140,12 +87,15 @@ class DashboardView extends StatelessWidget {
                                 ),
                                 child: ListTile(
                                   key: ValueKey('account-${s.account.id}'),
-                                  leading: const Icon(Icons.group_outlined),
-                                  title: Text(l10n.accountName(s.account)),
+                                  leading: CircleAvatar(
+                                    child: Text(
+                                      _initial(s.account.displayName),
+                                    ),
+                                  ),
+                                  title: Text(s.account.displayName),
                                   subtitle: BalanceLabel(
                                     balanceMinor: s.balanceMinor,
-                                    ownerView: isOwner,
-                                    ownerName: ledger.ownerName,
+                                    name: s.account.displayName,
                                   ),
                                   trailing: const Icon(Icons.chevron_right),
                                   onTap: () => openAccount(
@@ -153,37 +103,6 @@ class DashboardView extends StatelessWidget {
                                     ledger,
                                     s.account.id,
                                   ),
-                                ),
-                              ),
-                            SectionHeader(
-                              l10n.recentEntries,
-                              trailing: isOwner
-                                  ? TextButton.icon(
-                                      key: const Key('recently-deleted'),
-                                      onPressed: () =>
-                                          openRecentlyDeleted(context, ledger),
-                                      icon: const Icon(
-                                        Icons.restore_from_trash_outlined,
-                                      ),
-                                      label: Text(l10n.recentlyDeleted),
-                                    )
-                                  : null,
-                            ),
-                            if (list.recentEntries.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                child: Text(l10n.noEntries),
-                              ),
-                            for (final item in list.recentEntries)
-                              EntryTile(
-                                item: item,
-                                ownerView: isOwner,
-                                ownerName: ledger.ownerName,
-                                accountName: _accountName(
-                                  l10n,
-                                  item.entry.accountId,
                                 ),
                               ),
                           ],
@@ -197,9 +116,9 @@ class DashboardView extends StatelessWidget {
     );
   }
 
-  String? _accountName(AppLocalizations l10n, String accountId) {
-    final account = ledger.accountFor(accountId);
-    return account == null ? null : l10n.accountName(account);
+  static String _initial(String name) {
+    final trimmed = name.trim();
+    return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
   }
 }
 
@@ -215,26 +134,23 @@ void openAccount(
   );
 }
 
-Future<void> showAddAccountDialog(
-  BuildContext context,
-  LedgerViewModel ledger,
-) {
+Future<void> showAddPersonDialog(BuildContext context, LedgerViewModel ledger) {
   return showDialog<void>(
     context: context,
-    builder: (_) => _AddAccountDialog(ledger: ledger),
+    builder: (_) => _AddPersonDialog(ledger: ledger),
   );
 }
 
-class _AddAccountDialog extends StatefulWidget {
-  const _AddAccountDialog({required this.ledger});
+class _AddPersonDialog extends StatefulWidget {
+  const _AddPersonDialog({required this.ledger});
 
   final LedgerViewModel ledger;
 
   @override
-  State<_AddAccountDialog> createState() => _AddAccountDialogState();
+  State<_AddPersonDialog> createState() => _AddPersonDialogState();
 }
 
-class _AddAccountDialogState extends State<_AddAccountDialog> {
+class _AddPersonDialogState extends State<_AddPersonDialog> {
   final _name = TextEditingController();
 
   @override
@@ -267,12 +183,12 @@ class _AddAccountDialogState extends State<_AddAccountDialog> {
         final saving = ledger.saving;
         final canRetry = ledger.canRetry;
         return AlertDialog(
-          title: Text(l10n.addAccount),
+          title: Text(l10n.addPerson),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.addAccountHint),
+              Text(l10n.addPersonHint),
               const SizedBox(height: 16),
               TextField(
                 key: const Key('account-name'),
@@ -281,7 +197,7 @@ class _AddAccountDialogState extends State<_AddAccountDialog> {
                 autofocus: true,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  labelText: l10n.accountNameLabel,
+                  labelText: l10n.personNameLabel,
                   border: const OutlineInputBorder(),
                 ),
                 onSubmitted: (_) =>
@@ -296,7 +212,7 @@ class _AddAccountDialogState extends State<_AddAccountDialog> {
               ],
               if (canRetry) ...[
                 const SizedBox(height: 8),
-                Text(l10n.addAccountRetryNote),
+                Text(l10n.addPersonRetryNote),
               ],
             ],
           ),
@@ -364,7 +280,7 @@ class _LocalToolsMenu extends StatelessWidget {
         );
         if (confirmed != true) return;
         await tools.resetData();
-        await ledger.loadAccounts();
+        await Future.wait([ledger.loadAccounts(), ledger.loadCategories()]);
         messenger.showSnackBar(SnackBar(content: Text(l10n.testResetDone)));
     }
   }

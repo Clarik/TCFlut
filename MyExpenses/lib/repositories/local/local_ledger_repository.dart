@@ -1,6 +1,7 @@
 import 'package:uuid/uuid.dart';
 
 import '../../models/account_summary.dart';
+import '../../models/category.dart';
 import '../../models/entry_kind.dart';
 import '../../models/ledger_entry.dart';
 import '../../models/tracked_account.dart';
@@ -11,54 +12,46 @@ import 'sample_data.dart';
 
 /// Plays the `ledger` Edge Function on this device.
 ///
-/// Like the server, it checks the session and the access list on every call,
-/// checks the input, turns request IDs into stable record IDs, and calculates
-/// balances. ViewModels and views never do these things themselves.
+/// Like the server, it checks on every call that the owner is signed in,
+/// checks the input, turns request IDs into stable record IDs, calculates
+/// balances, and keeps the category list. ViewModels and views never do
+/// these things themselves.
 class LocalLedgerRepository implements LedgerRepository {
   LocalLedgerRepository({
     required this._store,
     required this._currentUserId,
-    this._access = accountAccess,
-    this._users = testUsers,
+    this._ownerUserId = ownerUserId,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
   /// Fixed namespace for record IDs made from (user ID, request ID).
   /// The server must use the same one.
   static const idNamespace = '2f6b1c9e-6a7d-4f0e-9b8a-3c5d7e1f4a62';
-
-  /// 999,999,999,999.99 in cents. Stays exact in JavaScript numbers on web.
-  static const maxAmountMinor = 99999999999999;
   static const maxTextLength = 500;
 
   final LocalStore _store;
   final String? Function() _currentUserId;
-  final Map<String, Map<String, Object>> _access;
-  final List<TestUser> _users;
+
+  /// Plays the `OWNER_USER_ID` server secret.
+  final String _ownerUserId;
   final DateTime Function() _now;
 
-  /// Local test aid. When true, the next write is saved but its reply is
+  /// Local test aid. When true, the next change is saved but its reply is
   /// lost, as after a timeout. Then it switches off again.
   bool loseNextReply = false;
 
+  // --- People ---
+
   @override
   Future<AccountList> listAccounts() async {
-    final viewer = _authorize();
-    await _openBin();
+    _authorize();
     final entries = _store.loadEntries();
-    final visible =
-        _store.loadAccounts().where((a) => viewer.canUse(a)).toList()
-          ..sort(_personalFirstThenByName);
-    final visibleIds = {for (final a in visible) a.id};
-    final recent = _historyItems(
-      entries,
-      (e) => visibleIds.contains(e.accountId),
-    )..sort((a, b) => b.entry.recordedAt.compareTo(a.entry.recordedAt));
+    final accounts = _store.loadAccounts()..sort(_byName);
     return AccountList(
-      role: viewer.role,
-      ownerName: _ownerName(),
-      accounts: [for (final a in visible) _summary(a, entries)],
-      recentEntries: recent.take(8).toList(),
+      accounts: [
+        for (final a in accounts)
+          AccountSummary(account: a, balanceMinor: balanceOf(a.id, entries)),
+      ],
     );
   }
 
@@ -67,58 +60,66 @@ class LocalLedgerRepository implements LedgerRepository {
     required String displayName,
     required String requestId,
   }) async {
-    final viewer = _authorize();
-    _requireOwner(viewer, 'Only the owner can add accounts.');
+    final userId = _authorize();
     final name = displayName.trim();
-    if (name.isEmpty) throw _invalid('Enter a name for the account.');
+    if (name.isEmpty) throw _invalid('Enter a name.');
     if (name.length > 100) throw _invalid('The name is too long.');
     _checkRequestId(requestId);
 
-    final id = _stableId('account', viewer.userId, requestId);
+    final id = _stableId('account', userId, requestId);
     final accounts = _store.loadAccounts();
-    final existing = accounts.where((a) => a.id == id);
-    if (existing.isNotEmpty) return _reply(existing.first);
+    final existing = accounts.where((a) => a.id == id).firstOrNull;
+    if (existing != null) return _reply(existing);
 
-    final account = TrackedAccount(
-      id: id,
-      displayName: name,
-      kind: AccountKind.party,
-    );
+    final account = TrackedAccount(id: id, displayName: name);
     await _store.saveAccounts([...accounts, account]);
     return _reply(account);
   }
+
+  // --- Entries ---
 
   @override
   Future<AccountHistory> listTransactions({
     required String accountId,
     String? month,
   }) async {
-    final viewer = _authorize();
-    final account = _requireAccount(viewer, accountId);
+    _authorize();
+    final account = _requireAccount(accountId);
     if (month != null && !isValidIsoMonth(month)) {
       throw _invalid('The month must look like 2026-11.');
     }
     final entries = _store.loadEntries();
-    final totals = totalsFor(account, entries);
-    final shown = _historyItems(entries, (e) => _belongsToHistory(account, e));
+    final categories = _store.loadCategories();
+    final byKey = categoriesByKey(categories);
+    final own = [
+      for (final e in uniqueById(entries))
+        if (e.accountId == account.id) e,
+    ];
 
-    final dated = shown.where((i) => i.entry.occurredOn != null).toList()
-      ..sort(_newestDateFirst);
-    final undated = shown.where((i) => i.entry.occurredOn == null).toList()
-      ..sort((a, b) => b.entry.recordedAt.compareTo(a.entry.recordedAt));
+    final dated = [
+      for (final e in own)
+        if (e.occurredOn != null) _item(e, byKey),
+    ]..sort(_newestDateFirst);
+    final undated = [
+      for (final e in own)
+        if (e.occurredOn == null) _item(e, byKey),
+    ]..sort((a, b) => b.entry.recordedAt.compareTo(a.entry.recordedAt));
     final months = {for (final i in dated) i.entry.month!}.toList()
       ..sort((a, b) => b.compareTo(a));
+    final counted = month == null ? own : own.where((e) => e.month == month);
 
     return AccountHistory(
-      summary: _summaryFromTotals(account, totals),
+      summary: AccountSummary(
+        account: account,
+        balanceMinor: balanceOf(account.id, entries),
+      ),
       entries: [
         for (final i in dated)
           if (month == null || i.entry.month == month) i,
       ],
       undatedEntries: undated,
       months: months,
-      monthlySpendingMinor: totals.monthlySpendingMinor,
-      undatedSpendingMinor: totals.undatedSpendingMinor,
+      categoryTotals: categoryTotals(counted, categories),
     );
   }
 
@@ -132,37 +133,27 @@ class LocalLedgerRepository implements LedgerRepository {
     String? category,
     String? detail,
   }) async {
-    final viewer = _authorize();
-    final account = _requireAccount(viewer, accountId);
-    if (viewer.role == ViewerRole.member &&
-        kind != EntryKind.spentFromAdvance) {
-      throw const LedgerException(
-        LedgerErrorCode.forbidden,
-        'You can only add spending from an advance.',
-      );
-    }
-    _checkKindFitsAccount(kind, account);
-    if (amountMinor <= 0) throw _invalid('Enter an amount above zero.');
-    if (amountMinor > maxAmountMinor) {
-      throw _invalid('The amount is too large.');
-    }
-    if (occurredOn != null && !isValidIsoDate(occurredOn)) {
-      throw _invalid('The date must be a real date like 2026-11-26.');
-    }
+    final userId = _authorize();
+    final account = _requireAccount(accountId);
+    _checkAmount(amountMinor);
+    _checkDate(occurredOn);
+    final note = _cleanText(detail);
     _checkRequestId(requestId);
 
-    final id = _stableId('entry', viewer.userId, requestId);
+    final id = _stableId('entry', userId, requestId);
     final entries = _store.loadEntries();
-    final existing = entries.where((e) => e.id == id);
-    if (existing.isNotEmpty) {
+    final existing = entries.where((e) => e.id == id).firstOrNull;
+    if (existing != null) {
       return _reply(
         SavedEntry(
-          entry: existing.first,
-          balanceMinor: totalsFor(account, entries).balanceMinor,
+          entry: existing,
+          balanceMinor: balanceOf(account.id, entries),
         ),
       );
     }
 
+    final categories = _store.loadCategories();
+    final categoryName = _pickCategory(category, categories);
     final entry = LedgerEntry(
       id: id,
       accountId: account.id,
@@ -171,73 +162,65 @@ class LocalLedgerRepository implements LedgerRepository {
       balanceDeltaMinor: balanceDelta(kind, amountMinor),
       occurredOn: occurredOn,
       recordedAt: _now().toUtc(),
-      recordedBy: viewer.userId,
-      category: _cleanText(category),
-      detail: _cleanText(detail),
+      recordedBy: userId,
+      category: categoryName,
+      detail: note,
     );
     final updated = [...entries, entry];
     await _store.saveEntries(updated);
+    await _markUsed(categories, categoryName);
     return _reply(
-      SavedEntry(
-        entry: entry,
-        balanceMinor: totalsFor(account, updated).balanceMinor,
-      ),
+      SavedEntry(entry: entry, balanceMinor: balanceOf(account.id, updated)),
     );
   }
 
   @override
-  Future<SavedEntry> voidTransaction({
+  Future<SavedEntry> updateTransaction({
     required String accountId,
     required String entryId,
-    required String requestId,
+    required EntryKind kind,
+    required int amountMinor,
+    String? occurredOn,
+    String? category,
+    String? detail,
   }) async {
-    final viewer = _authorize();
-    final account = _requireAccount(viewer, accountId);
-    _requireOwner(viewer, 'Only the owner can void entries.');
-    _checkRequestId(requestId);
+    final userId = _authorize();
+    final account = _requireAccount(accountId);
+    _checkAmount(amountMinor);
+    _checkDate(occurredOn);
+    final note = _cleanText(detail);
 
     final entries = _store.loadEntries();
-    final original = entries
-        .where((e) => e.id == entryId && e.accountId == account.id)
-        .firstOrNull;
-    if (original == null) throw _invalid('This entry is not in the account.');
-    if (original.kind == EntryKind.voidEntry) {
-      throw _invalid('A correction cannot be voided.');
-    }
+    final old = _findEntry(entries, account.id, entryId);
+    if (old == null) throw _invalid('This entry is not in the account.');
 
-    // Repeating a void has the same effect: return the first void row.
-    final id = _stableId('void', viewer.userId, requestId);
-    final earlier = entries.where(
-      (e) =>
-          e.id == id ||
-          (e.kind == EntryKind.voidEntry && e.linkedId == original.id),
+    final categories = _store.loadCategories();
+    final categoryName = _pickCategory(
+      category,
+      categories,
+      unchanged: old.category,
     );
-    if (earlier.isNotEmpty) {
-      return _reply(
-        SavedEntry(
-          entry: earlier.first,
-          balanceMinor: totalsFor(account, entries).balanceMinor,
-        ),
-      );
-    }
-
-    final voidRow = LedgerEntry(
-      id: id,
-      accountId: account.id,
-      kind: EntryKind.voidEntry,
-      amountMinor: 0,
-      balanceDeltaMinor: 0,
-      recordedAt: _now().toUtc(),
-      recordedBy: viewer.userId,
-      linkedId: original.id,
+    final entry = LedgerEntry(
+      id: old.id,
+      accountId: old.accountId,
+      kind: kind,
+      amountMinor: amountMinor,
+      balanceDeltaMinor: balanceDelta(kind, amountMinor),
+      occurredOn: occurredOn,
+      recordedAt: old.recordedAt,
+      recordedBy: old.recordedBy,
+      updatedAt: _now().toUtc(),
+      updatedBy: userId,
+      category: categoryName,
+      detail: note,
+      sourceRef: old.sourceRef,
     );
-    final updated = [...entries, voidRow];
+    // Copies of the same ID change too, so the entry still counts once.
+    final updated = [for (final e in entries) e.id == old.id ? entry : e];
     await _store.saveEntries(updated);
+    await _markUsed(categories, categoryName);
     return _reply(
-      SavedEntry(
-        entry: voidRow,
-        balanceMinor: totalsFor(account, updated).balanceMinor,
-      ),
+      SavedEntry(entry: entry, balanceMinor: balanceOf(account.id, updated)),
     );
   }
 
@@ -246,19 +229,12 @@ class LocalLedgerRepository implements LedgerRepository {
     required String accountId,
     required String entryId,
   }) async {
-    final viewer = _authorize();
-    final account = _requireAccount(viewer, accountId);
-    _requireOwner(viewer, 'Only the owner can remove entries.');
+    final userId = _authorize();
+    final account = _requireAccount(accountId);
 
     final bin = await _openBin();
     final entries = _store.loadEntries();
-    // The entry, any copies of it, and its void row leave together.
-    bool leaves(LedgerEntry e) =>
-        e.accountId == account.id &&
-        (e.id == entryId ||
-            (e.kind == EntryKind.voidEntry && e.linkedId == entryId));
-    final rows = entries.where(leaves).toList();
-    final entry = rows.where((e) => e.id == entryId).firstOrNull;
+    final entry = _findEntry(entries, account.id, entryId);
 
     if (entry == null) {
       // Removing it again has the same effect.
@@ -269,52 +245,39 @@ class LocalLedgerRepository implements LedgerRepository {
       return _reply(
         SavedEntry(
           entry: removed.entry,
-          balanceMinor: totalsFor(account, entries).balanceMinor,
+          balanceMinor: balanceOf(account.id, entries),
         ),
       );
-    }
-    if (entry.kind == EntryKind.voidEntry) {
-      throw _invalid('A correction cannot be removed on its own.');
     }
 
     // Save the copy first, so a crash between the two saves loses nothing.
     await _store.saveDeleted([
       for (final r in bin)
         if (r.entryId != entryId) r,
-      DeletedRecord(
-        entryId: entryId,
-        accountId: account.id,
-        deletedAt: _now().toUtc(),
-        deletedBy: viewer.userId,
-        rows: rows,
-      ),
+      DeletedRecord(entry: entry, deletedAt: _now().toUtc(), deletedBy: userId),
     ]);
     final kept = [
       for (final e in entries)
-        if (!leaves(e)) e,
+        if (e.id != entryId) e,
     ];
     await _store.saveEntries(kept);
     return _reply(
-      SavedEntry(
-        entry: entry,
-        balanceMinor: totalsFor(account, kept).balanceMinor,
-      ),
+      SavedEntry(entry: entry, balanceMinor: balanceOf(account.id, kept)),
     );
   }
 
   @override
   Future<List<DeletedEntry>> listDeletedTransactions() async {
-    final viewer = _authorize();
-    _requireOwner(viewer, 'Only the owner can see removed entries.');
+    _authorize();
     final bin = await _openBin()
       ..sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
+    final names = {for (final a in _store.loadAccounts()) a.id: a.displayName};
+    final byKey = categoriesByKey(_store.loadCategories());
     return [
       for (final r in bin)
         DeletedEntry(
-          item: HistoryItem(
-            r.entry,
-            voided: voidedIds(r.rows).contains(r.entryId),
-          ),
+          item: _item(r.entry, byKey),
+          accountName: names[r.accountId] ?? '',
           deletedAt: r.deletedAt,
           expiresAt: r.deletedAt.add(deletedEntryLifetime),
         ),
@@ -323,35 +286,26 @@ class LocalLedgerRepository implements LedgerRepository {
 
   @override
   Future<SavedEntry> restoreTransaction({required String entryId}) async {
-    final viewer = _authorize();
-    _requireOwner(viewer, 'Only the owner can restore entries.');
-
+    _authorize();
     final bin = await _openBin();
     final entries = _store.loadEntries();
     final record = bin.where((r) => r.entryId == entryId).firstOrNull;
 
     if (record == null) {
       // Restoring it again has the same effect.
-      final back = entries
-          .where((e) => e.id == entryId && e.kind != EntryKind.voidEntry)
-          .firstOrNull;
+      final back = entries.where((e) => e.id == entryId).firstOrNull;
       if (back == null) throw _invalid('This entry was deleted for good.');
-      final account = _requireAccount(viewer, back.accountId);
+      final account = _requireAccount(back.accountId);
       return _reply(
-        SavedEntry(
-          entry: back,
-          balanceMinor: totalsFor(account, entries).balanceMinor,
-        ),
+        SavedEntry(entry: back, balanceMinor: balanceOf(account.id, entries)),
       );
     }
 
-    final account = _requireAccount(viewer, record.accountId);
-    // Rows that are already back (after a crash) are not added twice.
-    final present = {for (final e in entries) e.id};
-    final updated = [
-      ...entries,
-      ...record.rows.where((r) => !present.contains(r.id)),
-    ];
+    final account = _requireAccount(record.accountId);
+    // An entry that is already back (after a crash) is not added twice.
+    final updated = entries.any((e) => e.id == entryId)
+        ? entries
+        : [...entries, record.entry];
     await _store.saveEntries(updated);
     await _store.saveDeleted([
       for (final r in bin)
@@ -360,14 +314,61 @@ class LocalLedgerRepository implements LedgerRepository {
     return _reply(
       SavedEntry(
         entry: record.entry,
-        balanceMinor: totalsFor(account, updated).balanceMinor,
+        balanceMinor: balanceOf(account.id, updated),
       ),
     );
   }
 
+  // --- Categories ---
+
+  @override
+  Future<List<Category>> listCategories() async {
+    _authorize();
+    return _store.loadCategories()..sort(_recentFirst);
+  }
+
+  @override
+  Future<Category> createCategory({required String name}) async {
+    _authorize();
+    final cleaned = name.trim();
+    if (cleaned.isEmpty) throw _invalid('Enter a name for the category.');
+    if (cleaned.length > maxCategoryLength) {
+      throw _invalid('The name is too long.');
+    }
+    final categories = _store.loadCategories();
+    final existing = categories
+        .where((c) => c.key == categoryKey(cleaned))
+        .firstOrNull;
+    // The existing spelling stays, so "food" does not rename "Food".
+    final category = Category(
+      name: existing?.name ?? cleaned,
+      lastUsedAt: _now().toUtc(),
+    );
+    await _store.saveCategories([
+      for (final c in categories)
+        if (c.key != category.key) c,
+      category,
+    ]);
+    return _reply(category);
+  }
+
+  @override
+  Future<void> deleteCategory({required String name}) async {
+    _authorize();
+    final key = categoryKey(name);
+    final categories = _store.loadCategories();
+    final kept = [
+      for (final c in categories)
+        if (c.key != key) c,
+    ];
+    if (kept.length != categories.length) await _store.saveCategories(kept);
+    _checkReply();
+  }
+
   // --- Access ---
 
-  _Viewer _authorize() {
+  /// Only the owner may use the records. Returns the owner's user ID.
+  String _authorize() {
     final userId = _currentUserId();
     if (userId == null) {
       throw const LedgerException(
@@ -375,71 +376,37 @@ class LocalLedgerRepository implements LedgerRepository {
         'Please sign in again.',
       );
     }
-    final grant = _access[userId];
-    final role = grant?['role'];
-    if (role == 'owner') return _Viewer(userId, ViewerRole.owner, const {});
-    if (role == 'member') {
-      final accounts = (grant!['accounts'] as List? ?? const []).cast<String>();
-      return _Viewer(userId, ViewerRole.member, accounts.toSet());
+    if (userId != _ownerUserId) {
+      throw const LedgerException(
+        LedgerErrorCode.forbidden,
+        'This login has no access to these records.',
+      );
     }
-    throw const LedgerException(
-      LedgerErrorCode.forbidden,
-      'This login has no access to expense records.',
-    );
+    return userId;
   }
 
-  /// Checks access before existence, so a member learns nothing about
-  /// accounts that are not theirs.
-  TrackedAccount _requireAccount(_Viewer viewer, String accountId) {
-    const denied = LedgerException(
-      LedgerErrorCode.forbidden,
-      'You do not have access to this account.',
-    );
-    if (viewer.role == ViewerRole.member &&
-        !viewer.accountIds.contains(accountId)) {
-      throw denied;
-    }
+  TrackedAccount _requireAccount(String accountId) {
     final account = _store
         .loadAccounts()
         .where((a) => a.id == accountId)
         .firstOrNull;
-    if (account == null) {
-      if (viewer.role == ViewerRole.member) throw denied;
-      throw _invalid('This account does not exist.');
-    }
-    if (!viewer.canUse(account)) throw denied;
+    if (account == null) throw _invalid('This person is not in the list.');
     return account;
-  }
-
-  void _requireOwner(_Viewer viewer, String message) {
-    if (viewer.role != ViewerRole.owner) {
-      throw LedgerException(LedgerErrorCode.forbidden, message);
-    }
-  }
-
-  String _ownerName() {
-    for (final user in _users) {
-      if (_access[user.id]?['role'] == 'owner') return user.displayName;
-    }
-    return 'the owner';
   }
 
   // --- Input checks ---
 
-  void _checkKindFitsAccount(EntryKind kind, TrackedAccount account) {
-    final fits = switch (kind) {
-      EntryKind.personalExpense => account.isPersonal,
-      EntryKind.paidForParty ||
-      EntryKind.advanceToParty ||
-      EntryKind.repaymentReceived ||
-      EntryKind.partyPaidForMe ||
-      EntryKind.repaymentSent ||
-      EntryKind.spentFromAdvance => !account.isPersonal,
-      EntryKind.openingBalance ||
-      EntryKind.legacyEntry ||
-      EntryKind.voidEntry => false,
-    };
-    if (!fits) throw _invalid('This kind of entry does not fit this account.');
+  void _checkAmount(int amountMinor) {
+    if (amountMinor <= 0) throw _invalid('Enter an amount above zero.');
+    if (amountMinor > maxAmountMinor) {
+      throw _invalid('The amount is too large.');
+    }
+  }
+
+  void _checkDate(String? occurredOn) {
+    if (occurredOn != null && !isValidIsoDate(occurredOn)) {
+      throw _invalid('The date must be a real date like 2026-11-26.');
+    }
   }
 
   void _checkRequestId(String requestId) {
@@ -455,6 +422,23 @@ class LocalLedgerRepository implements LedgerRepository {
     return cleaned;
   }
 
+  /// The category name to store: the list's spelling, or null for none.
+  /// An edit may keep the entry's [unchanged] category, even when it was
+  /// deleted from the list.
+  String? _pickCategory(
+    String? wanted,
+    List<Category> categories, {
+    String? unchanged,
+  }) {
+    final cleaned = wanted?.trim();
+    if (cleaned == null || cleaned.isEmpty) return null;
+    final key = categoryKey(cleaned);
+    final match = categories.where((c) => c.key == key).firstOrNull;
+    if (match != null) return match.name;
+    if (unchanged != null && categoryKey(unchanged) == key) return unchanged;
+    throw _invalid('Pick a category from the list.');
+  }
+
   LedgerException _invalid(String message) =>
       LedgerException(LedgerErrorCode.invalidInput, message);
 
@@ -464,7 +448,7 @@ class LocalLedgerRepository implements LedgerRepository {
   String _stableId(String scope, String userId, String requestId) =>
       const Uuid().v5(idNamespace, '$scope:$userId:$requestId');
 
-  T _reply<T>(T value) {
+  void _checkReply() {
     if (loseNextReply) {
       loseNextReply = false;
       throw const LedgerException(
@@ -472,7 +456,31 @@ class LocalLedgerRepository implements LedgerRepository {
         'No reply from the server. Check the connection and try again.',
       );
     }
+  }
+
+  T _reply<T>(T value) {
+    _checkReply();
     return value;
+  }
+
+  LedgerEntry? _findEntry(
+    List<LedgerEntry> entries,
+    String accountId,
+    String entryId,
+  ) => entries
+      .where((e) => e.id == entryId && e.accountId == accountId)
+      .firstOrNull;
+
+  /// Moves a category to the top of the list. Does nothing for no category
+  /// or for a deleted one.
+  Future<void> _markUsed(List<Category> categories, String? name) async {
+    if (name == null) return;
+    final key = categoryKey(name);
+    if (!categories.any((c) => c.key == key)) return;
+    await _store.saveCategories([
+      for (final c in categories)
+        c.key == key ? Category(name: c.name, lastUsedAt: _now().toUtc()) : c,
+    ]);
   }
 
   /// The removed entries that can still be restored. Older ones are
@@ -488,41 +496,21 @@ class LocalLedgerRepository implements LedgerRepository {
     return kept;
   }
 
-  /// Personal history also lists bills that someone else paid for you,
-  /// because they count as your spending.
-  bool _belongsToHistory(TrackedAccount account, LedgerEntry entry) =>
-      entry.accountId == account.id ||
-      (account.isPersonal && entry.kind == EntryKind.partyPaidForMe);
-
-  /// Unique entries that pass [include], without void rows, with the
-  /// voided ones marked.
-  List<HistoryItem> _historyItems(
-    List<LedgerEntry> entries,
-    bool Function(LedgerEntry) include,
-  ) {
-    final voided = voidedIds(entries);
-    return [
-      for (final entry in uniqueById(entries))
-        if (entry.kind != EntryKind.voidEntry && include(entry))
-          HistoryItem(entry, voided: voided.contains(entry.id)),
-    ];
+  static HistoryItem _item(LedgerEntry entry, Map<String, Category> byKey) {
+    final shown = resolveCategory(entry.category, byKey);
+    return HistoryItem(
+      entry,
+      categoryName: shown?.name,
+      categoryDeleted: shown?.deleted ?? false,
+    );
   }
 
-  AccountSummary _summary(TrackedAccount account, List<LedgerEntry> entries) =>
-      _summaryFromTotals(account, totalsFor(account, entries));
+  static int _byName(TrackedAccount a, TrackedAccount b) =>
+      a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
 
-  AccountSummary _summaryFromTotals(
-    TrackedAccount account,
-    LedgerTotals totals,
-  ) => AccountSummary(
-    account: account,
-    balanceMinor: totals.balanceMinor,
-    spendingMinor: totals.spendingMinor,
-  );
-
-  static int _personalFirstThenByName(TrackedAccount a, TrackedAccount b) {
-    if (a.isPersonal != b.isPersonal) return a.isPersonal ? -1 : 1;
-    return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+  static int _recentFirst(Category a, Category b) {
+    final byTime = b.lastUsedAt.compareTo(a.lastUsedAt);
+    return byTime != 0 ? byTime : a.key.compareTo(b.key);
   }
 
   static int _newestDateFirst(HistoryItem a, HistoryItem b) {
@@ -530,20 +518,4 @@ class LocalLedgerRepository implements LedgerRepository {
     if (byDate != 0) return byDate;
     return b.entry.recordedAt.compareTo(a.entry.recordedAt);
   }
-}
-
-class _Viewer {
-  const _Viewer(this.userId, this.role, this.accountIds);
-
-  final String userId;
-  final ViewerRole role;
-
-  /// For a member: the accounts in the access list.
-  final Set<String> accountIds;
-
-  /// The owner can use every account. A member can use only listed
-  /// accounts of kind `party`.
-  bool canUse(TrackedAccount account) =>
-      role == ViewerRole.owner ||
-      (account.kind == AccountKind.party && accountIds.contains(account.id));
 }

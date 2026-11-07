@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_expenses/models/category.dart';
 import 'package:my_expenses/models/entry_kind.dart';
 import 'package:my_expenses/models/ledger_entry.dart';
-import 'package:my_expenses/models/tracked_account.dart';
 import 'package:my_expenses/repositories/ledger_repository.dart';
 import 'package:my_expenses/repositories/local/local_ledger_repository.dart';
 import 'package:my_expenses/repositories/local/local_store.dart';
@@ -26,17 +26,15 @@ void main() {
   setUp(() async {
     clock = DateTime.utc(2026, 11, 26, 9);
     SharedPreferences.setMockInitialValues({});
+    // As the app does: open() also marks the data version.
+    store = await LocalStore.open();
     prefs = await SharedPreferences.getInstance();
-    store = LocalStore(prefs);
     repo = newRepo(store);
     userId = ownerUserId;
   });
 
-  Future<String> addTravelGroup([String requestId = 'req-travel']) async =>
-      (await repo.createAccount(
-        displayName: 'Travel group',
-        requestId: requestId,
-      )).id;
+  Future<String> addKim([String requestId = 'req-kim']) async =>
+      (await repo.createAccount(displayName: 'Kim', requestId: requestId)).id;
 
   Future<SavedEntry> record(
     String accountId,
@@ -44,233 +42,146 @@ void main() {
     int amount, {
     required String requestId,
     String? occurredOn = '2026-11-20',
+    String? category,
   }) => repo.createTransaction(
     accountId: accountId,
     kind: kind,
     amountMinor: amount,
     requestId: requestId,
     occurredOn: occurredOn,
+    category: category,
   );
 
+  Future<SavedEntry> edit(
+    LedgerEntry entry, {
+    EntryKind? kind,
+    int? amount,
+    String? occurredOn,
+    String? category,
+  }) => repo.updateTransaction(
+    accountId: entry.accountId,
+    entryId: entry.id,
+    kind: kind ?? entry.kind,
+    amountMinor: amount ?? entry.amountMinor,
+    occurredOn: occurredOn ?? entry.occurredOn,
+    category: category,
+    detail: entry.detail,
+  );
+
+  Future<List<String>> categoryNames() async => [
+    for (final c in await repo.listCategories()) c.name,
+  ];
+
   group('access', () {
+    List<Future<Object?> Function()> everyAction() => [
+      repo.listAccounts,
+      () => repo.createAccount(displayName: 'X', requestId: 'r'),
+      () => repo.listTransactions(accountId: 'acc-sam'),
+      () => record('acc-sam', EntryKind.sent, 10, requestId: 'r'),
+      () => repo.updateTransaction(
+        accountId: 'acc-sam',
+        entryId: 'sample-6',
+        kind: EntryKind.sent,
+        amountMinor: 10,
+      ),
+      () => repo.deleteTransaction(accountId: 'acc-sam', entryId: 'sample-6'),
+      repo.listDeletedTransactions,
+      () => repo.restoreTransaction(entryId: 'sample-6'),
+      repo.listCategories,
+      () => repo.createCategory(name: 'Food'),
+      () => repo.deleteCategory(name: 'Bills'),
+    ];
+
     test('no session: every action says not signed in', () async {
       userId = null;
-      await _expectCode(repo.listAccounts(), LedgerErrorCode.notSignedIn);
-      await _expectCode(
-        repo.createAccount(displayName: 'X', requestId: 'r'),
-        LedgerErrorCode.notSignedIn,
-      );
-      await _expectCode(
-        repo.listTransactions(accountId: 'acc-sam'),
-        LedgerErrorCode.notSignedIn,
-      );
-      await _expectCode(
-        record('acc-sam', EntryKind.paidForParty, 10, requestId: 'r'),
-        LedgerErrorCode.notSignedIn,
-      );
-      await _expectCode(
-        repo.voidTransaction(
-          accountId: 'acc-sam',
-          entryId: 'sample-1',
-          requestId: 'r',
-        ),
-        LedgerErrorCode.notSignedIn,
-      );
-      await _expectCode(
-        repo.deleteTransaction(accountId: 'acc-sam', entryId: 'sample-1'),
-        LedgerErrorCode.notSignedIn,
-      );
-      await _expectCode(
-        repo.listDeletedTransactions(),
-        LedgerErrorCode.notSignedIn,
-      );
-      await _expectCode(
-        repo.restoreTransaction(entryId: 'sample-1'),
-        LedgerErrorCode.notSignedIn,
-      );
-    });
-
-    test('a login with no access entry is denied', () async {
-      userId = noAccessUserId;
-      await _expectCode(repo.listAccounts(), LedgerErrorCode.forbidden);
-      await _expectCode(
-        repo.listTransactions(accountId: 'acc-sam'),
-        LedgerErrorCode.forbidden,
-      );
-    });
-
-    test('the owner sees Personal first and every tracked account', () async {
-      final list = await repo.listAccounts();
-      expect(list.role, ViewerRole.owner);
-      expect(list.accounts.map((s) => s.account.id), [
-        'personal',
-        'acc-book-club',
-        'acc-sam',
-      ]);
-      expect(list.recentEntries, isNotEmpty);
-    });
-
-    test('a member sees only their account and the owner name', () async {
-      userId = memberUserId;
-      final list = await repo.listAccounts();
-      expect(list.role, ViewerRole.member);
-      expect(list.ownerName, 'Rik');
-      expect(list.accounts.map((s) => s.account.id), ['acc-sam']);
-      expect(list.accounts.single.balanceMinor, 50000);
-      expect(list.recentEntries.map((i) => i.entry.accountId).toSet(), {
-        'acc-sam',
-      });
-    });
-
-    test('a member gets 403 and no records for other accounts', () async {
-      userId = memberUserId;
-      for (final id in ['acc-book-club', 'personal', 'no-such-account']) {
-        await _expectCode(
-          repo.listTransactions(accountId: id),
-          LedgerErrorCode.forbidden,
-        );
-        await _expectCode(
-          record(id, EntryKind.spentFromAdvance, 10, requestId: 'r-$id'),
-          LedgerErrorCode.forbidden,
-        );
+      for (final action in everyAction()) {
+        await _expectCode(action(), LedgerErrorCode.notSignedIn);
       }
     });
 
-    test('a member can add spending from an advance, nothing else', () async {
-      userId = memberUserId;
-      final saved = await record(
-        'acc-sam',
-        EntryKind.spentFromAdvance,
-        7000,
-        requestId: 'member-spend',
-      );
-      expect(saved.entry.recordedBy, memberUserId);
-      expect(saved.balanceMinor, 50000);
-
-      await _expectCode(
-        record(
-          'acc-sam',
-          EntryKind.repaymentReceived,
-          100,
-          requestId: 'member-repay',
-        ),
-        LedgerErrorCode.forbidden,
-      );
-      await _expectCode(
-        repo.createAccount(displayName: 'Mine', requestId: 'member-acc'),
-        LedgerErrorCode.forbidden,
-      );
-      await _expectCode(
-        repo.voidTransaction(
-          accountId: 'acc-sam',
-          entryId: 'sample-2',
-          requestId: 'mv',
-        ),
-        LedgerErrorCode.forbidden,
-      );
-
-      final history = await repo.listTransactions(accountId: 'acc-sam');
-      expect(history.summary.spendingMinor, 12000 + 7000);
+    test('a login that is not the owner is denied everything', () async {
+      userId = otherUserId;
+      for (final action in everyAction()) {
+        await _expectCode(action(), LedgerErrorCode.forbidden);
+      }
+      // Nothing changed.
+      userId = ownerUserId;
+      expect(await categoryNames(), isNot(contains('Food')));
+      expect(await categoryNames(), contains('Bills'));
     });
   });
 
-  group('accounts', () {
-    test('the owner adds Travel group with its own empty history', () async {
-      final id = await addTravelGroup();
+  group('people', () {
+    test('the report: each person with the balance, by name', () async {
       final list = await repo.listAccounts();
-      final travel = list.accounts.singleWhere((s) => s.account.id == id);
-      expect(travel.account.displayName, 'Travel group');
-      expect(travel.account.kind, AccountKind.party);
-      expect(travel.balanceMinor, 0);
-      final history = await repo.listTransactions(accountId: id);
-      expect(history.entries, isEmpty);
-      expect(history.undatedEntries, isEmpty);
+      expect(
+        [
+          for (final s in list.accounts)
+            (s.account.displayName, s.balanceMinor),
+        ],
+        [('Dad', 25000000), ('Mom', 40000000), ('Rina', -20000000), ('Sam', 0)],
+      );
     });
 
-    test('the same request ID adds the account once', () async {
-      final first = await addTravelGroup('same');
-      final second = await addTravelGroup('same');
-      expect(second, first);
-      final names = (await repo.listAccounts()).accounts.where(
-        (s) => s.account.displayName == 'Travel group',
+    test('adding a person gives an empty, settled history', () async {
+      final kim = await addKim();
+      final history = await repo.listTransactions(accountId: kim);
+      expect(history.summary.account.displayName, 'Kim');
+      expect(history.summary.balanceMinor, 0);
+      expect(history.entries, isEmpty);
+      expect(history.categoryTotals, isEmpty);
+      final names = (await repo.listAccounts()).accounts.map(
+        (s) => s.account.displayName,
       );
-      expect(names, hasLength(1));
+      expect(names, ['Dad', 'Kim', 'Mom', 'Rina', 'Sam']);
+    });
+
+    test('the same request ID adds the person once', () async {
+      final first = await addKim('same');
+      final again = await addKim('same');
+      expect(again, first);
+      expect(store.loadAccounts().where((a) => a.id == first), hasLength(1));
     });
 
     test('a name is required', () async {
       await _expectCode(
-        repo.createAccount(displayName: '  ', requestId: 'r'),
+        repo.createAccount(displayName: '   ', requestId: 'r'),
         LedgerErrorCode.invalidInput,
       );
       await _expectCode(
-        repo.createAccount(displayName: 'Travel group', requestId: ' '),
+        repo.createAccount(displayName: 'x' * 101, requestId: 'r'),
         LedgerErrorCode.invalidInput,
       );
     });
   });
 
-  group('transactions', () {
-    test('the plan example: 300, paid back 400, 150, void twice', () async {
-      final travel = await addTravelGroup();
-
-      var saved = await record(
-        travel,
-        EntryKind.paidForParty,
+  group('entries', () {
+    test('the plan example: 300, they send 400, you send 150', () async {
+      final kim = await addKim();
+      expect(
+        (await record(kim, EntryKind.sent, 300, requestId: 'a')).balanceMinor,
         300,
-        requestId: 'e-300',
-      );
-      expect(saved.balanceMinor, 300);
-
-      saved = await record(
-        travel,
-        EntryKind.repaymentReceived,
-        400,
-        requestId: 'e-400',
-        occurredOn: null,
-      );
-      expect(saved.balanceMinor, -100);
-      var history = await repo.listTransactions(accountId: travel);
-      expect(
-        history.undatedEntries.single.entry.kind,
-        EntryKind.repaymentReceived,
-      );
-      expect(history.undatedEntries.single.entry.occurredOn, isNull);
-
-      final expense = await record(
-        travel,
-        EntryKind.paidForParty,
-        150,
-        requestId: 'e-150',
-      );
-      expect(expense.balanceMinor, 50);
-
-      final firstVoid = await repo.voidTransaction(
-        accountId: travel,
-        entryId: expense.entry.id,
-        requestId: 'v-1',
-      );
-      expect(firstVoid.balanceMinor, -100);
-      final secondVoid = await repo.voidTransaction(
-        accountId: travel,
-        entryId: expense.entry.id,
-        requestId: 'v-2',
-      );
-      expect(secondVoid.balanceMinor, -100);
-      expect(secondVoid.entry.id, firstVoid.entry.id);
-
-      history = await repo.listTransactions(accountId: travel);
-      expect(history.summary.balanceMinor, -100);
-      expect(history.summary.spendingMinor, 300);
-      final voided = history.entries.singleWhere(
-        (i) => i.entry.id == expense.entry.id,
-      );
-      expect(voided.voided, isTrue);
-      expect(
-        history.entries.where((i) => i.entry.kind == EntryKind.voidEntry),
-        isEmpty,
       );
       expect(
-        store.loadEntries().where((e) => e.kind == EntryKind.voidEntry),
+        (await record(
+          kim,
+          EntryKind.received,
+          400,
+          requestId: 'b',
+          occurredOn: null,
+        )).balanceMinor,
+        -100,
+      );
+      final last = await record(kim, EntryKind.sent, 150, requestId: 'c');
+      expect(last.balanceMinor, 50);
+
+      // Edit the 150 to 100, then send the same edit again.
+      expect((await edit(last.entry, amount: 100)).balanceMinor, 0);
+      expect((await edit(last.entry, amount: 100)).balanceMinor, 0);
+      final history = await repo.listTransactions(accountId: kim);
+      expect(history.summary.balanceMinor, 0);
+      expect(
+        history.entries.where((i) => i.entry.id == last.entry.id),
         hasLength(1),
       );
     });
@@ -278,18 +189,18 @@ void main() {
     test('the same request ID saves the entry once', () async {
       final first = await record(
         'acc-sam',
-        EntryKind.paidForParty,
+        EntryKind.sent,
         4000,
         requestId: 'retry-me',
       );
       final again = await record(
         'acc-sam',
-        EntryKind.paidForParty,
+        EntryKind.sent,
         4000,
         requestId: 'retry-me',
       );
       expect(again.entry.id, first.entry.id);
-      expect(again.balanceMinor, 54000);
+      expect(again.balanceMinor, 4000);
       expect(
         store.loadEntries().where((e) => e.id == first.entry.id),
         hasLength(1),
@@ -299,94 +210,168 @@ void main() {
     test('a lost reply still saves, and the retry counts it once', () async {
       repo.loseNextReply = true;
       await _expectCode(
-        record('acc-sam', EntryKind.paidForParty, 4000, requestId: 'lost'),
+        record('acc-sam', EntryKind.sent, 4000, requestId: 'lost'),
         LedgerErrorCode.noReply,
       );
       expect(repo.loseNextReply, isFalse);
-
       final retried = await record(
         'acc-sam',
-        EntryKind.paidForParty,
+        EntryKind.sent,
         4000,
         requestId: 'lost',
       );
-      expect(retried.balanceMinor, 54000);
+      expect(retried.balanceMinor, 4000);
     });
 
-    test('the server sets recorded_by, recorded_at, and the change', () async {
+    test('the server sets who, when, and the change', () async {
       final saved = await record(
         'acc-sam',
-        EntryKind.partyPaidForMe,
+        EntryKind.received,
         30,
         requestId: 'r',
       );
       expect(saved.entry.recordedBy, ownerUserId);
-      expect(saved.entry.recordedAt, DateTime.utc(2026, 11, 26, 9));
+      expect(saved.entry.recordedAt, clock);
       expect(saved.entry.balanceDeltaMinor, -30);
+      expect(saved.entry.updatedAt, isNull);
+    });
+
+    test('an edit changes the row in place and keeps its ID', () async {
+      final saved = await record(
+        'acc-sam',
+        EntryKind.sent,
+        500,
+        requestId: 'r',
+        category: 'Bills',
+      );
+      clock = clock.add(const Duration(hours: 1));
+      final edited = await edit(
+        saved.entry,
+        kind: EntryKind.received,
+        amount: 200,
+        occurredOn: '2026-10-01',
+        category: 'Transport',
+      );
+      expect(edited.entry.id, saved.entry.id);
+      expect(edited.entry.kind, EntryKind.received);
+      expect(edited.entry.amountMinor, 200);
+      expect(edited.entry.balanceDeltaMinor, -200);
+      expect(edited.entry.occurredOn, '2026-10-01');
+      expect(edited.entry.category, 'Transport');
+      expect(edited.entry.recordedAt, saved.entry.recordedAt);
+      expect(edited.entry.updatedAt, clock);
+      expect(edited.entry.updatedBy, ownerUserId);
+      expect(edited.balanceMinor, -200);
+      expect(
+        store.loadEntries().where((e) => e.id == saved.entry.id).single,
+        edited.entry,
+      );
+    });
+
+    test('an edit can clear the date, the category, and the note', () async {
+      final saved = await repo.createTransaction(
+        accountId: 'acc-sam',
+        kind: EntryKind.sent,
+        amountMinor: 500,
+        requestId: 'r',
+        occurredOn: '2026-11-20',
+        category: 'Bills',
+        detail: 'Water',
+      );
+      final edited = await repo.updateTransaction(
+        accountId: 'acc-sam',
+        entryId: saved.entry.id,
+        kind: EntryKind.sent,
+        amountMinor: 500,
+      );
+      expect(edited.entry.occurredOn, isNull);
+      expect(edited.entry.category, isNull);
+      expect(edited.entry.detail, isNull);
     });
 
     test('bad input is refused with 400', () async {
       Future<void> bad(Future<Object?> f) =>
           _expectCode(f, LedgerErrorCode.invalidInput);
 
-      await bad(record('acc-sam', EntryKind.paidForParty, 0, requestId: 'a'));
-      await bad(record('acc-sam', EntryKind.paidForParty, -5, requestId: 'b'));
+      await bad(record('acc-sam', EntryKind.sent, 0, requestId: 'a'));
+      await bad(record('acc-sam', EntryKind.sent, -5, requestId: 'b'));
+      await bad(
+        record('acc-sam', EntryKind.sent, maxAmountMinor + 1, requestId: 'c'),
+      );
       await bad(
         record(
           'acc-sam',
-          EntryKind.paidForParty,
+          EntryKind.sent,
           10,
-          requestId: 'c',
+          requestId: 'd',
           occurredOn: '2026-02-30',
         ),
       );
       await bad(
         record(
           'acc-sam',
-          EntryKind.paidForParty,
+          EntryKind.sent,
           10,
-          requestId: 'd',
+          requestId: 'e',
           occurredOn: '26/11/2026',
         ),
       );
+      await bad(record('no-such', EntryKind.sent, 10, requestId: 'f'));
+      await bad(record('acc-sam', EntryKind.sent, 10, requestId: ' '));
       await bad(
-        record('acc-sam', EntryKind.personalExpense, 10, requestId: 'e'),
+        record('acc-sam', EntryKind.sent, 10, requestId: 'g', category: 'Zoo'),
       );
-      await bad(record('personal', EntryKind.paidForParty, 10, requestId: 'f'));
-      await bad(
-        record('acc-sam', EntryKind.openingBalance, 10, requestId: 'g'),
-      );
-      await bad(record('acc-sam', EntryKind.voidEntry, 10, requestId: 'h'));
-      await bad(record('no-such', EntryKind.paidForParty, 10, requestId: 'i'));
       await bad(repo.listTransactions(accountId: 'acc-sam', month: '2026-13'));
       await bad(
-        repo.voidTransaction(
+        repo.updateTransaction(
           accountId: 'acc-sam',
           entryId: 'no-such-entry',
-          requestId: 'j',
+          kind: EntryKind.sent,
+          amountMinor: 10,
         ),
       );
-      // An entry of another account cannot be voided through this one.
+      // An entry of another person cannot be changed through this one.
       await bad(
-        repo.voidTransaction(
+        repo.updateTransaction(
           accountId: 'acc-sam',
-          entryId: 'sample-3',
-          requestId: 'k',
+          entryId: 'sample-1',
+          kind: EntryKind.sent,
+          amountMinor: 10,
         ),
+      );
+      final saved = await record('acc-sam', EntryKind.sent, 10, requestId: 'h');
+      await bad(edit(saved.entry, amount: 0));
+      // Nothing above was saved or changed.
+      expect(
+        (await repo.listTransactions(accountId: 'acc-sam'))
+            .summary
+            .balanceMinor,
+        10,
       );
     });
 
-    test('a month filter limits dated entries, not undated ones', () async {
+    test('amounts are cents, up to 999,999,999,999.99', () async {
+      final saved = await record(
+        'acc-sam',
+        EntryKind.sent,
+        maxAmountMinor,
+        requestId: 'max',
+      );
+      expect(saved.entry.amountMinor, 99999999999999);
+    });
+
+    test('a month limits dated entries and totals, not undated ones', () async {
       await record(
         'acc-sam',
-        EntryKind.paidForParty,
+        EntryKind.sent,
         1000,
         requestId: 'oct',
         occurredOn: '2026-10-15',
+        category: 'Bills',
       );
       await record(
         'acc-sam',
-        EntryKind.repaymentReceived,
+        EntryKind.received,
         500,
         requestId: 'undated',
         occurredOn: null,
@@ -399,88 +384,238 @@ void main() {
       expect(october.entries.map((i) => i.entry.month).toSet(), {'2026-10'});
       expect(october.undatedEntries, hasLength(1));
       expect(october.months, ['2026-11', '2026-10']);
-      expect(october.monthlySpendingMinor, {'2026-11': 12000, '2026-10': 1000});
+      expect(october.categoryTotals, [
+        const CategoryTotal(
+          group: CategoryGroup.named,
+          name: 'Bills',
+          sentMinor: 1000,
+          receivedMinor: 0,
+        ),
+      ]);
 
       final all = await repo.listTransactions(accountId: 'acc-sam');
       expect(all.entries.map((i) => i.entry.occurredOn), [
+        '2026-11-20',
         '2026-11-05',
-        '2026-11-02',
         '2026-10-15',
+      ]);
+      // All months also count undated entries.
+      expect(all.categoryTotals, [
+        const CategoryTotal(
+          group: CategoryGroup.named,
+          name: 'Groceries',
+          sentMinor: 7500000,
+          receivedMinor: 0,
+        ),
+        const CategoryTotal(
+          group: CategoryGroup.named,
+          name: 'Pay back',
+          sentMinor: 0,
+          receivedMinor: 7500000,
+        ),
+        const CategoryTotal(
+          group: CategoryGroup.named,
+          name: 'Bills',
+          sentMinor: 1000,
+          receivedMinor: 0,
+        ),
+        const CategoryTotal(
+          group: CategoryGroup.none,
+          sentMinor: 0,
+          receivedMinor: 500,
+        ),
+      ]);
+    });
+  });
+
+  group('categories', () {
+    test('one list, most recently used first', () async {
+      expect(await categoryNames(), [
+        'Pay back',
+        'Groceries',
+        'Bills',
+        'Transport',
       ]);
     });
 
-    test('Personal shows own spending, including bills others paid', () async {
+    test('adding or saving with a category moves it to the top', () async {
+      clock = clock.add(const Duration(minutes: 1));
+      final food = await repo.createCategory(name: '  Food ');
+      expect(food.name, 'Food');
+      expect(food.lastUsedAt, clock);
+      expect((await categoryNames()).first, 'Food');
+
+      clock = clock.add(const Duration(minutes: 1));
       await record(
-        'personal',
-        EntryKind.personalExpense,
-        1500,
-        requestId: 'p',
-        occurredOn: null,
+        'acc-rina',
+        EntryKind.sent,
+        100,
+        requestId: 'r',
+        category: 'Transport',
       );
-      await record(
-        'acc-book-club',
-        EntryKind.partyPaidForMe,
-        2500,
-        requestId: 'bc',
+      expect((await categoryNames()).take(2), ['Transport', 'Food']);
+
+      clock = clock.add(const Duration(minutes: 1));
+      final saved = await record(
+        'acc-mom',
+        EntryKind.sent,
+        100,
+        requestId: 's',
+      );
+      clock = clock.add(const Duration(minutes: 1));
+      await edit(saved.entry, category: 'Bills');
+      expect((await categoryNames()).take(3), ['Bills', 'Transport', 'Food']);
+    });
+
+    test('names match without upper or lower case', () async {
+      // Adding a name that exists returns it with the list's spelling.
+      final again = await repo.createCategory(name: 'GROCERIES');
+      expect(again.name, 'Groceries');
+      expect(await categoryNames(), hasLength(4));
+      expect((await categoryNames()).first, 'Groceries');
+
+      // An entry stores the list's spelling.
+      final saved = await record(
+        'acc-sam',
+        EntryKind.sent,
+        100,
+        requestId: 'r',
+        category: 'pay BACK',
+      );
+      expect(saved.entry.category, 'Pay back');
+    });
+
+    test('a name is required and has a limit', () async {
+      await _expectCode(
+        repo.createCategory(name: '  '),
+        LedgerErrorCode.invalidInput,
+      );
+      await _expectCode(
+        repo.createCategory(name: 'x' * (maxCategoryLength + 1)),
+        LedgerErrorCode.invalidInput,
+      );
+    });
+
+    test('delete Food, then add "food" again', () async {
+      await repo.createCategory(name: 'Food');
+      final lunch = await record(
+        'acc-rina',
+        EntryKind.sent,
+        300,
+        requestId: 'r',
+        category: 'Food',
       );
 
-      final personal = await repo.listTransactions(accountId: 'personal');
-      expect(personal.summary.balanceMinor, 0);
-      expect(personal.summary.spendingMinor, 4500 + 1500 + 2500);
-      expect(personal.undatedSpendingMinor, 1500);
-      expect(personal.entries.map((i) => i.entry.accountId).toSet(), {
-        'personal',
-        'acc-book-club',
-      });
+      await repo.deleteCategory(name: 'FOOD');
+      expect(await categoryNames(), isNot(contains('Food')));
+      var history = await repo.listTransactions(accountId: 'acc-rina');
+      var item = history.entries.singleWhere(
+        (i) => i.entry.id == lunch.entry.id,
+      );
+      // The entry keeps the name, but shows "Deleted category".
+      expect(item.entry.category, 'Food');
+      expect(item.categoryDeleted, isTrue);
+      expect(item.categoryName, isNull);
+      expect(
+        history.categoryTotals.where((t) => t.group == CategoryGroup.deleted),
+        [
+          const CategoryTotal(
+            group: CategoryGroup.deleted,
+            sentMinor: 300,
+            receivedMinor: 0,
+          ),
+        ],
+      );
+      // A new entry cannot use it any more.
+      await _expectCode(
+        record('acc-rina', EntryKind.sent, 1, requestId: 's', category: 'Food'),
+        LedgerErrorCode.invalidInput,
+      );
+      // Deleting it again has the same effect.
+      await repo.deleteCategory(name: 'Food');
 
-      final club = await repo.listTransactions(accountId: 'acc-book-club');
-      expect(club.summary.balanceMinor, 8000 - 2500);
+      await repo.createCategory(name: 'food');
+      history = await repo.listTransactions(accountId: 'acc-rina');
+      item = history.entries.singleWhere((i) => i.entry.id == lunch.entry.id);
+      expect(item.categoryDeleted, isFalse);
+      expect(item.categoryName, 'food');
+    });
+
+    test('an edit may keep a deleted category, but not pick one', () async {
+      final saved = await record(
+        'acc-dad',
+        EntryKind.sent,
+        100,
+        requestId: 'r',
+        category: 'Bills',
+      );
+      await repo.deleteCategory(name: 'Bills');
+
+      final kept = await edit(saved.entry, amount: 200, category: 'Bills');
+      expect(kept.entry.category, 'Bills');
+      expect(kept.entry.amountMinor, 200);
+      // Keeping it does not bring it back to the list.
+      expect(await categoryNames(), isNot(contains('Bills')));
+
+      // sample-3 has Transport; it cannot switch to the deleted Bills.
+      final other = store.loadEntries().singleWhere((e) => e.id == 'sample-3');
+      await _expectCode(
+        edit(other, category: 'Bills'),
+        LedgerErrorCode.invalidInput,
+      );
+    });
+
+    test('a lost reply on add still adds it once', () async {
+      repo.loseNextReply = true;
+      await _expectCode(
+        repo.createCategory(name: 'Food'),
+        LedgerErrorCode.noReply,
+      );
+      await repo.createCategory(name: 'Food');
+      expect((await categoryNames()).where((n) => n == 'Food'), hasLength(1));
     });
   });
 
   group('recently deleted', () {
-    late String travel;
-    late LedgerEntry expense;
+    late String kim;
+    late LedgerEntry gift;
 
     setUp(() async {
-      travel = await addTravelGroup();
-      await record(travel, EntryKind.paidForParty, 300, requestId: 'a');
-      expense = (await record(
-        travel,
-        EntryKind.paidForParty,
+      kim = await addKim();
+      await record(kim, EntryKind.sent, 300, requestId: 'a');
+      gift = (await record(
+        kim,
+        EntryKind.sent,
         150,
         requestId: 'b',
+        category: 'Bills',
       )).entry;
     });
 
     Future<SavedEntry> remove() =>
-        repo.deleteTransaction(accountId: travel, entryId: expense.id);
+        repo.deleteTransaction(accountId: kim, entryId: gift.id);
 
     test('removing takes the entry out of history and the balance', () async {
       final removed = await remove();
-      expect(removed.entry, expense);
+      expect(removed.entry, gift);
       expect(removed.balanceMinor, 300);
 
-      final history = await repo.listTransactions(accountId: travel);
+      final history = await repo.listTransactions(accountId: kim);
       expect(history.summary.balanceMinor, 300);
-      expect(history.summary.spendingMinor, 300);
-      expect(
-        history.entries.map((i) => i.entry.id),
-        isNot(contains(expense.id)),
-      );
+      expect(history.entries.map((i) => i.entry.id), isNot(contains(gift.id)));
 
-      final deleted = await repo.listDeletedTransactions();
-      expect(deleted.single.item.entry, expense);
-      expect(deleted.single.item.voided, isFalse);
-      expect(deleted.single.deletedAt, clock);
-      expect(deleted.single.expiresAt, clock.add(const Duration(hours: 24)));
+      final deleted = (await repo.listDeletedTransactions()).single;
+      expect(deleted.item.entry, gift);
+      expect(deleted.item.categoryName, 'Bills');
+      expect(deleted.accountName, 'Kim');
+      expect(deleted.deletedAt, clock);
+      expect(deleted.expiresAt, clock.add(const Duration(hours: 24)));
 
       // Removing it again (a retry) has the same effect.
       clock = clock.add(const Duration(minutes: 5));
       expect((await remove()).balanceMinor, 300);
-      final again = await repo.listDeletedTransactions();
       expect(
-        again.single.deletedAt,
+        (await repo.listDeletedTransactions()).single.deletedAt,
         clock.subtract(const Duration(minutes: 5)),
       );
     });
@@ -489,21 +624,18 @@ void main() {
       await remove();
       clock = clock.add(const Duration(hours: 23, minutes: 59));
 
-      final restored = await repo.restoreTransaction(entryId: expense.id);
-      expect(restored.entry, expense);
+      final restored = await repo.restoreTransaction(entryId: gift.id);
+      expect(restored.entry, gift);
       expect(restored.balanceMinor, 450);
       // Restoring it again (a retry) has the same effect.
       expect(
-        (await repo.restoreTransaction(entryId: expense.id)).balanceMinor,
+        (await repo.restoreTransaction(entryId: gift.id)).balanceMinor,
         450,
       );
 
-      final history = await repo.listTransactions(accountId: travel);
+      final history = await repo.listTransactions(accountId: kim);
       expect(history.summary.balanceMinor, 450);
-      expect(
-        history.entries.where((i) => i.entry.id == expense.id),
-        hasLength(1),
-      );
+      expect(history.entries.where((i) => i.entry.id == gift.id), hasLength(1));
       expect(await repo.listDeletedTransactions(), isEmpty);
     });
 
@@ -511,73 +643,23 @@ void main() {
       await remove();
       clock = clock.add(const Duration(hours: 24));
 
-      // Any call cleans up, even one that does not show removed entries.
-      await repo.listAccounts();
-      expect(store.loadDeleted(), isEmpty);
       expect(await repo.listDeletedTransactions(), isEmpty);
+      expect(store.loadDeleted(), isEmpty);
       await _expectCode(
-        repo.restoreTransaction(entryId: expense.id),
+        repo.restoreTransaction(entryId: gift.id),
         LedgerErrorCode.invalidInput,
       );
-      final history = await repo.listTransactions(accountId: travel);
+      final history = await repo.listTransactions(accountId: kim);
       expect(history.summary.balanceMinor, 300);
     });
 
-    test(
-      'a voided entry leaves with its void row, and comes back voided',
-      () async {
-        final voidRow = (await repo.voidTransaction(
-          accountId: travel,
-          entryId: expense.id,
-          requestId: 'v',
-        )).entry;
-        await _expectCode(
-          repo.deleteTransaction(accountId: travel, entryId: voidRow.id),
-          LedgerErrorCode.invalidInput,
-        );
-
-        expect((await remove()).balanceMinor, 300);
-        expect(store.loadEntries().where((e) => e.id == voidRow.id), isEmpty);
-        expect(
-          (await repo.listDeletedTransactions()).single.item.voided,
-          isTrue,
-        );
-
-        expect(
-          (await repo.restoreTransaction(entryId: expense.id)).balanceMinor,
-          300,
-        );
-        final history = await repo.listTransactions(accountId: travel);
-        final item = history.entries.singleWhere(
-          (i) => i.entry.id == expense.id,
-        );
-        expect(item.voided, isTrue);
-        expect(history.summary.spendingMinor, 300);
-      },
-    );
-
-    test('only the owner can remove, list, or restore', () async {
+    test('a removed entry cannot be edited, and unknown ones fail', () async {
+      await remove();
+      await _expectCode(edit(gift, amount: 1), LedgerErrorCode.invalidInput);
       await _expectCode(
-        repo.deleteTransaction(accountId: travel, entryId: 'no-such-entry'),
+        repo.deleteTransaction(accountId: kim, entryId: 'no-such-entry'),
         LedgerErrorCode.invalidInput,
       );
-      await remove();
-
-      userId = memberUserId;
-      await _expectCode(
-        repo.deleteTransaction(accountId: 'acc-sam', entryId: 'sample-2'),
-        LedgerErrorCode.forbidden,
-      );
-      await _expectCode(
-        repo.listDeletedTransactions(),
-        LedgerErrorCode.forbidden,
-      );
-      await _expectCode(
-        repo.restoreTransaction(entryId: expense.id),
-        LedgerErrorCode.forbidden,
-      );
-      userId = ownerUserId;
-      expect(await repo.listDeletedTransactions(), hasLength(1));
     });
 
     test('a lost reply still removes, and the retry is the same', () async {
@@ -588,116 +670,70 @@ void main() {
     });
   });
 
-  group('cents', () {
-    test('amounts are cents, up to 999,999,999,999.99', () async {
-      final saved = await record(
-        'acc-sam',
-        EntryKind.paidForParty,
-        LocalLedgerRepository.maxAmountMinor,
-        requestId: 'max',
-      );
-      expect(saved.entry.amountMinor, 99999999999999);
-      await _expectCode(
-        record(
-          'acc-sam',
-          EntryKind.paidForParty,
-          LocalLedgerRepository.maxAmountMinor + 1,
-          requestId: 'too-much',
-        ),
-        LedgerErrorCode.invalidInput,
-      );
+  group('saved data', () {
+    test('data is still there after the app is reopened', () async {
+      final kim = await addKim();
+      await record(kim, EntryKind.sent, 300, requestId: 'keep');
+      await repo.createCategory(name: 'Food');
+
+      // A new SharedPreferences instance with the saved values, like a
+      // restart.
+      final saved = {for (final key in prefs.getKeys()) key: prefs.get(key)!};
+      SharedPreferences.setMockInitialValues(saved);
+      final reopened = newRepo(await LocalStore.open());
+
+      final history = await reopened.listTransactions(accountId: kim);
+      expect(history.summary.account.displayName, 'Kim');
+      expect(history.summary.balanceMinor, 300);
+      expect((await reopened.listCategories()).first.name, 'Food');
     });
 
-    test('data saved in whole units becomes cents, once', () async {
-      // As saved by the app before cents were added: 80 means 80.00.
+    test('reset puts the sample data back', () async {
+      await addKim();
+      await repo.createCategory(name: 'Food');
+      await repo.deleteTransaction(accountId: 'acc-sam', entryId: 'sample-6');
+      await store.resetData();
+      expect(await repo.listDeletedTransactions(), isEmpty);
+      expect((await repo.listAccounts()).accounts, hasLength(4));
+      expect(await categoryNames(), hasLength(4));
+    });
+
+    test('old test data is replaced by the sample data, once', () async {
+      // As saved by the app before: other kinds and a Personal account.
       SharedPreferences.setMockInitialValues({
+        'local.accounts': jsonEncode([
+          {'id': 'personal', 'display_name': 'Personal', 'kind': 'personal'},
+        ]),
         'local.transactions': jsonEncode([
-          {
-            ...sampleTransactions[2],
-            'amount_minor': 80,
-            'balance_delta_minor': 80,
-          },
+          {'id': 'old', 'kind': 'personal_expense'},
         ]),
         'local.deleted': jsonEncode([
-          {
-            'entry_id': 'gone',
-            'account_id': 'acc-sam',
-            'deleted_at': '2026-11-26T08:00:00.000Z',
-            'deleted_by': ownerUserId,
-            'rows': [
-              {
-                ...sampleTransactions[0],
-                'id': 'gone',
-                'amount_minor': 500,
-                'balance_delta_minor': 500,
-              },
-            ],
-          },
+          {'entry_id': 'gone', 'rows': []},
         ]),
+        'local.amount_unit': 'cent',
+        'local.session_user_id': ownerUserId,
       });
       final opened = await LocalStore.open();
-      final entry = opened.loadEntries().single;
-      expect(entry.amountMinor, 8000);
-      expect(entry.balanceDeltaMinor, 8000);
-      expect(entry.category, 'Books');
-      expect(opened.loadDeleted().single.rows.single.amountMinor, 50000);
+      expect(opened.loadSessionUserId(), ownerUserId);
+      expect(opened.loadAccounts().map((a) => a.displayName), [
+        'Mom',
+        'Dad',
+        'Rina',
+        'Sam',
+      ]);
+      expect(opened.loadDeleted(), isEmpty);
 
-      // Opening again changes nothing.
-      final again = await LocalStore.open();
-      expect(again.loadEntries().single.amountMinor, 8000);
-      expect(again.loadDeleted().single.rows.single.amountMinor, 50000);
+      // New data is kept when the app opens again.
+      final again = newRepo(opened);
+      final kim = (await again.createAccount(
+        displayName: 'Kim',
+        requestId: 'k',
+      )).id;
+      final reopened = await LocalStore.open();
+      expect(reopened.loadAccounts().map((a) => a.id), contains(kim));
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey('local.amount_unit'), isFalse);
     });
-
-    test(
-      'a new install is marked as cents, so entries keep their amount',
-      () async {
-        SharedPreferences.setMockInitialValues({});
-        final fresh = await LocalStore.open();
-        final repo = newRepo(fresh);
-        final saved = await repo.createTransaction(
-          accountId: 'acc-sam',
-          kind: EntryKind.paidForParty,
-          amountMinor: 1250,
-          requestId: 'new',
-        );
-        expect(saved.entry.amountMinor, 1250);
-        final reopened = await LocalStore.open();
-        expect(
-          reopened
-              .loadEntries()
-              .singleWhere((e) => e.id == saved.entry.id)
-              .amountMinor,
-          1250,
-        );
-      },
-    );
-  });
-
-  test('data is still there after the app is reopened', () async {
-    final travel = await addTravelGroup();
-    await record(travel, EntryKind.paidForParty, 300, requestId: 'keep');
-
-    // A new SharedPreferences instance with the saved values, like a restart.
-    final saved = {for (final key in prefs.getKeys()) key: prefs.get(key)!};
-    SharedPreferences.setMockInitialValues(saved);
-    final reopened = newRepo(LocalStore(await SharedPreferences.getInstance()));
-
-    final history = await reopened.listTransactions(accountId: travel);
-    expect(history.summary.account.displayName, 'Travel group');
-    expect(history.summary.balanceMinor, 300);
-  });
-
-  test('reset puts the sample data back', () async {
-    await addTravelGroup();
-    await repo.deleteTransaction(accountId: 'acc-sam', entryId: 'sample-1');
-    await store.resetData();
-    expect(await repo.listDeletedTransactions(), isEmpty);
-    final list = await repo.listAccounts();
-    expect(list.accounts.map((s) => s.account.id), [
-      'personal',
-      'acc-book-club',
-      'acc-sam',
-    ]);
   });
 }
 

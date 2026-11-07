@@ -18,6 +18,7 @@
 - `RadioListTile` `groupValue`/`onChanged` are deprecated: wrap the tiles in `RadioGroup<T>(groupValue:, onChanged:)`.
 - Material `Autocomplete` accepts its own `textEditingController` + `focusNode` (give both).
 - `tester.pageBack()` finds the back button by the English tooltip "Back". In Indonesian tests tap `find.byTooltip('Kembali')`.
+- `package:flutter/foundation.dart` exports a `Category` class too. In files that use the app's `Category` model, import foundation with `hide Category`.
 
 ## Packages
 
