@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_expenses/models/entry_kind.dart';
 import 'package:my_expenses/models/ledger_entry.dart';
@@ -114,7 +116,7 @@ void main() {
       expect(list.role, ViewerRole.member);
       expect(list.ownerName, 'Rik');
       expect(list.accounts.map((s) => s.account.id), ['acc-sam']);
-      expect(list.accounts.single.balanceMinor, 500);
+      expect(list.accounts.single.balanceMinor, 50000);
       expect(list.recentEntries.map((i) => i.entry.accountId).toSet(), {
         'acc-sam',
       });
@@ -139,11 +141,11 @@ void main() {
       final saved = await record(
         'acc-sam',
         EntryKind.spentFromAdvance,
-        70,
+        7000,
         requestId: 'member-spend',
       );
       expect(saved.entry.recordedBy, memberUserId);
-      expect(saved.balanceMinor, 500);
+      expect(saved.balanceMinor, 50000);
 
       await _expectCode(
         record(
@@ -168,7 +170,7 @@ void main() {
       );
 
       final history = await repo.listTransactions(accountId: 'acc-sam');
-      expect(history.summary.spendingMinor, 120 + 70);
+      expect(history.summary.spendingMinor, 12000 + 7000);
     });
   });
 
@@ -277,17 +279,17 @@ void main() {
       final first = await record(
         'acc-sam',
         EntryKind.paidForParty,
-        40,
+        4000,
         requestId: 'retry-me',
       );
       final again = await record(
         'acc-sam',
         EntryKind.paidForParty,
-        40,
+        4000,
         requestId: 'retry-me',
       );
       expect(again.entry.id, first.entry.id);
-      expect(again.balanceMinor, 540);
+      expect(again.balanceMinor, 54000);
       expect(
         store.loadEntries().where((e) => e.id == first.entry.id),
         hasLength(1),
@@ -297,7 +299,7 @@ void main() {
     test('a lost reply still saves, and the retry counts it once', () async {
       repo.loseNextReply = true;
       await _expectCode(
-        record('acc-sam', EntryKind.paidForParty, 40, requestId: 'lost'),
+        record('acc-sam', EntryKind.paidForParty, 4000, requestId: 'lost'),
         LedgerErrorCode.noReply,
       );
       expect(repo.loseNextReply, isFalse);
@@ -305,10 +307,10 @@ void main() {
       final retried = await record(
         'acc-sam',
         EntryKind.paidForParty,
-        40,
+        4000,
         requestId: 'lost',
       );
-      expect(retried.balanceMinor, 540);
+      expect(retried.balanceMinor, 54000);
     });
 
     test('the server sets recorded_by, recorded_at, and the change', () async {
@@ -378,14 +380,14 @@ void main() {
       await record(
         'acc-sam',
         EntryKind.paidForParty,
-        10,
+        1000,
         requestId: 'oct',
         occurredOn: '2026-10-15',
       );
       await record(
         'acc-sam',
         EntryKind.repaymentReceived,
-        5,
+        500,
         requestId: 'undated',
         occurredOn: null,
       );
@@ -397,7 +399,7 @@ void main() {
       expect(october.entries.map((i) => i.entry.month).toSet(), {'2026-10'});
       expect(october.undatedEntries, hasLength(1));
       expect(october.months, ['2026-11', '2026-10']);
-      expect(october.monthlySpendingMinor, {'2026-11': 120, '2026-10': 10});
+      expect(october.monthlySpendingMinor, {'2026-11': 12000, '2026-10': 1000});
 
       final all = await repo.listTransactions(accountId: 'acc-sam');
       expect(all.entries.map((i) => i.entry.occurredOn), [
@@ -411,28 +413,28 @@ void main() {
       await record(
         'personal',
         EntryKind.personalExpense,
-        15,
+        1500,
         requestId: 'p',
         occurredOn: null,
       );
       await record(
         'acc-book-club',
         EntryKind.partyPaidForMe,
-        25,
+        2500,
         requestId: 'bc',
       );
 
       final personal = await repo.listTransactions(accountId: 'personal');
       expect(personal.summary.balanceMinor, 0);
-      expect(personal.summary.spendingMinor, 45 + 15 + 25);
-      expect(personal.undatedSpendingMinor, 15);
+      expect(personal.summary.spendingMinor, 4500 + 1500 + 2500);
+      expect(personal.undatedSpendingMinor, 1500);
       expect(personal.entries.map((i) => i.entry.accountId).toSet(), {
         'personal',
         'acc-book-club',
       });
 
       final club = await repo.listTransactions(accountId: 'acc-book-club');
-      expect(club.summary.balanceMinor, 80 - 25);
+      expect(club.summary.balanceMinor, 8000 - 2500);
     });
   });
 
@@ -584,6 +586,91 @@ void main() {
       expect((await remove()).balanceMinor, 300);
       expect(await repo.listDeletedTransactions(), hasLength(1));
     });
+  });
+
+  group('cents', () {
+    test('amounts are cents, up to 999,999,999,999.99', () async {
+      final saved = await record(
+        'acc-sam',
+        EntryKind.paidForParty,
+        LocalLedgerRepository.maxAmountMinor,
+        requestId: 'max',
+      );
+      expect(saved.entry.amountMinor, 99999999999999);
+      await _expectCode(
+        record(
+          'acc-sam',
+          EntryKind.paidForParty,
+          LocalLedgerRepository.maxAmountMinor + 1,
+          requestId: 'too-much',
+        ),
+        LedgerErrorCode.invalidInput,
+      );
+    });
+
+    test('data saved in whole units becomes cents, once', () async {
+      // As saved by the app before cents were added: 80 means 80.00.
+      SharedPreferences.setMockInitialValues({
+        'local.transactions': jsonEncode([
+          {
+            ...sampleTransactions[2],
+            'amount_minor': 80,
+            'balance_delta_minor': 80,
+          },
+        ]),
+        'local.deleted': jsonEncode([
+          {
+            'entry_id': 'gone',
+            'account_id': 'acc-sam',
+            'deleted_at': '2026-11-26T08:00:00.000Z',
+            'deleted_by': ownerUserId,
+            'rows': [
+              {
+                ...sampleTransactions[0],
+                'id': 'gone',
+                'amount_minor': 500,
+                'balance_delta_minor': 500,
+              },
+            ],
+          },
+        ]),
+      });
+      final opened = await LocalStore.open();
+      final entry = opened.loadEntries().single;
+      expect(entry.amountMinor, 8000);
+      expect(entry.balanceDeltaMinor, 8000);
+      expect(entry.category, 'Books');
+      expect(opened.loadDeleted().single.rows.single.amountMinor, 50000);
+
+      // Opening again changes nothing.
+      final again = await LocalStore.open();
+      expect(again.loadEntries().single.amountMinor, 8000);
+      expect(again.loadDeleted().single.rows.single.amountMinor, 50000);
+    });
+
+    test(
+      'a new install is marked as cents, so entries keep their amount',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final fresh = await LocalStore.open();
+        final repo = newRepo(fresh);
+        final saved = await repo.createTransaction(
+          accountId: 'acc-sam',
+          kind: EntryKind.paidForParty,
+          amountMinor: 1250,
+          requestId: 'new',
+        );
+        expect(saved.entry.amountMinor, 1250);
+        final reopened = await LocalStore.open();
+        expect(
+          reopened
+              .loadEntries()
+              .singleWhere((e) => e.id == saved.entry.id)
+              .amountMinor,
+          1250,
+        );
+      },
+    );
   });
 
   test('data is still there after the app is reopened', () async {

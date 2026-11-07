@@ -296,7 +296,7 @@ class _SummaryCard extends StatelessWidget {
                   Text(l10n.yourSpending, style: text.labelLarge),
                   const SizedBox(height: 4),
                   Text(
-                    l10n.formatAmount(summary.spendingMinor),
+                    context.amounts.format(summary.spendingMinor),
                     key: const Key('spending'),
                     style: text.headlineMedium,
                   ),
@@ -315,7 +315,9 @@ class _SummaryCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    l10n.spendingLine(l10n.formatAmount(summary.spendingMinor)),
+                    l10n.spendingLine(
+                      context.amounts.format(summary.spendingMinor),
+                    ),
                     key: const Key('spending'),
                   ),
                 ],

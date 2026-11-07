@@ -99,7 +99,9 @@ class DashboardView extends StatelessWidget {
                                   key: const ValueKey('account-personal'),
                                   leading: const Icon(Icons.person_outline),
                                   title: Text(
-                                    l10n.formatAmount(personal.spendingMinor),
+                                    context.amounts.format(
+                                      personal.spendingMinor,
+                                    ),
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleLarge,

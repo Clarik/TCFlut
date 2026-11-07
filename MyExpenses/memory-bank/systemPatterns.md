@@ -17,7 +17,7 @@
 - Members: check the access list before the account exists, so 403 never leaks other accounts.
 - Member may only create `spent_from_advance`. Owner only: create_account, void.
 - Kind must fit the account: `personal_expense` only in Personal; party kinds only in party accounts; `opening_balance`, `legacy_entry`, `void` never through create_transaction.
-- Amount: whole number > 0, max 999,999,999,999. Date: real `YYYY-MM-DD` or null. Month filter `YYYY-MM`.
+- Amount: whole number of **cents** > 0, max 99,999,999,999,999 (999,999,999,999.99). Date: real `YYYY-MM-DD` or null. Month filter `YYYY-MM`.
 - Stable IDs: `Uuid().v5(idNamespace, '<scope>:<userId>:<requestId>')`, scope `account` | `entry` | `void`. Namespace `2f6b1c9e-6a7d-4f0e-9b8a-3c5d7e1f4a62` (server must reuse it). Same request ID returns the saved record.
 - Void: row with kind `void`, amount 0, delta 0, `linked_id`. If the entry is already voided, return the first void row (no new row). Void rows are hidden in history; the original shows "Voided".
 - Balance = sum of `balance_delta_minor` of counted entries (each ID once, no void rows, no voided entries) in that account. Personal balance is always 0.
@@ -38,9 +38,11 @@
 
 ## Language
 
-- `SettingsViewModel` + `SettingsStore` (key `settings.language`, `en` or `id`). Null = follow the device (other languages get English). Reset sample data does not touch it.
+- `SettingsViewModel` + `SettingsStore` (keys `settings.language`, `en` or `id`; `settings.show_cents`, bool, default false). Switch key `show-cents`. Null = follow the device (other languages get English). Reset sample data does not touch it.
 - Entry actions live in `views/widgets/entry_actions.dart` (was `void_entry.dart`): `confirmAndVoid`, `confirmAndRemove` (red confirm button, snackbar with Undo, `persist: false` + 8 s, because a SnackBar with an action stays open by default in material_ui), `restoreRemovedEntry`. The ⋮ menu shows Fix/Void only for entries that are not voided, Remove for all (owner).
 - `recently_deleted_view.dart`: time left = `expiresAt - now`, "N hours left" (rounded up) or "Less than 1 hour left"; hides items already past `expiresAt`.
+- Amounts on screen: `context.amounts` (`AmountFormat` in `views/widgets/amount_format.dart`): `format` (cents or floor, by setting), `formatTyped` (preview), `toInput` (field text, locale decimal separator, no grouping), `AmountFormat.parse` (static). The setting reaches every screen through the `AmountSettings` InheritedWidget in `MaterialApp.builder`. `balanceText(l10n, amounts, ...)`. `l10n.formatAmount` no longer exists.
+- `LocalStore.open()` runs `upgrade()`: if `local.amount_unit` is not `cent`, multiplies `amount_minor` and `balance_delta_minor` by 100 in `local.transactions` and in `local.deleted` rows, then sets the key (also on a fresh install, so new data is never multiplied). Tests that build `LocalStore(prefs)` directly skip it. Sample data is in cents.
 - `SettingsButton` (gear, key `settings`) is on sign-in, dashboard, and access denied only, not on inner screens.
 - Text helpers: `context.l10n`, `l10n.formatAmount/formatDate/formatMonth` (intl, follow the language), `l10n.accountName(account)` (Personal account shows "Personal"/"Pribadi"; other names as stored).
 - Indonesian word choices: entry = "transaksi", account = "akun", balance = "saldo", void = "batalkan"/"Dibatalkan", settle up = "Lunasi", settled = "Lunas", remove = "Hapus", recently deleted = "Baru dihapus", restore = "Pulihkan", undo = "Urungkan". The void dialog uses "Tidak" / "Ya, batalkan" so it does not clash with "Batal" (Cancel).
@@ -48,7 +50,7 @@
 ## Labels
 
 - Owner: "They owe you N" (>0), "You owe them N" (<0), "Settled". Member: "You owe Rik N", "Rik owes you N".
-- Amounts: whole numbers with thousands commas, no currency symbol (currency not confirmed yet).
+- Amounts: thousands separators by language, no currency symbol (currency not confirmed yet). Cents shown only when "Show cents" is on.
 - New purchases default to today's date; money movements (advance, repayments) default to no date. "Date not recorded" when blank.
 
 ## Test users (`sample_data.dart`)

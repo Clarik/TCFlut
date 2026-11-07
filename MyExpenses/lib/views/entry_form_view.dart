@@ -86,9 +86,7 @@ class EntryFormView extends StatefulWidget {
 
 class _EntryFormViewState extends State<EntryFormView> {
   final _formKey = GlobalKey<FormState>();
-  late final _amount = TextEditingController(
-    text: '${widget.replaces?.amountMinor ?? widget.initialAmountMinor ?? ''}',
-  );
+  late final _amount = TextEditingController();
   late final _category = TextEditingController(
     text: widget.replaces?.category ?? '',
   );
@@ -111,6 +109,18 @@ class _EntryFormViewState extends State<EntryFormView> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => widget.ledger.discardPending(),
     );
+  }
+
+  bool _amountFilled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Once: the text uses the language's decimal separator, like "12,50".
+    if (_amountFilled) return;
+    _amountFilled = true;
+    final start = widget.replaces?.amountMinor ?? widget.initialAmountMinor;
+    if (start != null) _amount.text = context.amounts.toInput(start);
   }
 
   @override
@@ -169,7 +179,7 @@ class _EntryFormViewState extends State<EntryFormView> {
     final draft = EntryDraft(
       accountId: widget.account.id,
       kind: _kind,
-      amountMinor: int.parse(_amount.text),
+      amountMinor: AmountFormat.parse(_amount.text)!,
       occurredOn: _date,
       category: _kind.isPurchase ? ledger.knownSpelling(_category.text) : null,
       detail: _clean(_detail.text),
@@ -292,15 +302,19 @@ class _EntryFormViewState extends State<EntryFormView> {
                       ListenableBuilder(
                         listenable: _amount,
                         builder: (context, _) {
-                          final typed = int.tryParse(_amount.text);
+                          final typed = AmountFormat.parse(_amount.text);
                           return TextFormField(
                             key: const Key('amount'),
                             controller: _amount,
                             enabled: !locked,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(12),
+                              FilteringTextInputFormatter.allow(
+                                RegExp('[0-9.,]'),
+                              ),
+                              LengthLimitingTextInputFormatter(16),
                             ],
                             decoration: InputDecoration(
                               labelText: l10n.amountLabel,
@@ -309,12 +323,12 @@ class _EntryFormViewState extends State<EntryFormView> {
                               helperText: typed == null || typed <= 0
                                   ? l10n.amountHelper
                                   : l10n.amountPreview(
-                                      l10n.formatAmount(typed),
+                                      context.amounts.formatTyped(typed),
                                     ),
                               border: const OutlineInputBorder(),
                             ),
                             validator: (text) {
-                              final value = int.tryParse(text ?? '');
+                              final value = AmountFormat.parse(text ?? '');
                               return value == null || value <= 0
                                   ? l10n.amountInvalid
                                   : null;

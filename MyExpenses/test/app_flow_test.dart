@@ -235,6 +235,59 @@ void main() {
     expect(find.text('They owe you 100'), findsOneWidget);
   });
 
+  testWidgets('cents: typed, rounded down when hidden, shown when on', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    // Type 12.5. The preview shows the cents, even though cents are hidden.
+    await tester.tap(find.text('Book club'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add entry'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '12.5');
+    await tester.pump();
+    expect(find.text('You entered 12.50'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+
+    // 80 + 12.50 = 92.50, shown rounded down.
+    expect(find.text('They owe you 92'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+
+    // Turn cents on in the settings: every amount shows its cents at once.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('They owe you 92'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('show-cents')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('They owe you 92.50'), findsOneWidget);
+    expect(find.text('12.50'), findsOneWidget);
+
+    // Settle up fills in the exact balance, cents included.
+    await tester.tap(find.text('Book club'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settle-up')));
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester, 'amount'), '92.50');
+    expect(find.text('You entered 92.50'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Settled'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // The setting stays after the app is reopened.
+    await _reopenApp(tester);
+    expect(find.text('80.00'), findsOneWidget);
+  });
+
   testWidgets('the language changes at once and stays after reopening', (
     tester,
   ) async {

@@ -113,7 +113,7 @@ class HistoryView extends StatelessWidget {
                               ListTile(
                                 title: Text(l10n.formatMonth(e.key)),
                                 trailing: Text(
-                                  l10n.formatAmount(e.value),
+                                  context.amounts.format(e.value),
                                   style: amountStyle,
                                 ),
                               ),
@@ -122,7 +122,7 @@ class HistoryView extends StatelessWidget {
                                 title: Text(l10n.dateNotRecorded),
                                 subtitle: Text(l10n.notInMonthlyTotals),
                                 trailing: Text(
-                                  l10n.formatAmount(
+                                  context.amounts.format(
                                     history.undatedSpendingMinor,
                                   ),
                                   style: amountStyle,

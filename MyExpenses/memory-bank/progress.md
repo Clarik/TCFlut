@@ -33,6 +33,14 @@ Total: 60 tests, `flutter analyze` clean.
 
 Total: 70 tests, `flutter analyze` clean.
 
+## Fourth round (2026-11-26): tools, cents, setup guide
+
+- [x] Android SDK + JDK 21 installed in the home folder, PATH in `~/.bashrc` (user: "You can install the android sdk and the flutter").
+- [x] Cents: amounts are whole cents now; "Show cents" switch in the settings (off = rounded down on screen, user's words: ".floor that value on the show if the settings is off"). One-time upgrade of old saved data (x100). Tests: `amount_format_test.dart` (5), repo cents group (3), app flow cents test.
+- [x] `PJ/README.md`: setup guide for a new PC (user asked for it).
+
+Total: 79 tests, `flutter analyze` clean.
+
 ## Section 4 checks
 
 | Check | Covered by |

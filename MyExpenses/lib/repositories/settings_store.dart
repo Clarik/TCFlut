@@ -6,6 +6,7 @@ class SettingsStore {
   SettingsStore(this._prefs);
 
   static const _languageKey = 'settings.language';
+  static const _showCentsKey = 'settings.show_cents';
 
   final SharedPreferences _prefs;
 
@@ -17,4 +18,9 @@ class SettingsStore {
 
   Future<void> saveLanguage(String code) =>
       _prefs.setString(_languageKey, code);
+
+  /// Off until the user turns it on.
+  bool loadShowCents() => _prefs.getBool(_showCentsKey) ?? false;
+
+  Future<void> saveShowCents(bool show) => _prefs.setBool(_showCentsKey, show);
 }

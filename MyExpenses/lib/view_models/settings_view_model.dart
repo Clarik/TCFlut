@@ -22,13 +22,16 @@ enum AppLanguage {
   }
 }
 
-/// The app language. Until the user picks one, the app follows the device.
+/// The app language and how amounts are shown. Until the user picks a
+/// language, the app follows the device.
 class SettingsViewModel extends ChangeNotifier {
   SettingsViewModel(this._store)
-    : _language = AppLanguage.fromCode(_store.loadLanguage());
+    : _language = AppLanguage.fromCode(_store.loadLanguage()),
+      _showCents = _store.loadShowCents();
 
   final SettingsStore _store;
   AppLanguage? _language;
+  bool _showCents;
 
   /// Null means "follow the device".
   AppLanguage? get language => _language;
@@ -38,5 +41,16 @@ class SettingsViewModel extends ChangeNotifier {
     _language = language;
     notifyListeners();
     await _store.saveLanguage(language.code);
+  }
+
+  /// Off: amounts are rounded down to whole numbers on screen. The saved
+  /// amounts keep their cents either way.
+  bool get showCents => _showCents;
+
+  Future<void> setShowCents(bool show) async {
+    if (show == _showCents) return;
+    _showCents = show;
+    notifyListeners();
+    await _store.saveShowCents(show);
   }
 }

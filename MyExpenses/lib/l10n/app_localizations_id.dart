@@ -16,6 +16,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsLanguage => 'Bahasa';
 
   @override
+  String get settingsAmounts => 'Nominal';
+
+  @override
+  String get settingsShowCents => 'Tampilkan sen';
+
+  @override
+  String get settingsShowCentsHint =>
+      'Jika mati, nominal dibulatkan ke bawah ke angka bulat.';
+
+  @override
   String get close => 'Tutup';
 
   @override
@@ -339,7 +349,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get amountLabel => 'Jumlah';
 
   @override
-  String get amountHelper => 'Bilangan bulat';
+  String get amountHelper => 'Bilangan bulat, atau dengan sen seperti 12,50';
 
   @override
   String amountPreview(String amount) {
@@ -347,7 +357,8 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get amountInvalid => 'Masukkan jumlah di atas nol.';
+  String get amountInvalid =>
+      'Masukkan jumlah di atas nol, seperti 1500 atau 12,50.';
 
   @override
   String get dateOptional => 'Tanggal (opsional)';

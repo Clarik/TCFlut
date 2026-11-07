@@ -31,13 +31,10 @@ void main() {
     }
   });
 
-  test('numbers and dates follow the language', () async {
+  test('dates follow the language', () async {
     await initializeDateFormatting();
     final en = lookupAppLocalizations(const Locale('en'));
     final id = lookupAppLocalizations(const Locale('id'));
-    expect(en.formatAmount(1500000), '1,500,000');
-    expect(id.formatAmount(1500000), '1.500.000');
-    expect(en.formatAmount(-1200), '-1,200');
     expect(en.formatDate('2026-08-05'), '5 Aug 2026');
     expect(id.formatDate('2026-08-05'), '5 Agu 2026');
     expect(en.formatMonth('2026-05'), 'May 2026');

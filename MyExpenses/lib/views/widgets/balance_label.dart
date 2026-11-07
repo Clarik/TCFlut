@@ -6,12 +6,13 @@ import 'l10n.dart';
 /// screen. On a member's screen: "You owe Rik 50" or "Rik owes you 100".
 String balanceText(
   AppLocalizations l10n,
+  AmountFormat amounts,
   int balanceMinor, {
   required bool ownerView,
   required String ownerName,
 }) {
   if (balanceMinor == 0) return l10n.balanceSettled;
-  final amount = l10n.formatAmount(balanceMinor.abs());
+  final amount = amounts.format(balanceMinor.abs());
   if (ownerView) {
     return balanceMinor > 0
         ? l10n.balanceTheyOweYou(amount)
@@ -49,6 +50,7 @@ class BalanceLabel extends StatelessWidget {
     return Text(
       balanceText(
         context.l10n,
+        context.amounts,
         balanceMinor,
         ownerView: ownerView,
         ownerName: ownerName,

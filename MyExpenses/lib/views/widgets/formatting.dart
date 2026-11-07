@@ -2,13 +2,9 @@ import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
 
-/// Numbers and dates in the app language. English: "1,500,000" and
-/// "26 Nov 2026". Indonesian: "1.500.000" and "26 Nov 2026".
+/// Dates in the app language: "26 Nov 2026" (English) or "26 Nov 2026"
+/// (Indonesian, with Indonesian month names). Amounts: see `AmountFormat`.
 extension Formats on AppLocalizations {
-  /// Amounts are whole numbers in the smallest unit.
-  String formatAmount(int amountMinor) =>
-      NumberFormat.decimalPattern(localeName).format(amountMinor);
-
   /// "2026-11-26" -> "26 Nov 2026".
   String formatDate(String isoDate) =>
       DateFormat('d MMM y', localeName).format(DateTime.parse(isoDate));

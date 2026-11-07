@@ -6,7 +6,7 @@ This is the **local mode** from [`../Local_First_Plan.md`](../Local_First_Plan.m
 
 ## Run
 
-Needs Flutter 3.50 or later.
+Needs Flutter 3.50 or later. To set up a new PC from scratch (Flutter, Java, Android SDK), see [`../README.md`](../README.md).
 
 ```
 flutter pub get
@@ -22,6 +22,17 @@ Keep the same port between runs. The web version saves data per address.
 The app is in English and Indonesian (Bahasa Indonesia). Use the gear at the top right of the sign-in screen or the dashboard to change it. The choice is saved on the device. Until you pick one, the app follows the device language, and any other device language gets English. Numbers and dates follow the language too: `1,500,000` in English, `1.500.000` in Indonesian.
 
 The texts are in `lib/l10n/app_en.arb` and `lib/l10n/app_id.arb`. After you change them, `flutter pub get` (or any `flutter run`, `flutter build`, or `flutter test`) makes `lib/l10n/app_localizations*.dart` again. Add every new text to both files: `test/l10n_test.dart` fails when one is missing.
+
+## Amounts and cents
+
+Amounts can have cents: type `12.50` or `12,50` (both work in either language, at most 2 digits after the point). The form shows "You entered 12.50" so you can check it.
+
+The gear has a **Show cents** switch (off by default):
+
+- **On:** every amount shows its cents, like `1,500.50` (English) or `1.500,50` (Indonesian).
+- **Off:** amounts are rounded down to whole numbers on screen, like `1,500`. The saved amount keeps its cents, and balances still count them. Only the display changes. The "You entered" preview still shows typed cents.
+
+Amounts are saved as whole cents (`amount_minor`: `1250` means 12.50). Data saved before cents were added (whole units) is multiplied by 100 once, when the app starts (`LocalStore.upgrade`, marked by the `local.amount_unit` key). An import of old records later must also save cents.
 
 ## Handy actions
 
@@ -56,10 +67,11 @@ flutter test
 ```
 
 - `test/balance_rules_test.dart` runs the shared cases in `test/fixtures/balance_cases.json`. The server version must pass the same file later.
-- `test/local_ledger_repository_test.dart`: access, input checks, request IDs, voids, remove and restore (with a test clock for the 24 hours), saved data.
+- `test/local_ledger_repository_test.dart`: access, input checks, request IDs, voids, remove and restore (with a test clock for the 24 hours), cents and the one-time upgrade of old data, saved data.
 - `test/ledger_view_model_test.dart`: retry keeps the request ID; the shown balance comes from the repository; remove and restore.
-- `test/app_flow_test.dart`: the checks of section 4 through the real screens, plus the language setting, Settle up, Fix this entry, remove with Undo and Recently deleted, category suggestions, the amount preview, and sign-in with Enter.
-- `test/l10n_test.dart`: both languages have the same texts and placeholders; numbers and dates follow the language.
+- `test/app_flow_test.dart`: the checks of section 4 through the real screens, plus the language setting, Show cents, Settle up, Fix this entry, remove with Undo and Recently deleted, category suggestions, the amount preview, and sign-in with Enter.
+- `test/l10n_test.dart`: both languages have the same texts and placeholders; dates follow the language.
+- `test/amount_format_test.dart`: amounts with and without cents in both languages, rounding down, and reading typed amounts.
 
 ## Layout
 

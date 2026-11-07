@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../view_models/settings_view_model.dart';
 import 'l10n.dart';
 
-/// The gear at the top right. Opens the settings, where the user picks the
-/// app language.
+/// The gear at the top right. Opens the settings: the app language, and
+/// whether amounts show cents.
 class SettingsButton extends StatelessWidget {
   const SettingsButton({super.key, required this.settings});
 
@@ -37,16 +37,14 @@ class _SettingsDialog extends StatelessWidget {
         settings.language ??
         AppLanguage.fromCode(l10n.localeName) ??
         AppLanguage.english;
+    final heading = Theme.of(context).textTheme.titleSmall;
     return AlertDialog(
       title: Text(l10n.settingsTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.settingsLanguage,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
+          Text(l10n.settingsLanguage, style: heading),
           const SizedBox(height: 8),
           RadioGroup<AppLanguage>(
             groupValue: current,
@@ -65,6 +63,19 @@ class _SettingsDialog extends StatelessWidget {
                     title: Text(language.nativeName),
                   ),
               ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(l10n.settingsAmounts, style: heading),
+          ListenableBuilder(
+            listenable: settings,
+            builder: (context, _) => SwitchListTile(
+              key: const Key('show-cents'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.settingsShowCents),
+              subtitle: Text(l10n.settingsShowCentsHint),
+              value: settings.showCents,
+              onChanged: settings.setShowCents,
             ),
           ),
         ],

@@ -16,6 +16,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguage => 'Language';
 
   @override
+  String get settingsAmounts => 'Amounts';
+
+  @override
+  String get settingsShowCents => 'Show cents';
+
+  @override
+  String get settingsShowCentsHint =>
+      'When off, amounts are rounded down to whole numbers.';
+
+  @override
   String get close => 'Close';
 
   @override
@@ -339,7 +349,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amountLabel => 'Amount';
 
   @override
-  String get amountHelper => 'Whole number';
+  String get amountHelper => 'Whole number, or with cents like 12.50';
 
   @override
   String amountPreview(String amount) {
@@ -347,7 +357,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get amountInvalid => 'Enter an amount above zero.';
+  String get amountInvalid => 'Enter an amount above zero, like 1500 or 12.50.';
 
   @override
   String get dateOptional => 'Date (optional)';

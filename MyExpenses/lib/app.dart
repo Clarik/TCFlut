@@ -10,8 +10,8 @@ import 'views/sign_in_view.dart';
 import 'views/widgets/l10n.dart';
 
 /// Shows sign-in, access denied, or the dashboard. Loads the accounts after
-/// sign-in and clears every record on sign-out. Shows the language from
-/// [settings].
+/// sign-in and clears every record on sign-out. Shows the language and
+/// the cents setting from [settings].
 class MyExpensesApp extends StatefulWidget {
   const MyExpensesApp({
     super.key,
@@ -86,6 +86,8 @@ class _MyExpensesAppState extends State<MyExpensesApp> {
           AppLocalizations.delegate,
           ...GlobalMaterialLocalizations.delegates,
         ],
+        builder: (context, child) =>
+            AmountSettings(showCents: widget.settings.showCents, child: child!),
         home: ListenableBuilder(
           listenable: widget.auth,
           builder: (context, _) => switch (widget.auth.status) {

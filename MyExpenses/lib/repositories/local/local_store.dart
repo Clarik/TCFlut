@@ -14,12 +14,20 @@ import 'sample_data.dart';
 class LocalStore {
   LocalStore(this._prefs);
 
-  static Future<LocalStore> open() async =>
-      LocalStore(await SharedPreferences.getInstance());
+  static Future<LocalStore> open() async {
+    final store = LocalStore(await SharedPreferences.getInstance());
+    await store.upgrade();
+    return store;
+  }
 
   static const _accountsKey = 'local.accounts';
   static const _transactionsKey = 'local.transactions';
   static const _deletedKey = 'local.deleted';
+
+  /// Says which unit the saved amounts use. Missing: whole units (before
+  /// cents were added).
+  static const _amountUnitKey = 'local.amount_unit';
+  static const _cents = 'cent';
   static const _sessionKey = 'local.session_user_id';
 
   final SharedPreferences _prefs;
@@ -45,6 +53,36 @@ class LocalStore {
 
   Future<void> saveDeleted(List<DeletedRecord> records) =>
       _writeList(_deletedKey, records.map((r) => r.toJson()));
+
+  /// Data saved before cents were added holds whole units. Multiplies its
+  /// amounts by 100, once. Then marks the data as cents, also when there
+  /// is no data yet, so new entries are never multiplied.
+  Future<void> upgrade() async {
+    if (_prefs.getString(_amountUnitKey) == _cents) return;
+    if (_prefs.containsKey(_transactionsKey)) {
+      await _writeList(_transactionsKey, [
+        for (final row in _readList(_transactionsKey, const [])) _toCents(row),
+      ]);
+    }
+    if (_prefs.containsKey(_deletedKey)) {
+      await _writeList(_deletedKey, [
+        for (final record in _readList(_deletedKey, const []))
+          {
+            ...record,
+            'rows': [
+              for (final row in (record['rows'] as List)) _toCents(row as Map),
+            ],
+          },
+      ]);
+    }
+    await _prefs.setString(_amountUnitKey, _cents);
+  }
+
+  static Map<String, dynamic> _toCents(Map<dynamic, dynamic> row) => {
+    ...row.cast<String, dynamic>(),
+    'amount_minor': (row['amount_minor'] as int) * 100,
+    'balance_delta_minor': (row['balance_delta_minor'] as int) * 100,
+  };
 
   String? loadSessionUserId() => _prefs.getString(_sessionKey);
 

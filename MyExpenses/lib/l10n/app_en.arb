@@ -3,6 +3,9 @@
 
   "settingsTitle": "Settings",
   "settingsLanguage": "Language",
+  "settingsAmounts": "Amounts",
+  "settingsShowCents": "Show cents",
+  "settingsShowCentsHint": "When off, amounts are rounded down to whole numbers.",
   "close": "Close",
   "cancel": "Cancel",
   "retry": "Retry",
@@ -175,14 +178,14 @@
   "fixEntryNote": "Saving voids the old entry and saves this one. The old entry stays in history, marked as voided.",
   "whatHappened": "What happened",
   "amountLabel": "Amount",
-  "amountHelper": "Whole number",
+  "amountHelper": "Whole number, or with cents like 12.50",
   "amountPreview": "You entered {amount}",
   "@amountPreview": {
     "placeholders": {
       "amount": {"type": "String"}
     }
   },
-  "amountInvalid": "Enter an amount above zero.",
+  "amountInvalid": "Enter an amount above zero, like 1500 or 12.50.",
   "dateOptional": "Date (optional)",
   "dateNotRecorded": "Date not recorded",
   "setDate": "Set date",

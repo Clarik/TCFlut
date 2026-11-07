@@ -110,6 +110,24 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get settingsLanguage;
 
+  /// No description provided for @settingsAmounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts'**
+  String get settingsAmounts;
+
+  /// No description provided for @settingsShowCents.
+  ///
+  /// In en, this message translates to:
+  /// **'Show cents'**
+  String get settingsShowCents;
+
+  /// No description provided for @settingsShowCentsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, amounts are rounded down to whole numbers.'**
+  String get settingsShowCentsHint;
+
   /// No description provided for @close.
   ///
   /// In en, this message translates to:
@@ -671,7 +689,7 @@ abstract class AppLocalizations {
   /// No description provided for @amountHelper.
   ///
   /// In en, this message translates to:
-  /// **'Whole number'**
+  /// **'Whole number, or with cents like 12.50'**
   String get amountHelper;
 
   /// No description provided for @amountPreview.
@@ -683,7 +701,7 @@ abstract class AppLocalizations {
   /// No description provided for @amountInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Enter an amount above zero.'**
+  /// **'Enter an amount above zero, like 1500 or 12.50.'**
   String get amountInvalid;
 
   /// No description provided for @dateOptional.

@@ -81,7 +81,10 @@ class EntryTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(l10n.formatAmount(entry.amountMinor), style: amountStyle),
+              Text(
+                context.amounts.format(entry.amountMinor),
+                style: amountStyle,
+              ),
               if (item.voided)
                 Text(
                   l10n.entryVoided,

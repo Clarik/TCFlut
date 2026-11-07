@@ -126,7 +126,7 @@ class _DeletedTile extends StatelessWidget {
       entry.occurredOn == null
           ? l10n.dateNotRecorded
           : l10n.formatDate(entry.occurredOn!),
-      l10n.formatAmount(entry.amountMinor),
+      context.amounts.format(entry.amountMinor),
       if (deleted.item.voided) l10n.entryVoided,
     ];
     final left = deleted.expiresAt.difference(now);
