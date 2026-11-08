@@ -82,11 +82,27 @@ class LocalLedgerRepository implements LedgerRepository {
   Future<AccountHistory> listTransactions({
     required String accountId,
     String? month,
+    String? from,
+    String? to,
   }) async {
     _authorize();
     final account = _requireAccount(accountId);
     if (month != null && !isValidIsoMonth(month)) {
       throw _invalid('The month must look like 2026-11.');
+    }
+    if ((from == null) != (to == null)) {
+      throw _invalid('A date range needs a start and an end.');
+    }
+    if (from != null && to != null) {
+      if (month != null) {
+        throw _invalid('Ask for a month or a date range, not both.');
+      }
+      if (!isValidIsoDate(from) || !isValidIsoDate(to)) {
+        throw _invalid('Dates must look like 2026-11-26.');
+      }
+      if (from.compareTo(to) > 0) {
+        throw _invalid('The start date must not be after the end date.');
+      }
     }
     final entries = _store.loadEntries();
     final categories = _store.loadCategories();
@@ -95,6 +111,15 @@ class LocalLedgerRepository implements LedgerRepository {
       for (final e in uniqueById(entries))
         if (e.accountId == account.id) e,
     ];
+
+    final hasPeriod = month != null || from != null;
+    // ISO dates sort like text, so a text compare is a date compare.
+    bool inPeriod(LedgerEntry e) {
+      final date = e.occurredOn;
+      if (date == null) return false;
+      if (month != null) return e.month == month;
+      return date.compareTo(from!) >= 0 && date.compareTo(to!) <= 0;
+    }
 
     final dated = [
       for (final e in own)
@@ -106,7 +131,7 @@ class LocalLedgerRepository implements LedgerRepository {
     ]..sort((a, b) => b.entry.recordedAt.compareTo(a.entry.recordedAt));
     final months = {for (final i in dated) i.entry.month!}.toList()
       ..sort((a, b) => b.compareTo(a));
-    final counted = month == null ? own : own.where((e) => e.month == month);
+    final counted = hasPeriod ? own.where(inPeriod) : own;
 
     return AccountHistory(
       summary: AccountSummary(
@@ -115,7 +140,7 @@ class LocalLedgerRepository implements LedgerRepository {
       ),
       entries: [
         for (final i in dated)
-          if (month == null || i.entry.month == month) i,
+          if (!hasPeriod || inPeriod(i.entry)) i,
       ],
       undatedEntries: undated,
       months: months,

@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_expenses/app.dart';
+import 'package:my_expenses/app_themes.dart';
 import 'package:my_expenses/models/entry_kind.dart';
 import 'package:my_expenses/repositories/local/local_auth_repository.dart';
 import 'package:my_expenses/repositories/local/local_ledger_repository.dart';
@@ -351,25 +352,321 @@ void main() {
     expect(find.text('Sam owes you 12.50'), findsOneWidget);
     expect(find.text('Mom owes you 400,000.00'), findsOneWidget);
 
-    // Settle up fills in the exact balance, cents included, as money Sam
-    // sends you.
+    // Settle records the exact balance at once, cents included, as money
+    // Sam sent you. Undo takes it back.
     await tester.tap(find.text('Sam'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('settle-up')));
+    await tester.tap(find.byKey(const Key('settle')));
     await tester.pumpAndSettle();
-    expect(_kind(tester), EntryKind.received);
-    expect(_fieldText(tester, 'amount'), '12.50');
-    expect(find.text('You entered 12.50'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('save')));
+    expect(find.text('Recorded: Sam sent you 12.50. Settled.'), findsOneWidget);
+    expect(find.text('Settled'), findsOneWidget);
+    expect(find.text('Sam sent you'), findsOneWidget);
+    expect(find.byKey(const Key('settle')), findsNothing);
+
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settle undone.'), findsOneWidget);
+    expect(find.text('Sam owes you 12.50'), findsOneWidget);
+    expect(find.text('Sam sent you'), findsNothing);
+
+    // Settle again and keep it.
+    await tester.tap(find.byKey(const Key('settle')));
     await tester.pumpAndSettle();
     expect(find.text('Settled'), findsOneWidget);
-    expect(find.byKey(const Key('settle-up')), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     // The setting stays after the app is reopened.
     await _reopenApp(tester);
     expect(find.text('Mom owes you 400,000.00'), findsOneWidget);
+  });
+
+  testWidgets('settle from the main screen: colors, lost reply, undo', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    final tools = await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    // "Owes you" uses the normal text color, "You owe" is red.
+    final colors = Theme.of(tester.element(find.text('Mom owes you 400,000')))
+        .colorScheme;
+    expect(_textColor(tester, 'Mom owes you 400,000'), colors.onSurface);
+    expect(_textColor(tester, 'You owe Rina 200,000'), colors.error);
+    expect(_textColor(tester, 'Settled'), colors.onSurfaceVariant);
+    // Sam is settled: no Settle button.
+    expect(find.byKey(const ValueKey('settle-acc-sam')), findsNothing);
+
+    // You owe Rina: Settle records that you sent her the money. The reply
+    // is lost; Retry sends the same request, so it is counted once.
+    tools.loseNextReply();
+    await tester.tap(find.byKey(const ValueKey('settle-acc-rina')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No reply from the server'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Retry'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Recorded: you sent Rina 200,000. Settled.'),
+      findsOneWidget,
+    );
+    expect(find.text('Settled'), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('settle-acc-rina')), findsNothing);
+
+    // Undo: the balance is back, and the entry is in Recently deleted.
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settle undone.'), findsOneWidget);
+    expect(find.text('You owe Rina 200,000'), findsOneWidget);
+    // Let the message with Undo go away.
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    await _openSettingsPage(tester, 'recently-deleted');
+    expect(find.text('You sent Rina'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Rina's own screen: one tap settles it, and the new entry is listed
+    // once, with no category.
+    await tester.tap(find.text('Rina'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settle')));
+    await tester.pumpAndSettle();
+    expect(find.text('Settled'), findsOneWidget);
+    expect(find.text('You sent Rina'), findsOneWidget);
+  });
+
+  testWidgets('sort the entries and pick a date range', (tester) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+
+    // Add 20 with no date. Mom's other entries: 100,000 on 15 Nov and
+    // 500,000 on 3 Nov.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('clear-date')));
+    await tester.enterText(find.byKey(const Key('amount')), '20');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+
+    Future<void> sortBy(String order) async {
+      await tester.tap(find.byKey(const Key('sort')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('sort-$order')));
+      await tester.pumpAndSettle();
+    }
+
+    // Newest date first by default; undated entries last.
+    expect(_topToBottom(tester, ['20', '500,000', '100,000']), [
+      '100,000',
+      '500,000',
+      '20',
+    ]);
+    await sortBy('recentlyAdded');
+    expect(_topToBottom(tester, ['20', '500,000', '100,000']), [
+      '20',
+      '100,000',
+      '500,000',
+    ]);
+    await sortBy('oldestDate');
+    expect(_topToBottom(tester, ['20', '500,000', '100,000']), [
+      '500,000',
+      '100,000',
+      '20',
+    ]);
+
+    // The history uses the same order.
+    await tester.tap(find.text('Full history'));
+    await tester.pumpAndSettle();
+    expect(_topToBottom(tester, ['500,000', '100,000']), [
+      '500,000',
+      '100,000',
+    ]);
+
+    // Pick 1 to 10 November: only the 500,000 is in it.
+    await tester.tap(find.byKey(const Key('month')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Date range…').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Switch to input'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Start Date'),
+      '11/1/2026',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'End Date'),
+      '11/10/2026',
+    );
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Entries from 1 Nov 2026 to 10 Nov 2026'), findsOneWidget);
+    expect(find.text('1 Nov 2026 – 10 Nov 2026'), findsOneWidget);
+    expect(find.text('500,000'), findsOneWidget);
+    expect(find.text('100,000'), findsNothing);
+    expect(_totalText(tester, 'Bills'), 'You sent 500,000');
+    expect(find.byKey(const ValueKey('total-named-Pay back')), findsNothing);
+    // The undated entry is still listed apart.
+    expect(find.text('20'), findsOneWidget);
+
+    // Back to all months.
+    await tester.tap(find.byKey(const Key('month')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All months').last);
+    await tester.pumpAndSettle();
+    expect(find.text('100,000'), findsOneWidget);
+  });
+
+  testWidgets('phone width: long names and the largest amounts fit', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    // A 100-letter name, the longest allowed.
+    final longName = 'Bartholomew ' * 8 + 'Kim';
+    await tester.tap(find.byKey(const Key('add-person')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('account-name')), longName);
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.pumpAndSettle();
+
+    // Turn cents on, so the amounts are as long as they get.
+    await tester.tap(find.byKey(const Key('settings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('show-cents')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('show-cents')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    // The largest amount, twice: the balance is above the largest amount
+    // one entry may have.
+    await tester.tap(find.text(longName));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      await _addEntry(tester, button: 'send', amount: '999999999999.99');
+    }
+    expect(find.textContaining('1,999,999,999,999.98'), findsOneWidget);
+
+    // Settle cannot record more than one entry may have: the server says
+    // no, and nothing changes.
+    await tester.ensureVisible(find.byKey(const Key('settle')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('settle')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'The server did not accept this. Check the values and try again.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('1,999,999,999,999.98'), findsOneWidget);
+
+    // The history with a date range, and the sort menu.
+    await tester.tap(find.byTooltip('Full history'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('month')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Date range…').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Switch to input'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Start Date'),
+      '1/1/2000',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'End Date'),
+      '12/31/2030',
+    );
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Entries from 1 Jan 2000 to 31 Dec 2030'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sort-recentlyAdded')));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // The main screen with a Settle button next to the long name.
+    expect(
+      find.byKey(ValueKey('settle-${_accountId(tester, longName)}')),
+      findsOneWidget,
+    );
+
+    // Indonesian texts are longer.
+    await _pickLanguage(tester, 'Bahasa Indonesia');
+    await tester.tap(find.text(longName));
+    await tester.pumpAndSettle();
+    expect(find.text('Lunasi'), findsOneWidget);
+    await tester.tap(find.byTooltip('Riwayat lengkap'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('month')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rentang tanggal…').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sort-oldestDate')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tanggal terlama dulu'), findsNothing);
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('theme-ocean')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('theme-ocean')));
+    await tester.pumpAndSettle();
+    expect(find.text('Samudra'), findsOneWidget);
+  });
+
+  testWidgets('the theme changes at once and stays after reopening', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    MaterialApp app() => tester.widget<MaterialApp>(find.byType(MaterialApp));
+    Color page() =>
+        Theme.of(tester.element(find.byKey(const Key('email'))))
+            .colorScheme
+            .surface;
+
+    expect(app().themeMode, ThemeMode.system);
+    await tester.tap(find.byKey(const Key('settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('theme-ocean')));
+    await tester.pumpAndSettle();
+    expect(app().theme, same(oceanTheme));
+    expect(page(), const Color(0xFFEAF4FB));
+
+    // The settings stay open, so the user can try another one.
+    await tester.tap(find.byKey(const Key('theme-dark')));
+    await tester.pumpAndSettle();
+    expect(app().themeMode, ThemeMode.dark);
+    expect(
+      Theme.of(tester.element(find.byKey(const Key('email')))).brightness,
+      Brightness.dark,
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await _reopenApp(tester);
+    expect(app().themeMode, ThemeMode.dark);
   });
 
   testWidgets('the language changes at once and stays after reopening', (
@@ -534,6 +831,27 @@ String _totalText(WidgetTester tester, String category) => tester
     )
     .data!;
 
+/// The ID of the person card that shows [name].
+String _accountId(WidgetTester tester, String name) {
+  final card = tester.widget<ListTile>(
+    find.ancestor(of: find.text(name), matching: find.byType(ListTile)),
+  );
+  return (card.key! as ValueKey<String>).value.substring('account-'.length);
+}
+
+/// The color of the text [text].
+Color? _textColor(WidgetTester tester, String text) =>
+    tester.widget<Text>(find.text(text)).style?.color;
+
+/// [texts] as they appear on screen, from top to bottom.
+List<String> _topToBottom(WidgetTester tester, List<String> texts) =>
+    [...texts]..sort(
+      (a, b) => tester
+          .getTopLeft(find.text(a))
+          .dy
+          .compareTo(tester.getTopLeft(find.text(b)).dy),
+    );
+
 /// Opens a page from the settings dialog on the main screen.
 Future<void> _openSettingsPage(WidgetTester tester, String key) async {
   await tester.tap(find.byKey(const Key('settings')));
@@ -566,9 +884,14 @@ Future<void> _addEntry(
   required String button,
   required String amount,
 }) async {
+  await tester.ensureVisible(find.byKey(Key(button)));
+  await tester.pump();
   await tester.tap(find.byKey(Key(button)));
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('amount')), amount);
+  // On a phone the Save button can be below the screen edge.
+  await tester.ensureVisible(find.byKey(const Key('save')));
+  await tester.pump();
   await tester.tap(find.byKey(const Key('save')));
   await tester.pumpAndSettle();
 }

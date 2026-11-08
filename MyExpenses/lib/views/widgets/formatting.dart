@@ -19,3 +19,18 @@ String toIsoDate(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-'
     '${date.month.toString().padLeft(2, '0')}-'
     '${date.day.toString().padLeft(2, '0')}';
+
+/// The first and last day a date picker offers: 1 Jan 2000 to the end of
+/// five years from now. Widened to include [dates], so an entry with an
+/// older or later date still opens the picker (it requires its start date
+/// to be inside these limits).
+({DateTime first, DateTime last}) pickerLimits(Iterable<DateTime> dates) {
+  var first = DateTime(2000);
+  var last = DateTime(DateTime.now().year + 5, 12, 31);
+  for (final date in dates) {
+    final day = DateTime(date.year, date.month, date.day);
+    if (day.isBefore(first)) first = day;
+    if (day.isAfter(last)) last = day;
+  }
+  return (first: first, last: last);
+}

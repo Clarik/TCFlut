@@ -35,16 +35,12 @@ class EntryFormView extends StatefulWidget {
     required this.ledger,
     required this.account,
     this.initialKind = EntryKind.sent,
-    this.initialAmountMinor,
     this.editing,
   });
 
   final LedgerViewModel ledger;
   final TrackedAccount account;
   final EntryKind initialKind;
-
-  /// Fills in the amount, as Settle up does.
-  final int? initialAmountMinor;
 
   /// The entry being edited. The form starts with its values.
   final LedgerEntry? editing;
@@ -90,7 +86,7 @@ class _EntryFormViewState extends State<EntryFormView> {
     // Once: the text uses the language's decimal separator, like "12,50".
     if (_amountFilled) return;
     _amountFilled = true;
-    final start = widget.editing?.amountMinor ?? widget.initialAmountMinor;
+    final start = widget.editing?.amountMinor;
     if (start != null) _amount.text = context.amounts.toInput(start);
   }
 
@@ -115,12 +111,13 @@ class _EntryFormViewState extends State<EntryFormView> {
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
+    final initial = _date == null ? DateTime.now() : DateTime.parse(_date!);
+    final limits = pickerLimits([initial]);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _date == null ? now : DateTime.parse(_date!),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(now.year + 5),
+      initialDate: initial,
+      firstDate: limits.first,
+      lastDate: limits.last,
     );
     if (picked == null) return;
     setState(() => _date = toIsoDate(picked));

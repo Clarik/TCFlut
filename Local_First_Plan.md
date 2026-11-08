@@ -104,6 +104,8 @@ To go online, you add `remote/` classes and change one line in `main.dart`.
 | Save with **Food**, then with **Transport**. | The category list starts with **Transport**. |
 | Delete **Food**. Then add **food**. | Its entries show **Deleted category**, then **food**. |
 | History for one month. | One total per category, with **You sent** and **Rina sent** apart. |
+| History for a date range. | Only entries from the first to the last day, both included. |
+| **Settle**, then **Undo**. | **Settled**, then the old balance. The entry is in **Recently deleted**. |
 | Open the app with data saved by an older version (the seven old entry types). | The old test data is replaced once by the new sample data. |
 | Close and reopen the app. | Data is still there (saved by `shared_preferences`). |
 | Sign out. | Screen clears and returns to sign-in. |

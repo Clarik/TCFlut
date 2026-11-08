@@ -139,6 +139,10 @@ class RestoreEntryRequest extends WriteRequest {
   int get hashCode => entryId.hashCode;
 }
 
+/// A history period from [from] to [to], both `YYYY-MM-DD`, both days
+/// included.
+typedef DateRange = ({String from, String to});
+
 /// A write that is saving, or that got no reply. It keeps its request ID,
 /// so a retry is counted once by the server.
 @immutable
@@ -178,6 +182,7 @@ class LedgerViewModel extends ChangeNotifier {
 
   String? _accountId;
   String? _month;
+  DateRange? _range;
   AccountHistory? _history;
   bool _loadingHistory = false;
   LedgerProblem? _historyError;
@@ -217,7 +222,16 @@ class LedgerViewModel extends ChangeNotifier {
   // --- Open person ---
 
   String? get openAccountId => _accountId;
+
+  /// The month the history shows, or null.
   String? get month => _month;
+
+  /// The date range the history shows, or null. Only one of [month] and
+  /// [range] is set at a time.
+  DateRange? get range => _range;
+
+  /// True when the history shows one month or one date range.
+  bool get hasPeriod => _month != null || _range != null;
   AccountHistory? get history => _history;
   bool get loadingHistory => _loadingHistory;
   LedgerProblem? get historyError => _historyError;
@@ -288,16 +302,28 @@ class LedgerViewModel extends ChangeNotifier {
     if (_accountId != accountId) {
       _history = null;
       _month = null;
+      _range = null;
     }
     _accountId = accountId;
     await refreshHistory();
   }
 
-  /// [month] is `YYYY-MM`, or null for all months.
+  /// [month] is `YYYY-MM`, or null for all months. Clears the date range.
   Future<void> setMonth(String? month) async {
     _month = month;
+    _range = null;
     await refreshHistory();
   }
+
+  /// Shows the dated entries from `from` to `to`. Clears the month.
+  Future<void> setRange(DateRange range) async {
+    _range = range;
+    _month = null;
+    await refreshHistory();
+  }
+
+  /// Shows every entry again.
+  Future<void> showAllPeriods() => setMonth(null);
 
   Future<void> refreshHistory() async {
     final accountId = _accountId;
@@ -310,6 +336,8 @@ class LedgerViewModel extends ChangeNotifier {
       final history = await _repository.listTransactions(
         accountId: accountId,
         month: _month,
+        from: _range?.from,
+        to: _range?.to,
       );
       if (ticket != _historyTicket) return;
       _history = history;
@@ -399,7 +427,11 @@ class LedgerViewModel extends ChangeNotifier {
   Future<bool> addAccount(String displayName) =>
       _write(AddAccountRequest(displayName.trim()));
 
-  Future<bool> saveEntry(EntryDraft draft) => _write(SaveEntryRequest(draft));
+  /// [onSaved] gets the saved entry, also when a retry finds it saved.
+  Future<bool> saveEntry(
+    EntryDraft draft, {
+    void Function(LedgerEntry entry)? onSaved,
+  }) => _write(SaveEntryRequest(draft), onSaved: onSaved);
 
   /// Changes [original] to the values in [draft].
   Future<bool> editEntry(LedgerEntry original, EntryDraft draft) =>
@@ -414,10 +446,11 @@ class LedgerViewModel extends ChangeNotifier {
       _write(RestoreEntryRequest(entryId));
 
   /// Sends the write that got no reply again, with the same request ID.
-  Future<bool> retry() async {
+  /// [onSaved] works as in [saveEntry].
+  Future<bool> retry({void Function(LedgerEntry entry)? onSaved}) async {
     final pending = _pending;
     if (pending == null || saving) return false;
-    return _send(pending);
+    return _send(pending, onSaved: onSaved);
   }
 
   /// Forgets a failed write. The next save gets a new request ID.
@@ -439,6 +472,7 @@ class LedgerViewModel extends ChangeNotifier {
     _accountsError = null;
     _accountId = null;
     _month = null;
+    _range = null;
     _history = null;
     _loadingHistory = false;
     _historyError = null;
@@ -486,16 +520,22 @@ class LedgerViewModel extends ChangeNotifier {
     return true;
   }
 
-  Future<bool> _write(WriteRequest request) {
+  Future<bool> _write(
+    WriteRequest request, {
+    void Function(LedgerEntry entry)? onSaved,
+  }) {
     if (saving) return Future.value(false);
     // The same write again keeps its request ID, so it is counted once.
     final pending = _pending?.request == request
         ? _pending!
         : PendingWrite(request, _newRequestId());
-    return _send(pending);
+    return _send(pending, onSaved: onSaved);
   }
 
-  Future<bool> _send(PendingWrite pending) async {
+  Future<bool> _send(
+    PendingWrite pending, {
+    void Function(LedgerEntry entry)? onSaved,
+  }) async {
     final generation = _generation;
     _pending = pending;
     _saveStatus = SaveStatus.saving;
@@ -518,6 +558,7 @@ class LedgerViewModel extends ChangeNotifier {
             category: draft.category,
             detail: draft.detail,
           );
+          if (generation == _generation) onSaved?.call(saved.entry);
           _showBalance(draft.accountId, saved.balanceMinor);
         case EditEntryRequest(:final entryId, :final draft):
           final saved = await _repository.updateTransaction(

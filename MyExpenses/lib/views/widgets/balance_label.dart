@@ -16,6 +16,8 @@ String balanceText(
       : l10n.balanceYouOweThem(name, amount);
 }
 
+/// The balance as text. "Owes you" uses the normal text color, "You owe"
+/// is red, and "Settled" is muted.
 class BalanceLabel extends StatelessWidget {
   const BalanceLabel({
     super.key,
@@ -36,7 +38,7 @@ class BalanceLabel extends StatelessWidget {
     final color = balanceMinor == 0
         ? colors.onSurfaceVariant
         : balanceMinor > 0
-        ? colors.primary
+        ? colors.onSurface
         : colors.error;
     return Text(
       balanceText(context.l10n, context.amounts, balanceMinor, name: name),

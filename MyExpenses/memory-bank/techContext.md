@@ -18,6 +18,8 @@
 - `RadioListTile` `groupValue`/`onChanged` are deprecated: wrap the tiles in `RadioGroup<T>(groupValue:, onChanged:)`.
 - Material `Autocomplete` accepts its own `textEditingController` + `focusNode` (give both).
 - `tester.pageBack()` finds the back button by the English tooltip "Back". In Indonesian tests tap `find.byTooltip('Kembali')`.
+- Widget tests: the test font draws each letter as a wide square, so text is much wider than on a phone; a 360 px test is a hard check. After `tester.ensureVisible` call `pump()` before `tap`. Tap popup menu items by their key, and `pumpAndSettle` before checking the menu closed.
+- `showDateRangePicker` with no `initialDateRange` shows "Start Date – End Date" in a header that cannot shrink: it overflows at 360 px. Always pass a start range.
 - `package:flutter/foundation.dart` exports a `Category` class too. In files that use the app's `Category` model, import foundation with `hide Category`.
 
 ## Packages

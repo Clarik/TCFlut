@@ -3,17 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import '../models/account_summary.dart';
 import '../models/entry_kind.dart';
 import '../repositories/ledger_repository.dart';
+import '../view_models/entry_order.dart';
 import '../view_models/ledger_view_model.dart';
 import 'entry_form_view.dart';
 import 'history_view.dart';
 import 'widgets/balance_label.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/entry_labels.dart';
+import 'widgets/entry_order_button.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
+import 'widgets/settings_scope.dart';
 
-/// One person's balance, the two entry buttons, and the latest entries.
+/// One person's balance with Settle, the two entry buttons, and the first
+/// entries in the chosen order.
 class AccountView extends StatefulWidget {
   const AccountView({super.key, required this.ledger, required this.accountId});
 
@@ -33,27 +37,15 @@ class _AccountViewState extends State<AccountView> {
     );
   }
 
-  void _openForm(AccountSummary summary, EntryKind kind, {int? amountMinor}) {
+  void _openForm(AccountSummary summary, EntryKind kind) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EntryFormView(
           ledger: widget.ledger,
           account: summary.account,
           initialKind: kind,
-          initialAmountMinor: amountMinor,
         ),
       ),
-    );
-  }
-
-  /// Opens the entry that brings the balance to zero: they send you the
-  /// money when they owe you, you send it when you owe them.
-  void _settleUp(AccountSummary summary) {
-    final balance = summary.balanceMinor;
-    _openForm(
-      summary,
-      balance > 0 ? EntryKind.received : EntryKind.sent,
-      amountMinor: balance.abs(),
     );
   }
 
@@ -64,8 +56,8 @@ class _AccountViewState extends State<AccountView> {
             HistoryView(ledger: widget.ledger, accountId: widget.accountId),
       ),
     );
-    // The history screen may have picked a month. Show everything here.
-    if (widget.ledger.month != null) await widget.ledger.setMonth(null);
+    // The history screen may have picked a period. Show everything here.
+    if (widget.ledger.hasPeriod) await widget.ledger.showAllPeriods();
   }
 
   @override
@@ -81,11 +73,10 @@ class _AccountViewState extends State<AccountView> {
         final summary = history?.summary ?? ledger.summaryFor(widget.accountId);
         final latest = history == null
             ? const <HistoryItem>[]
-            : ([...history.entries, ...history.undatedEntries]..sort(
-                    (a, b) => b.entry.recordedAt.compareTo(a.entry.recordedAt),
-                  ))
-                  .take(5)
-                  .toList();
+            : sortEntries([
+                ...history.entries,
+                ...history.undatedEntries,
+              ], context.entryOrder).take(5).toList();
 
         return Scaffold(
           appBar: AppBar(
@@ -109,7 +100,7 @@ class _AccountViewState extends State<AccountView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _SummaryCard(summary: summary),
+                            _SummaryCard(summary: summary, ledger: ledger),
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
@@ -134,10 +125,16 @@ class _AccountViewState extends State<AccountView> {
                                 ),
                               ),
                             SectionHeader(
-                              l10n.latestEntries,
-                              trailing: TextButton(
-                                onPressed: _openHistory,
-                                child: Text(l10n.fullHistory),
+                              l10n.entries,
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const EntryOrderButton(),
+                                  TextButton(
+                                    onPressed: _openHistory,
+                                    child: Text(l10n.fullHistory),
+                                  ),
+                                ],
                               ),
                             ),
                             if (history == null)
@@ -192,21 +189,16 @@ class _AccountViewState extends State<AccountView> {
         icon: Icon(kindIcon(EntryKind.received)),
         label: Text(kindChoice(l10n, EntryKind.received, name)),
       ),
-      if (summary.balanceMinor != 0)
-        OutlinedButton.icon(
-          key: const Key('settle-up'),
-          onPressed: () => _settleUp(summary),
-          icon: const Icon(Icons.handshake_outlined),
-          label: Text(l10n.settleUp),
-        ),
     ];
   }
 }
 
+/// The balance, with Settle on the right while it is not 0.
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.summary});
+  const _SummaryCard({required this.summary, required this.ledger});
 
   final AccountSummary summary;
+  final LedgerViewModel ledger;
 
   @override
   Widget build(BuildContext context) {
@@ -215,17 +207,31 @@ class _SummaryCard extends StatelessWidget {
       margin: const EdgeInsets.all(16),
       child: Padding(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Text(context.l10n.balanceTitle, style: text.labelLarge),
-            const SizedBox(height: 4),
-            BalanceLabel(
-              key: const Key('balance'),
-              balanceMinor: summary.balanceMinor,
-              name: summary.account.displayName,
-              style: text.headlineSmall,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(context.l10n.balanceTitle, style: text.labelLarge),
+                  const SizedBox(height: 4),
+                  BalanceLabel(
+                    key: const Key('balance'),
+                    balanceMinor: summary.balanceMinor,
+                    name: summary.account.displayName,
+                    style: text.headlineSmall,
+                  ),
+                ],
+              ),
             ),
+            if (summary.balanceMinor != 0) ...[
+              const SizedBox(width: 12),
+              SettleButton(
+                key: const Key('settle'),
+                ledger: ledger,
+                summary: summary,
+              ),
+            ],
           ],
         ),
       ),

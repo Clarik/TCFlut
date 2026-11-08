@@ -20,11 +20,15 @@ abstract interface class LedgerRepository {
     required String requestId,
   });
 
-  /// History and balance of one person. [month] is `YYYY-MM`; it limits the
-  /// dated entries and the category totals. Without it, all entries count.
+  /// History and balance of one person. A period limits the dated entries
+  /// and the category totals: [month] (`YYYY-MM`), or [from] and [to]
+  /// (`YYYY-MM-DD`, both days included). Give one or the other, not both.
+  /// Without a period, all entries count. Undated entries are always listed.
   Future<AccountHistory> listTransactions({
     required String accountId,
     String? month,
+    String? from,
+    String? to,
   });
 
   /// Repeating [requestId] returns the saved entry and counts it once.
@@ -138,8 +142,8 @@ class AccountHistory {
 
   final AccountSummary summary;
 
-  /// Dated entries, newest first. Only the chosen month when one was asked
-  /// for.
+  /// Dated entries, newest date first. Only the chosen period when one was
+  /// asked for.
   final List<HistoryItem> entries;
 
   /// Entries with no recorded date ("Date not recorded").
@@ -148,8 +152,8 @@ class AccountHistory {
   /// Every `YYYY-MM` that has a dated entry, newest first.
   final List<String> months;
 
-  /// Sent and received per category: for the chosen month, or for every
-  /// entry (dated and undated) when no month was asked for.
+  /// Sent and received per category: for the chosen period, or for every
+  /// entry (dated and undated) when no period was asked for.
   final List<CategoryTotal> categoryTotals;
 
   /// A copy with the balance that the server returned after a save.

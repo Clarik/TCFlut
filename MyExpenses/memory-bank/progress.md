@@ -49,6 +49,14 @@ Total: 79 tests, `flutter analyze` clean.
 
 Total: 81 tests, `flutter analyze` clean.
 
+## Sixth round (2026-11-27): sort, themes, date range, Settle
+
+- [x] Sort order setting (`entry_order.dart`, `EntryOrderButton`), themes (`app_themes.dart`, Theme section in the gear), date range in history (`listTransactions` from/to, view model `setRange`), balance colors, one-tap Settle with Undo and Retry.
+- [x] Tests: `entry_order_test.dart`, `settings_view_model_test.dart` (9 together), repo date range group (3), view model period group (3) + saved entry handed back, app flow: Settle (colors, lost reply, Undo), sort + date range, 360 px phone (long names, largest amounts, Indonesian), theme setting.
+- [x] Web build with the memory guard.
+
+Total: 101 tests, `flutter analyze` clean.
+
 ## Section 4 checks (round 5 plan)
 
 | Check | Covered by |
@@ -63,6 +71,8 @@ Total: 81 tests, `flutter analyze` clean.
 | Save with Food, then Transport → Transport first | app_flow_test, repo test |
 | Delete Food, add food → Deleted category, then food | app_flow_test, repo test |
 | History for a month → totals by category, sent and received apart | app_flow_test, repo test, fixture |
+| History for a date range → only entries in it, both days included | app_flow_test, repo test |
+| Settle, then Undo → Settled, then the old balance; entry in Recently deleted | app_flow_test |
 | Old data (7 kinds) → replaced once by the sample data | repo test |
 | Reopen → data still there | app_flow_test, repo test |
 | Sign out → clears, back to sign-in | app_flow_test, view model test |

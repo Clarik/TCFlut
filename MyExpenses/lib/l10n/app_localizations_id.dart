@@ -29,6 +29,24 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsData => 'Data Anda';
 
   @override
+  String get settingsTheme => 'Tema';
+
+  @override
+  String get themeSystem => 'Ikuti perangkat';
+
+  @override
+  String get themeLight => 'Terang';
+
+  @override
+  String get themeDark => 'Gelap';
+
+  @override
+  String get themeOcean => 'Samudra';
+
+  @override
+  String get themeOceanHint => 'Terang, dengan warna biru lembut';
+
+  @override
   String get close => 'Tutup';
 
   @override
@@ -169,10 +187,23 @@ class AppLocalizationsId extends AppLocalizations {
   String get fullHistory => 'Riwayat lengkap';
 
   @override
-  String get latestEntries => 'Transaksi terakhir';
+  String get settle => 'Lunasi';
 
   @override
-  String get settleUp => 'Lunasi';
+  String get settleTooltip => 'Catat pembayaran agar saldo menjadi 0';
+
+  @override
+  String settleDoneTheyPaid(String name, String amount) {
+    return 'Dicatat: $name mengirim $amount kepada Anda. Lunas.';
+  }
+
+  @override
+  String settleDoneYouPaid(String name, String amount) {
+    return 'Dicatat: Anda mengirim $amount kepada $name. Lunas.';
+  }
+
+  @override
+  String get settleUndone => 'Pelunasan dibatalkan.';
 
   @override
   String get balanceTitle => 'Saldo';
@@ -351,6 +382,26 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get everyEntryHasDate => 'Semua transaksi punya tanggal.';
+
+  @override
+  String get sortTooltip => 'Urutkan';
+
+  @override
+  String get sortNewestDate => 'Tanggal terbaru dulu';
+
+  @override
+  String get sortOldestDate => 'Tanggal terlama dulu';
+
+  @override
+  String get sortRecentlyAdded => 'Terakhir ditambahkan dulu';
+
+  @override
+  String get dateRange => 'Rentang tanggal…';
+
+  @override
+  String entriesInRange(String from, String to) {
+    return 'Transaksi dari $from sampai $to';
+  }
 
   @override
   String get moreActions => 'Lainnya';

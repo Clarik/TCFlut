@@ -20,11 +20,14 @@ Keep the same port between runs. The web version saves data per address.
 ## How it works
 
 - **Main screen = the report.** One line per person with the balance: "Mom owes you …", "You owe Rina …", or "Settled". **Add person** adds a new one. A person does not need a login.
-- **Person screen.** The balance, then **I sent Mom** and **Mom sent me**. **Settle up** (when the balance is not zero) opens the right one with the full balance filled in. The latest 5 entries are below, then **Full history**.
+- **Colors.** "Mom owes you …" uses the normal text color, "You owe Rina …" is red, and "Settled" is gray. The same on the main screen and the person screen.
+- **Settle.** A line that is not settled has a **Settle** button on the right (main screen and person screen). One tap records the payment that makes the balance zero: "Mom sent me" when Mom owes you, "I sent Rina" when you owe Rina. It uses the full balance, today's date, and no category. The message says what was saved and has **Undo**: Undo removes that entry, so it goes to **Recently deleted**. If the reply is lost, **Retry** sends the same request ID, so the payment is counted once.
+- **Person screen.** The balance with **Settle**, then **I sent Mom** and **Mom sent me**. The latest 5 entries are below, then **Full history**.
 - **Entry form.** Direction, amount, date (today by default; the ✕ clears it, shown as "Date not recorded"), category (optional), and a note. **New category** next to the category list adds one without leaving the form.
 - **Edit an entry.** The ⋮ menu of an entry has **Edit this entry**. You can change everything: direction, amount, date, category, note. The entry keeps its ID.
 - **Remove an entry.** The ⋮ menu has **Remove this entry**. The message after it has **Undo**. Removed entries stay in **Recently deleted** (in the settings) for 24 hours, then they are deleted for good.
-- **History.** Pick a month (or all). **By category** shows one total per category, with what you sent and what they sent apart. Entries with no date are listed apart.
+- **History.** Pick all months, one month, or **Date range…** (from and to, both days included). The pencil-calendar button changes the range. **By category** shows one total per category, with what you sent and what they sent apart. Entries with no date are always listed apart.
+- **Sort.** The sort button next to the entry lists (person screen and history) has **Newest date first** (the default), **Oldest date first**, and **Recently added first**. Entries on the same day go by the time they were added, newest first. Entries with no date stay in their own list, newest added first. The choice is saved on the device.
 - **Sign in**: Enter in the email field moves to the password; Enter in the password signs in. The eye shows or hides the password.
 
 ## Categories
@@ -40,6 +43,10 @@ Keep the same port between runs. The web version saves data per address.
 The app is in English and Indonesian (Bahasa Indonesia). Use the gear at the top right of the sign-in screen or the main screen to change it. The choice is saved on the device. Until you pick one, the app follows the device language, and any other device language gets English. Numbers and dates follow the language too: `1,500,000` in English, `1.500.000` in Indonesian.
 
 The texts are in `lib/l10n/app_en.arb` and `lib/l10n/app_id.arb`. After you change them, `flutter pub get` (or any `flutter run`, `flutter build`, or `flutter test`) makes `lib/l10n/app_localizations*.dart` again. Add every new text to both files: `test/l10n_test.dart` fails when one is missing.
+
+## Theme
+
+The gear has **Theme**: **Same as device** (the default), **Light**, **Dark**, or **Ocean** (light, with soft blue colors). The app changes at once, and the choice is saved on the device. The themes are in `lib/app_themes.dart`.
 
 ## Amounts and cents
 
@@ -78,9 +85,11 @@ flutter test
 ```
 
 - `test/balance_rules_test.dart` runs the shared cases in `test/fixtures/balance_cases.json` (balances and category totals). The server version must pass the same file later.
-- `test/local_ledger_repository_test.dart`: owner-only access, people, entries (the plan example, request IDs, edit, input checks, months), categories (order, case, delete and add again), remove and restore (with a test clock for the 24 hours), saved data and the one-time upgrade.
-- `test/ledger_view_model_test.dart`: retry keeps the request ID; the shown balance comes from the repository; categories; remove and restore.
-- `test/app_flow_test.dart`: the checks of section 4 through the real screens, plus categories, remove with Undo and Recently deleted, cents and Settle up, the language setting, and sign-in with Enter.
+- `test/local_ledger_repository_test.dart`: owner-only access, people, entries (the plan example, request IDs, edit, input checks, months, date ranges), categories (order, case, delete and add again), remove and restore (with a test clock for the 24 hours), saved data and the one-time upgrade.
+- `test/ledger_view_model_test.dart`: retry keeps the request ID; the shown balance comes from the repository; categories; remove and restore; the saved entry is handed back (for Settle's Undo); month and date range.
+- `test/entry_order_test.dart`: the three sort orders, same-day entries, entries with no date.
+- `test/settings_view_model_test.dart`: theme and sort order are saved, and unknown saved values fall back to the defaults.
+- `test/app_flow_test.dart`: the checks of section 4 through the real screens, plus categories, remove with Undo and Recently deleted, cents, Settle with colors, lost reply and Undo, sort and date range, a 360 px wide phone with long names and the largest amounts, the theme and language settings, and sign-in with Enter.
 - `test/l10n_test.dart`: both languages have the same texts and placeholders; dates follow the language.
 - `test/amount_format_test.dart`: amounts with and without cents in both languages, rounding down, and reading typed amounts.
 
@@ -89,7 +98,7 @@ flutter test
 - `lib/models/`: people (`TrackedAccount`), entry kinds (`sent`, `received`), entries, categories, summaries.
 - `lib/repositories/`: the `AuthRepository` and `LedgerRepository` interfaces. `local/` holds the local versions; `LocalLedgerRepository` plays the server and owns the balance rules and the category totals. `remote/` is for the Supabase versions later.
 - Server actions: `listAccounts`, `createAccount`, `listTransactions`, `createTransaction`, `updateTransaction`, `deleteTransaction`, `listDeletedTransactions`, `restoreTransaction`, `listCategories`, `createCategory`, `deleteCategory`. All are owner only. Adding a person or an entry takes a request ID; the other actions have the same effect when repeated, so they need none.
-- `lib/view_models/`: `AuthViewModel`, `LedgerViewModel`, `SettingsViewModel` (language and cents). They report errors as codes; the views show the text in the app language.
+- `lib/view_models/`: `AuthViewModel`, `LedgerViewModel`, `SettingsViewModel` (language, cents, theme, sort order), `entry_order.dart` (the sort). They report errors as codes; the views show the text in the app language.
 - `lib/views/`: the screens.
 - `lib/l10n/`: the English and Indonesian texts.
 - `lib/main.dart`: picks local or remote with `--dart-define=MODE=remote` (remote is not built yet).

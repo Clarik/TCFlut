@@ -134,6 +134,42 @@ abstract class AppLocalizations {
   /// **'Your data'**
   String get settingsData;
 
+  /// No description provided for @settingsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as device'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @themeOcean.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get themeOcean;
+
+  /// No description provided for @themeOceanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Light, with soft blue colors'**
+  String get themeOceanHint;
+
   /// No description provided for @close.
   ///
   /// In en, this message translates to:
@@ -392,17 +428,35 @@ abstract class AppLocalizations {
   /// **'Full history'**
   String get fullHistory;
 
-  /// No description provided for @latestEntries.
+  /// No description provided for @settle.
   ///
   /// In en, this message translates to:
-  /// **'Latest entries'**
-  String get latestEntries;
+  /// **'Settle'**
+  String get settle;
 
-  /// No description provided for @settleUp.
+  /// No description provided for @settleTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Settle up'**
-  String get settleUp;
+  /// **'Record the payment that makes the balance 0'**
+  String get settleTooltip;
+
+  /// No description provided for @settleDoneTheyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded: {name} sent you {amount}. Settled.'**
+  String settleDoneTheyPaid(String name, String amount);
+
+  /// No description provided for @settleDoneYouPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded: you sent {name} {amount}. Settled.'**
+  String settleDoneYouPaid(String name, String amount);
+
+  /// No description provided for @settleUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle undone.'**
+  String get settleUndone;
 
   /// No description provided for @balanceTitle.
   ///
@@ -691,6 +745,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every entry has a date.'**
   String get everyEntryHasDate;
+
+  /// No description provided for @sortTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortTooltip;
+
+  /// No description provided for @sortNewestDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest date first'**
+  String get sortNewestDate;
+
+  /// No description provided for @sortOldestDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest date first'**
+  String get sortOldestDate;
+
+  /// No description provided for @sortRecentlyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently added first'**
+  String get sortRecentlyAdded;
+
+  /// No description provided for @dateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Date range…'**
+  String get dateRange;
+
+  /// No description provided for @entriesInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries from {from} to {to}'**
+  String entriesInRange(String from, String to);
 
   /// No description provided for @moreActions.
   ///

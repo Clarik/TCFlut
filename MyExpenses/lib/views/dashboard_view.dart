@@ -6,6 +6,7 @@ import '../view_models/ledger_view_model.dart';
 import '../view_models/settings_view_model.dart';
 import 'account_view.dart';
 import 'widgets/balance_label.dart';
+import 'widgets/entry_actions.dart';
 import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
 import 'widgets/settings_button.dart';
@@ -97,7 +98,15 @@ class DashboardView extends StatelessWidget {
                                     balanceMinor: s.balanceMinor,
                                     name: s.account.displayName,
                                   ),
-                                  trailing: const Icon(Icons.chevron_right),
+                                  trailing: s.balanceMinor == 0
+                                      ? const Icon(Icons.chevron_right)
+                                      : SettleButton(
+                                          key: ValueKey(
+                                            'settle-${s.account.id}',
+                                          ),
+                                          ledger: ledger,
+                                          summary: s,
+                                        ),
                                   onTap: () => openAccount(
                                     context,
                                     ledger,

@@ -428,6 +428,93 @@ void main() {
     });
   });
 
+  group('date range', () {
+    late String kim;
+
+    setUp(() async {
+      kim = await addKim();
+      for (final (id, kind, amount, date) in [
+        ('a', EntryKind.sent, 100, '2026-10-31'),
+        ('b', EntryKind.sent, 200, '2026-11-01'),
+        ('c', EntryKind.received, 50, '2026-11-15'),
+        ('d', EntryKind.sent, 400, '2026-11-16'),
+        ('e', EntryKind.sent, 70, null),
+      ]) {
+        await record(kim, kind, amount, requestId: id, occurredOn: date);
+      }
+    });
+
+    test('both days count; undated entries are still listed', () async {
+      final history = await repo.listTransactions(
+        accountId: kim,
+        from: '2026-11-01',
+        to: '2026-11-15',
+      );
+      expect(history.entries.map((i) => i.entry.occurredOn), [
+        '2026-11-15',
+        '2026-11-01',
+      ]);
+      expect(history.undatedEntries, hasLength(1));
+      expect(history.categoryTotals, [
+        const CategoryTotal(
+          group: CategoryGroup.none,
+          sentMinor: 200,
+          receivedMinor: 50,
+        ),
+      ]);
+      // The balance is always the whole balance.
+      expect(history.summary.balanceMinor, 100 + 200 - 50 + 400 + 70);
+      expect(history.months, ['2026-11', '2026-10']);
+    });
+
+    test('one day, and a range with nothing in it', () async {
+      final oneDay = await repo.listTransactions(
+        accountId: kim,
+        from: '2026-10-31',
+        to: '2026-10-31',
+      );
+      expect(oneDay.entries.map((i) => i.entry.amountMinor), [100]);
+
+      final empty = await repo.listTransactions(
+        accountId: kim,
+        from: '2025-01-01',
+        to: '2025-12-31',
+      );
+      expect(empty.entries, isEmpty);
+      expect(empty.categoryTotals, isEmpty);
+    });
+
+    test('a bad range is refused with 400', () async {
+      Future<void> expectInvalid({String? month, String? from, String? to}) =>
+          expectLater(
+            repo.listTransactions(
+              accountId: kim,
+              month: month,
+              from: from,
+              to: to,
+            ),
+            throwsA(
+              isA<LedgerException>().having(
+                (e) => e.code,
+                'code',
+                LedgerErrorCode.invalidInput,
+              ),
+            ),
+          );
+
+      await expectInvalid(from: '2026-11-01');
+      await expectInvalid(to: '2026-11-01');
+      await expectInvalid(from: '2026-11-15', to: '2026-11-01');
+      await expectInvalid(from: '2026-02-30', to: '2026-03-01');
+      await expectInvalid(from: '2026-11-1', to: '2026-11-15');
+      await expectInvalid(
+        month: '2026-11',
+        from: '2026-11-01',
+        to: '2026-11-15',
+      );
+    });
+  });
+
   group('categories', () {
     test('one list, most recently used first', () async {
       expect(await categoryNames(), [

@@ -29,6 +29,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsData => 'Your data';
 
   @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get themeSystem => 'Same as device';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeOcean => 'Ocean';
+
+  @override
+  String get themeOceanHint => 'Light, with soft blue colors';
+
+  @override
   String get close => 'Close';
 
   @override
@@ -169,10 +187,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fullHistory => 'Full history';
 
   @override
-  String get latestEntries => 'Latest entries';
+  String get settle => 'Settle';
 
   @override
-  String get settleUp => 'Settle up';
+  String get settleTooltip => 'Record the payment that makes the balance 0';
+
+  @override
+  String settleDoneTheyPaid(String name, String amount) {
+    return 'Recorded: $name sent you $amount. Settled.';
+  }
+
+  @override
+  String settleDoneYouPaid(String name, String amount) {
+    return 'Recorded: you sent $name $amount. Settled.';
+  }
+
+  @override
+  String get settleUndone => 'Settle undone.';
 
   @override
   String get balanceTitle => 'Balance';
@@ -348,6 +379,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get everyEntryHasDate => 'Every entry has a date.';
+
+  @override
+  String get sortTooltip => 'Sort';
+
+  @override
+  String get sortNewestDate => 'Newest date first';
+
+  @override
+  String get sortOldestDate => 'Oldest date first';
+
+  @override
+  String get sortRecentlyAdded => 'Recently added first';
+
+  @override
+  String get dateRange => 'Date range…';
+
+  @override
+  String entriesInRange(String from, String to) {
+    return 'Entries from $from to $to';
+  }
 
   @override
   String get moreActions => 'More';

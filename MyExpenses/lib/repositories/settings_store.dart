@@ -7,6 +7,8 @@ class SettingsStore {
 
   static const _languageKey = 'settings.language';
   static const _showCentsKey = 'settings.show_cents';
+  static const _themeKey = 'settings.theme';
+  static const _entryOrderKey = 'settings.entry_order';
 
   final SharedPreferences _prefs;
 
@@ -23,4 +25,16 @@ class SettingsStore {
   bool loadShowCents() => _prefs.getBool(_showCentsKey) ?? false;
 
   Future<void> saveShowCents(bool show) => _prefs.setBool(_showCentsKey, show);
+
+  /// The theme name, such as `ocean`, or null when the user never picked
+  /// one.
+  String? loadTheme() => _prefs.getString(_themeKey);
+
+  Future<void> saveTheme(String name) => _prefs.setString(_themeKey, name);
+
+  /// The entry order name, such as `oldestDate`, or null.
+  String? loadEntryOrder() => _prefs.getString(_entryOrderKey);
+
+  Future<void> saveEntryOrder(String name) =>
+      _prefs.setString(_entryOrderKey, name);
 }

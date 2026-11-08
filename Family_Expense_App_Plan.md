@@ -62,14 +62,19 @@ When you save **They sent me**, the view sends the amount, the optional date, an
 | Screen | What it shows or does |
 |---|---|
 | **Sign in** | Email, password, and sign-in status. Show a clear message when a login fails or the login is not the owner. |
-| **Dashboard** | The main report: one line per person with the balance, such as **Mom owes you 500,000** or **You owe Rina 20,000**. Nothing else. Use **Add person** to enter a name. Select a person to see their entries. |
-| **Tracked account** | One person's balance and recent entries. Record money with **I sent them** or **They sent me**. |
+| **Dashboard** | The main report: one line per person with the balance, such as **Mom owes you 500,000** or **You owe Rina 20,000**. Nothing else. Use **Add person** to enter a name. Select a person to see their entries. A line that is not settled has a **Settle** button on the right. |
+| **Tracked account** | One person's balance, with **Settle** next to it when it is not zero, and the 5 latest entries. Record money with **I sent them** or **They sent me**. |
 | **Entry form** | Two choices, with the person's name: **I sent Rina** or **Rina sent me**. Then the amount, the date, a category, and an optional note. The date starts as today; you can change it or clear it. The same form edits a saved entry. |
-| **History** | Pick one month or all months. First show the total for each category in that month, with **You sent** and **Rina sent** apart. Then list the entries. Show **Date not recorded** when the date is blank, and list undated entries apart from the monthly totals. |
+| **History** | Pick all months, one month, or a date range (from and to). First show the total for each category in that month, with **You sent** and **Rina sent** apart. Then list the entries. Show **Date not recorded** when the date is blank, and list undated entries apart from the monthly totals. |
+| **Settings button** | Language, **Show cents**, theme (**Same as device**, **Light**, **Dark**, **Ocean**), and Categories and Recently deleted. These settings stay on the device; the server does not store them. |
 | **Categories** | One list for the whole app, most recently used first. Add and delete categories from the settings button, or add one with **New category** in the entry form. |
 | **Recently deleted** | Removed entries from the last 24 hours, with **Restore**. It opens from the settings button. |
 
-Show the balance with the person's name: **Rina owes you** for a positive balance, **You owe Rina** for a negative balance, and **Settled** for zero.
+Show the balance with the person's name: **Rina owes you** for a positive balance, **You owe Rina** for a negative balance, and **Settled** for zero. **Rina owes you** uses the normal text color, **You owe Rina** is red, and **Settled** is gray.
+
+**Settle** records, in one tap, the payment that makes the balance zero: **Rina sent me** when Rina owes you, **I sent Rina** when you owe Rina. It uses the full balance, today's date, and no category. The message after it says what was saved and has **Undo**, which removes that entry (it goes to **Recently deleted**). A Settle after a lost reply sends the same request ID, so it is counted once.
+
+Entry lists have a sort button: **Newest date first** (the default), **Oldest date first**, or **Recently added first**. Entries with the same date go by the time they were added, newest first. The choice stays on the device.
 
 In a tracked account, an entry needs only a direction and an amount. The date, the category, and the note are optional. The money can cover more than one earlier entry or leave a credit for a later one. If Rina's balance is 300 and Rina sends you 400, show **You owe Rina 100**. If you then send Rina 150, show **Rina owes you 50**.
 
@@ -130,7 +135,7 @@ Add the signed changes for each tracked account. Count each saved entry ID once.
 | **I sent them** | `sent` | Add the amount. |
 | **They sent me** | `received` | Subtract the amount, even if the date is blank. |
 
-In history, total each category per month, with `sent` and `received` apart. Count entries with no category under **No category**. Count entries whose category was deleted under **Deleted category**.
+In history, total each category for the chosen month or date range, with `sent` and `received` apart. A range needs both dates, from not after to, and cannot be sent with a month. Count entries with no category under **No category**. Count entries whose category was deleted under **Deleted category**.
 
 ### Keep one category list
 
@@ -150,7 +155,7 @@ Call the `ledger` function from Flutter with `supabase.functions.invoke` after s
 |---|---|---|
 | `list_accounts` | Signed-in session | Your tracked accounts and their balances |
 | `create_account` | Display name and request ID | The new tracked account and its stable ID |
-| `list_transactions` | Account ID and optional month | The history, balance, category totals, and entries with no date |
+| `list_transactions` | Account ID, and an optional month or date range (`from` and `to`, both included) | The history, balance, category totals, and entries with no date |
 | `create_transaction` | Account ID, entry kind (`sent` or `received`), amount, request ID, and optional date, category, and note | The saved entry and new balance |
 | `update_transaction` | Account ID, entry ID, and the new kind, amount, date, category, and note | The changed entry and new balance |
 | `delete_transaction` | Account ID and entry ID | Confirmation and the new balance |
@@ -278,6 +283,8 @@ Open the link in a private desktop browser and on Android. A visitor should see 
 | Save entries with **Food**, then **Transport**. Open the category list. | **Transport** is first, then **Food**. |
 | Delete **Food**, then add **food** again. | While it is deleted, its entries show **Deleted category**. After it is added again, they show **food**. |
 | Remove an entry, then restore it from **Recently deleted** within 24 hours. | The balance goes back to the value before the removal. |
+| Tap **Settle** on a person who owes you, then **Undo**. | **Settled**, then the old balance again. The entry is in **Recently deleted**. |
+| History for a date range. | Totals and entries count only dated entries from the first to the last day, both included. |
 | Compare the imported balances with the approved figures. | Mami's adjustment is checked and Papi's carry-forward is counted once if confirmed. |
 | Sign out on web and Android. | The history clears and the app returns to sign-in. |
 | Open the private Google Sheet with a Google account that is not yours. | Google asks for file permission. |

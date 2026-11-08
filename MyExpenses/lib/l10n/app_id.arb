@@ -7,6 +7,12 @@
   "settingsShowCents": "Tampilkan sen",
   "settingsShowCentsHint": "Jika mati, nominal dibulatkan ke bawah ke angka bulat.",
   "settingsData": "Data Anda",
+  "settingsTheme": "Tema",
+  "themeSystem": "Ikuti perangkat",
+  "themeLight": "Terang",
+  "themeDark": "Gelap",
+  "themeOcean": "Samudra",
+  "themeOceanHint": "Terang, dengan warna biru lembut",
   "close": "Tutup",
   "cancel": "Batal",
   "retry": "Coba lagi",
@@ -56,8 +62,23 @@
   "testResetDone": "Data contoh sudah dikembalikan.",
 
   "fullHistory": "Riwayat lengkap",
-  "latestEntries": "Transaksi terakhir",
-  "settleUp": "Lunasi",
+  "settle": "Lunasi",
+  "settleTooltip": "Catat pembayaran agar saldo menjadi 0",
+  "settleDoneTheyPaid": "Dicatat: {name} mengirim {amount} kepada Anda. Lunas.",
+  "@settleDoneTheyPaid": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "settleDoneYouPaid": "Dicatat: Anda mengirim {amount} kepada {name}. Lunas.",
+  "@settleDoneYouPaid": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "settleUndone": "Pelunasan dibatalkan.",
   "balanceTitle": "Saldo",
   "balanceSettled": "Lunas",
   "balanceTheyOweYou": "{name} berutang {amount} kepada Anda",
@@ -110,6 +131,18 @@
   "entriesInMonth": "Transaksi pada {month}",
   "noDatedEntries": "Tidak ada transaksi bertanggal.",
   "everyEntryHasDate": "Semua transaksi punya tanggal.",
+  "sortTooltip": "Urutkan",
+  "sortNewestDate": "Tanggal terbaru dulu",
+  "sortOldestDate": "Tanggal terlama dulu",
+  "sortRecentlyAdded": "Terakhir ditambahkan dulu",
+  "dateRange": "Rentang tanggal…",
+  "entriesInRange": "Transaksi dari {from} sampai {to}",
+  "@entriesInRange": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
 
   "moreActions": "Lainnya",
   "editThisEntry": "Ubah transaksi ini",

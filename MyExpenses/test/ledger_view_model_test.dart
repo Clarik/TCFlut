@@ -111,6 +111,20 @@ void main() {
       ]);
     });
 
+    test('the saved entry is handed back, also after a retry', () async {
+      final saved = <String>[];
+      void keep(LedgerEntry entry) => saved.add(entry.id);
+
+      expect(await vm.saveEntry(draft, onSaved: keep), isTrue);
+      expect(saved, ['saved-req-1']);
+
+      repo.writeErrors.add(_noReply);
+      expect(await vm.saveEntry(draft, onSaved: keep), isFalse);
+      expect(saved, ['saved-req-1'], reason: 'no reply, nothing to hand');
+      expect(await vm.retry(onSaved: keep), isTrue);
+      expect(saved, ['saved-req-1', 'saved-req-2']);
+    });
+
     test('shows Saving while it waits for the server', () async {
       repo.hold = Completer<void>();
       final saving = vm.saveEntry(draft);
@@ -169,6 +183,47 @@ void main() {
       vm.clear();
       expect(vm.categories, isNull);
       expect(vm.categoryError, isNull);
+    });
+  });
+
+  group('period', () {
+    test('a month, then a date range: only one is sent', () async {
+      await vm.setMonth('2026-10');
+      expect(vm.month, '2026-10');
+      expect(vm.hasPeriod, isTrue);
+
+      await vm.setRange((from: '2026-11-01', to: '2026-11-15'));
+      expect(vm.month, isNull);
+      expect(vm.range, (from: '2026-11-01', to: '2026-11-15'));
+
+      await vm.setMonth('2026-09');
+      expect(vm.range, isNull);
+
+      await vm.showAllPeriods();
+      expect(vm.hasPeriod, isFalse);
+      expect(repo.periods.skip(1), [
+        '2026-10 null null',
+        'null 2026-11-01 2026-11-15',
+        '2026-09 null null',
+        'null null null',
+      ]);
+    });
+
+    test('another person and sign-out start with no period', () async {
+      await vm.setRange((from: '2026-11-01', to: '2026-11-15'));
+      await vm.openAccount('acc-2');
+      expect(vm.range, isNull);
+      expect(repo.periods.last, 'null null null');
+
+      await vm.setMonth('2026-10');
+      vm.clear();
+      expect(vm.hasPeriod, isFalse);
+    });
+
+    test('the same person keeps the period', () async {
+      await vm.setRange((from: '2026-11-01', to: '2026-11-15'));
+      await vm.openAccount('acc-1');
+      expect(vm.range, (from: '2026-11-01', to: '2026-11-15'));
     });
   });
 
@@ -347,12 +402,18 @@ class _FakeLedgerRepository implements LedgerRepository {
     return AccountList(accounts: [_summary]);
   }
 
+  /// The period of each history read: `month from to`.
+  final periods = <String>[];
+
   @override
   Future<AccountHistory> listTransactions({
     required String accountId,
     String? month,
+    String? from,
+    String? to,
   }) async {
     historyReads++;
+    periods.add('$month $from $to');
     if (holdReads != null) await holdReads!.future;
     return AccountHistory(
       summary: _summary,
@@ -384,7 +445,10 @@ class _FakeLedgerRepository implements LedgerRepository {
   }) async {
     calls.add('create $requestId');
     await _write(requestId);
-    return SavedEntry(entry: _entry('saved'), balanceMinor: replyBalance);
+    return SavedEntry(
+      entry: _entry('saved-$requestId'),
+      balanceMinor: replyBalance,
+    );
   }
 
   @override

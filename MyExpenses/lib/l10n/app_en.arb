@@ -7,6 +7,12 @@
   "settingsShowCents": "Show cents",
   "settingsShowCentsHint": "When off, amounts are rounded down to whole numbers.",
   "settingsData": "Your data",
+  "settingsTheme": "Theme",
+  "themeSystem": "Same as device",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeOcean": "Ocean",
+  "themeOceanHint": "Light, with soft blue colors",
   "close": "Close",
   "cancel": "Cancel",
   "retry": "Retry",
@@ -67,8 +73,23 @@
   "testResetDone": "Sample data restored.",
 
   "fullHistory": "Full history",
-  "latestEntries": "Latest entries",
-  "settleUp": "Settle up",
+  "settle": "Settle",
+  "settleTooltip": "Record the payment that makes the balance 0",
+  "settleDoneTheyPaid": "Recorded: {name} sent you {amount}. Settled.",
+  "@settleDoneTheyPaid": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "settleDoneYouPaid": "Recorded: you sent {name} {amount}. Settled.",
+  "@settleDoneYouPaid": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "settleUndone": "Settle undone.",
   "balanceTitle": "Balance",
   "balanceSettled": "Settled",
   "balanceTheyOweYou": "{name} owes you {amount}",
@@ -194,6 +215,18 @@
   },
   "noDatedEntries": "No dated entries.",
   "everyEntryHasDate": "Every entry has a date.",
+  "sortTooltip": "Sort",
+  "sortNewestDate": "Newest date first",
+  "sortOldestDate": "Oldest date first",
+  "sortRecentlyAdded": "Recently added first",
+  "dateRange": "Date range…",
+  "entriesInRange": "Entries from {from} to {to}",
+  "@entriesInRange": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
 
   "moreActions": "More",
   "editThisEntry": "Edit this entry",

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_themes.dart';
 import 'repositories/local/local_test_tools.dart';
 import 'view_models/auth_view_model.dart';
 import 'view_models/ledger_view_model.dart';
@@ -8,10 +9,11 @@ import 'views/access_denied_view.dart';
 import 'views/dashboard_view.dart';
 import 'views/sign_in_view.dart';
 import 'views/widgets/l10n.dart';
+import 'views/widgets/settings_scope.dart';
 
 /// Shows sign-in, access denied, or the dashboard. Loads the accounts after
-/// sign-in and clears every record on sign-out. Shows the language and
-/// the cents setting from [settings].
+/// sign-in and clears every record on sign-out. Shows the language, the
+/// theme, and the other choices from [settings].
 class MyExpensesApp extends StatefulWidget {
   const MyExpensesApp({
     super.key,
@@ -64,46 +66,51 @@ class _MyExpensesAppState extends State<MyExpensesApp> {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF2E7D6B);
     return ListenableBuilder(
       listenable: widget.settings,
-      builder: (context, _) => MaterialApp(
-        title: 'MyExpenses',
-        navigatorKey: _navigatorKey,
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(colorSchemeSeed: seed),
-        darkTheme: ThemeData(
-          colorSchemeSeed: seed,
-          brightness: Brightness.dark,
-        ),
-        // Null follows the device. Other device languages get English.
-        locale: switch (widget.settings.language) {
-          null => null,
-          final language => Locale(language.code),
-        },
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          ...GlobalMaterialLocalizations.delegates,
-        ],
-        builder: (context, child) =>
-            AmountSettings(showCents: widget.settings.showCents, child: child!),
-        home: ListenableBuilder(
-          listenable: widget.auth,
-          builder: (context, _) => switch (widget.auth.status) {
-            AuthStatus.checking => const _Loading(),
-            AuthStatus.signedOut => SignInView(
-              viewModel: widget.auth,
-              settings: widget.settings,
-              localTools: widget.localTools,
-            ),
-            AuthStatus.signedIn => ListenableBuilder(
-              listenable: widget.ledger,
-              builder: (context, _) => _signedInHome(context),
-            ),
+      builder: (context, _) {
+        final themes = themesFor(widget.settings.theme);
+        return MaterialApp(
+          title: 'MyExpenses',
+          navigatorKey: _navigatorKey,
+          debugShowCheckedModeBanner: false,
+          theme: themes.theme,
+          darkTheme: themes.darkTheme,
+          themeMode: themes.mode,
+          // Null follows the device. Other device languages get English.
+          locale: switch (widget.settings.language) {
+            null => null,
+            final language => Locale(language.code),
           },
-        ),
-      ),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          builder: (context, child) => SettingsScope(
+            settings: widget.settings,
+            child: AmountSettings(
+              showCents: widget.settings.showCents,
+              child: child!,
+            ),
+          ),
+          home: ListenableBuilder(
+            listenable: widget.auth,
+            builder: (context, _) => switch (widget.auth.status) {
+              AuthStatus.checking => const _Loading(),
+              AuthStatus.signedOut => SignInView(
+                viewModel: widget.auth,
+                settings: widget.settings,
+                localTools: widget.localTools,
+              ),
+              AuthStatus.signedIn => ListenableBuilder(
+                listenable: widget.ledger,
+                builder: (context, _) => _signedInHome(context),
+              ),
+            },
+          ),
+        );
+      },
     );
   }
 

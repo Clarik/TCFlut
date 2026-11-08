@@ -1,8 +1,84 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/account_summary.dart';
+import '../../models/entry_kind.dart';
 import '../../models/ledger_entry.dart';
 import '../../view_models/ledger_view_model.dart';
 import 'l10n.dart';
+
+/// "Settle": records the payment that makes the balance 0 at once. See
+/// [settleBalance]. Hidden by the caller when the balance is 0.
+class SettleButton extends StatelessWidget {
+  const SettleButton({super.key, required this.ledger, required this.summary});
+
+  final LedgerViewModel ledger;
+  final AccountSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Tooltip(
+      message: l10n.settleTooltip,
+      child: FilledButton.tonalIcon(
+        onPressed: ledger.saving
+            ? null
+            : () => settleBalance(context, ledger, summary),
+        icon: const Icon(Icons.handshake_outlined),
+        label: Text(l10n.settle),
+      ),
+    );
+  }
+}
+
+/// Records the payment that makes [summary]'s balance 0, right away, dated
+/// today: they send you the money when they owe you, and you send it when
+/// you owe them. The message that follows says what was recorded and
+/// offers Undo, which removes that entry again.
+Future<void> settleBalance(
+  BuildContext context,
+  LedgerViewModel ledger,
+  AccountSummary summary,
+) async {
+  final balance = summary.balanceMinor;
+  if (balance == 0 || ledger.saving) return;
+  final l10n = context.l10n;
+  final name = summary.account.displayName;
+  // The exact amount, cents too, because that is what is saved.
+  final amount = context.amounts.formatTyped(balance.abs());
+  final theyPay = balance > 0;
+  // A tap after a lost reply sends the same draft again, so it keeps the
+  // request ID and the payment is counted once.
+  final draft = EntryDraft(
+    accountId: summary.account.id,
+    kind: theyPay ? EntryKind.received : EntryKind.sent,
+    amountMinor: balance.abs(),
+    occurredOn: toIsoDate(DateTime.now()),
+  );
+  LedgerEntry? saved;
+  void keep(LedgerEntry entry) => saved = entry;
+  final messenger = ScaffoldMessenger.of(context);
+  await _runWithFeedback(
+    messenger,
+    l10n,
+    ledger,
+    () => ledger.saveEntry(draft, onSaved: keep),
+    retry: () => ledger.retry(onSaved: keep),
+    done: theyPay
+        ? l10n.settleDoneTheyPaid(name, amount)
+        : l10n.settleDoneYouPaid(name, amount),
+    undo: () {
+      final entry = saved;
+      if (entry == null) return;
+      _runWithFeedback(
+        messenger,
+        l10n,
+        ledger,
+        () => ledger.deleteEntry(entry),
+        done: l10n.settleUndone,
+      );
+    },
+  );
+}
 
 /// Asks first, then moves [entry] to "recently deleted". The message that
 /// follows offers Undo.
@@ -91,13 +167,15 @@ Future<bool> confirmDialog(
 }
 
 /// Runs [action] and says how it went. On a lost reply, offers Retry with
-/// the same request. [undo], when set, is offered after a success.
+/// the same request ([retry], by default `ledger.retry`). [undo], when
+/// set, is offered after a success.
 Future<void> _runWithFeedback(
   ScaffoldMessengerState messenger,
   AppLocalizations l10n,
   LedgerViewModel ledger,
   Future<bool> Function() action, {
   required String done,
+  Future<bool> Function()? retry,
   VoidCallback? undo,
 }) async {
   final succeeded = await action();
@@ -129,8 +207,9 @@ Future<void> _runWithFeedback(
                 messenger,
                 l10n,
                 ledger,
-                ledger.retry,
+                retry ?? ledger.retry,
                 done: done,
+                retry: retry,
                 undo: undo,
               ),
             )

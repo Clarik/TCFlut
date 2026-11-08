@@ -6,9 +6,9 @@ import '../categories_view.dart';
 import '../recently_deleted_view.dart';
 import 'l10n.dart';
 
-/// The gear at the top right. Opens the settings: the app language,
-/// whether amounts show cents, and, when [ledger] is set, the categories
-/// and recently deleted entries.
+/// The gear at the top right. Opens the settings: the app language, the
+/// theme, whether amounts show cents, and, when [ledger] is set, the
+/// categories and recently deleted entries.
 class SettingsButton extends StatelessWidget {
   const SettingsButton({super.key, required this.settings, this.ledger});
 
@@ -30,6 +30,13 @@ class SettingsButton extends StatelessWidget {
     );
   }
 }
+
+String _themeName(AppLocalizations l10n, AppTheme theme) => switch (theme) {
+  AppTheme.system => l10n.themeSystem,
+  AppTheme.light => l10n.themeLight,
+  AppTheme.dark => l10n.themeDark,
+  AppTheme.ocean => l10n.themeOcean,
+};
 
 class _SettingsDialog extends StatelessWidget {
   const _SettingsDialog({required this.settings, this.ledger});
@@ -80,6 +87,33 @@ class _SettingsDialog extends StatelessWidget {
                       title: Text(language.nativeName),
                     ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(l10n.settingsTheme, style: heading),
+            // Stays open, so the user can try each theme.
+            ListenableBuilder(
+              listenable: settings,
+              builder: (context, _) => RadioGroup<AppTheme>(
+                groupValue: settings.theme,
+                onChanged: (theme) {
+                  if (theme != null) settings.setTheme(theme);
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final theme in AppTheme.values)
+                      RadioListTile<AppTheme>(
+                        key: Key('theme-${theme.name}'),
+                        value: theme,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(_themeName(l10n, theme)),
+                        subtitle: theme == AppTheme.ocean
+                            ? Text(l10n.themeOceanHint)
+                            : null,
+                      ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 16),
