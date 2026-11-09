@@ -434,7 +434,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get recentlyDeletedHint =>
-      'Transaksi yang dihapus disimpan di sini selama 24 jam. Setelah itu transaksi dihapus permanen.';
+      'Orang dan transaksi yang dihapus disimpan di sini selama 24 jam. Setelah itu dihapus permanen.';
 
   @override
   String get noDeletedEntries =>
@@ -453,4 +453,83 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get deletedUnderAnHour => 'Sisa kurang dari 1 jam';
+
+  @override
+  String balanceOwesYouShort(String amount) {
+    return 'Berutang $amount kepada Anda';
+  }
+
+  @override
+  String balanceYouOweShort(String amount) {
+    return 'Anda berutang $amount';
+  }
+
+  @override
+  String get editPersonName => 'Ubah nama';
+
+  @override
+  String get removePerson => 'Hapus orang';
+
+  @override
+  String removePersonTitle(String name) {
+    return 'Hapus $name?';
+  }
+
+  @override
+  String removePersonBody(String name) {
+    return '$name dan semua transaksi dengan $name dipindahkan ke Baru dihapus. Anda bisa memulihkannya di sana selama 24 jam.';
+  }
+
+  @override
+  String removePersonNotSettled(String balance) {
+    return 'Belum lunas: $balance.';
+  }
+
+  @override
+  String get removePersonConfirm => 'Hapus';
+
+  @override
+  String personRemoved(String name) {
+    return '$name dihapus.';
+  }
+
+  @override
+  String personRestored(String name) {
+    return '$name dipulihkan, dengan semua transaksinya.';
+  }
+
+  @override
+  String get personGone => 'Orang ini sudah tidak ada di daftar.';
+
+  @override
+  String get deletedPeople => 'Orang';
+
+  @override
+  String deletedPersonEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transaksi',
+      zero: 'Tidak ada transaksi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get renameCategory => 'Ganti nama kategori';
+
+  @override
+  String get renameCategoryTooltip => 'Ganti nama';
+
+  @override
+  String get renameCategoryHint =>
+      'Semua transaksi dengan kategori ini ikut memakai nama baru.';
+
+  @override
+  String categoryNameTaken(String name) {
+    return 'Sudah ada kategori bernama $name.';
+  }
+
+  @override
+  String get categoryRenamed => 'Nama kategori diubah.';
 }

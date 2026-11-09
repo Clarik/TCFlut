@@ -13,11 +13,14 @@ import 'widgets/entry_labels.dart';
 import 'widgets/entry_order_button.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
+import 'widgets/person_actions.dart';
+import 'widgets/person_dialog.dart';
 import 'widgets/section_header.dart';
 import 'widgets/settings_scope.dart';
 
 /// One person's balance with Settle, the two entry buttons, and the first
-/// entries in the chosen order.
+/// entries in the chosen order. The ⋮ menu edits the name or removes the
+/// person.
 class AccountView extends StatefulWidget {
   const AccountView({super.key, required this.ledger, required this.accountId});
 
@@ -71,6 +74,11 @@ class _AccountViewState extends State<AccountView> {
             ? ledger.history
             : null;
         final summary = history?.summary ?? ledger.summaryFor(widget.accountId);
+        // Removed, for example in another tab, and the list is up to date.
+        final gone =
+            summary == null &&
+            ledger.accountList != null &&
+            !ledger.loadingAccounts;
         final latest = history == null
             ? const <HistoryItem>[]
             : sortEntries([
@@ -82,15 +90,28 @@ class _AccountViewState extends State<AccountView> {
           appBar: AppBar(
             title: Text(summary?.account.displayName ?? ''),
             actions: [
-              IconButton(
-                tooltip: l10n.fullHistory,
-                icon: const Icon(Icons.history),
-                onPressed: _openHistory,
-              ),
+              if (summary != null) ...[
+                IconButton(
+                  tooltip: l10n.fullHistory,
+                  icon: const Icon(Icons.history),
+                  onPressed: _openHistory,
+                ),
+                _PersonMenu(ledger: ledger, summary: summary),
+              ],
             ],
           ),
           body: summary == null
-              ? const Center(child: CircularProgressIndicator())
+              ? Center(
+                  child: gone
+                      ? Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            l10n.personGone,
+                            textAlign: TextAlign.center,
+                          ),
+                        )
+                      : const CircularProgressIndicator(),
+                )
               : RefreshIndicator(
                   onRefresh: ledger.refreshHistory,
                   child: ListView(
@@ -193,7 +214,52 @@ class _AccountViewState extends State<AccountView> {
   }
 }
 
-/// The balance, with Settle on the right while it is not 0.
+enum _PersonAction { rename, remove }
+
+/// Edit name and Remove person.
+class _PersonMenu extends StatelessWidget {
+  const _PersonMenu({required this.ledger, required this.summary});
+
+  final LedgerViewModel ledger;
+  final AccountSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return PopupMenuButton<_PersonAction>(
+      key: const Key('person-menu'),
+      tooltip: l10n.moreActions,
+      onSelected: (action) => switch (action) {
+        _PersonAction.rename => showRenamePersonDialog(
+          context,
+          ledger,
+          summary.account,
+        ),
+        _PersonAction.remove => confirmAndRemovePerson(
+          context,
+          ledger,
+          summary,
+        ),
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          key: const Key('edit-person'),
+          value: _PersonAction.rename,
+          child: Text(l10n.editPersonName),
+        ),
+        PopupMenuItem(
+          key: const Key('remove-person'),
+          value: _PersonAction.remove,
+          enabled: !ledger.saving,
+          child: Text(l10n.removePerson),
+        ),
+      ],
+    );
+  }
+}
+
+/// The balance, with Settle on the right while it is not 0. The name is in
+/// the title bar, so the balance does not repeat it.
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({required this.summary, required this.ledger});
 
@@ -218,7 +284,6 @@ class _SummaryCard extends StatelessWidget {
                   BalanceLabel(
                     key: const Key('balance'),
                     balanceMinor: summary.balanceMinor,
-                    name: summary.account.displayName,
                     style: text.headlineSmall,
                   ),
                 ],

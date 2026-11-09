@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_expenses/models/category.dart';
 import 'package:my_expenses/models/entry_kind.dart';
 import 'package:my_expenses/models/ledger_entry.dart';
+import 'package:my_expenses/models/tracked_account.dart';
 import 'package:my_expenses/repositories/ledger_repository.dart';
 import 'package:my_expenses/repositories/local/local_ledger_repository.dart';
 import 'package:my_expenses/repositories/local/local_store.dart';
@@ -87,8 +88,13 @@ void main() {
       () => repo.deleteTransaction(accountId: 'acc-sam', entryId: 'sample-6'),
       repo.listDeletedTransactions,
       () => repo.restoreTransaction(entryId: 'sample-6'),
+      () => repo.updateAccount(accountId: 'acc-sam', displayName: 'S'),
+      () => repo.deleteAccount(accountId: 'acc-sam'),
+      repo.listDeletedAccounts,
+      () => repo.restoreAccount(accountId: 'acc-sam'),
       repo.listCategories,
       () => repo.createCategory(name: 'Food'),
+      () => repo.renameCategory(name: 'Bills', newName: 'Food'),
       () => repo.deleteCategory(name: 'Bills'),
     ];
 
@@ -108,6 +114,10 @@ void main() {
       userId = ownerUserId;
       expect(await categoryNames(), isNot(contains('Food')));
       expect(await categoryNames(), contains('Bills'));
+      expect(
+        store.loadAccounts().singleWhere((a) => a.id == 'acc-sam').displayName,
+        'Sam',
+      );
     });
   });
 
@@ -152,6 +162,181 @@ void main() {
         repo.createAccount(displayName: 'x' * 101, requestId: 'r'),
         LedgerErrorCode.invalidInput,
       );
+    });
+
+    test('a name can be changed; the entries stay', () async {
+      final kim = await addKim();
+      await record(kim, EntryKind.sent, 300, requestId: 'a');
+
+      final renamed = await repo.updateAccount(
+        accountId: kim,
+        displayName: '  Kimberly ',
+      );
+      expect(renamed, TrackedAccount(id: kim, displayName: 'Kimberly'));
+      final history = await repo.listTransactions(accountId: kim);
+      expect(history.summary.account.displayName, 'Kimberly');
+      expect(history.summary.balanceMinor, 300);
+      // Sending it again has the same effect.
+      expect(
+        await repo.updateAccount(accountId: kim, displayName: 'Kimberly'),
+        renamed,
+      );
+      // The list is sorted by the new name.
+      expect(
+        [
+          for (final s in (await repo.listAccounts()).accounts)
+            s.account.displayName,
+        ],
+        ['Dad', 'Kimberly', 'Mom', 'Rina', 'Sam'],
+      );
+    });
+
+    test('a new name is checked like a first one', () async {
+      for (final name in ['  ', 'x' * 101]) {
+        await _expectCode(
+          repo.updateAccount(accountId: 'acc-sam', displayName: name),
+          LedgerErrorCode.invalidInput,
+        );
+      }
+      await _expectCode(
+        repo.updateAccount(accountId: 'no-such-person', displayName: 'X'),
+        LedgerErrorCode.invalidInput,
+      );
+      expect(
+        store.loadAccounts().singleWhere((a) => a.id == 'acc-sam').displayName,
+        'Sam',
+      );
+    });
+  });
+
+  group('remove a person', () {
+    late String kim;
+    late LedgerEntry removedBefore;
+
+    setUp(() async {
+      kim = await addKim();
+      await record(kim, EntryKind.sent, 300, requestId: 'a', category: 'Bills');
+      await record(
+        kim,
+        EntryKind.received,
+        100,
+        requestId: 'b',
+        occurredOn: null,
+      );
+      removedBefore = (await record(
+        kim,
+        EntryKind.sent,
+        50,
+        requestId: 'c',
+      )).entry;
+      await repo.deleteTransaction(accountId: kim, entryId: removedBefore.id);
+      clock = clock.add(const Duration(minutes: 1));
+    });
+
+    Future<TrackedAccount> removeKim() => repo.deleteAccount(accountId: kim);
+
+    test('the person and their entries leave every list', () async {
+      final removed = await removeKim();
+      expect(removed.displayName, 'Kim');
+      expect(
+        (await repo.listAccounts()).accounts.map((s) => s.account.id),
+        isNot(contains(kim)),
+      );
+      await _expectCode(
+        repo.listTransactions(accountId: kim),
+        LedgerErrorCode.invalidInput,
+      );
+      await _expectCode(
+        record(kim, EntryKind.sent, 1, requestId: 'd'),
+        LedgerErrorCode.invalidInput,
+      );
+      // The entry removed before comes back with the person, not alone.
+      expect(await repo.listDeletedTransactions(), isEmpty);
+
+      final listed = (await repo.listDeletedAccounts()).single;
+      expect(listed.summary.account, removed);
+      expect(listed.summary.balanceMinor, 200);
+      expect(listed.entryCount, 2);
+      expect(listed.deletedAt, clock);
+      expect(listed.expiresAt, clock.add(const Duration(hours: 24)));
+
+      // Removing again (a retry) has the same effect.
+      clock = clock.add(const Duration(minutes: 5));
+      expect(await removeKim(), removed);
+      expect(
+        (await repo.listDeletedAccounts()).single.deletedAt,
+        listed.deletedAt,
+      );
+    });
+
+    test('restore within 24 hours brings everything back', () async {
+      await removeKim();
+      clock = clock.add(const Duration(hours: 23, minutes: 58));
+
+      final restored = await repo.restoreAccount(accountId: kim);
+      expect(restored.displayName, 'Kim');
+      // Restoring again (a retry) has the same effect.
+      expect(await repo.restoreAccount(accountId: kim), restored);
+
+      final history = await repo.listTransactions(accountId: kim);
+      expect(history.summary.balanceMinor, 200);
+      expect(history.entries, hasLength(1));
+      expect(history.undatedEntries, hasLength(1));
+      expect(await repo.listDeletedAccounts(), isEmpty);
+      expect(
+        (await repo.listAccounts()).accounts.where((s) => s.account.id == kim),
+        hasLength(1),
+      );
+      // The entry removed before is listed again, with its own time left.
+      expect(
+        (await repo.listDeletedTransactions()).single.item.entry.id,
+        removedBefore.id,
+      );
+    });
+
+    test('after 24 hours the person and all entries are gone', () async {
+      await removeKim();
+      clock = clock.add(const Duration(hours: 24));
+
+      expect(await repo.listDeletedAccounts(), isEmpty);
+      await _expectCode(
+        repo.restoreAccount(accountId: kim),
+        LedgerErrorCode.invalidInput,
+      );
+      expect(store.loadEntries().where((e) => e.accountId == kim), isEmpty);
+      expect(store.loadDeleted(), isEmpty);
+      expect(store.loadDeletedAccounts(), isEmpty);
+      // Other people keep their entries.
+      expect(
+        (await repo.listTransactions(accountId: 'acc-mom')).entries,
+        isNotEmpty,
+      );
+    });
+
+    test('a lost reply still removes, and the retry is the same', () async {
+      repo.loseNextReply = true;
+      await _expectCode(removeKim(), LedgerErrorCode.noReply);
+      expect((await removeKim()).id, kim);
+      expect(await repo.listDeletedAccounts(), hasLength(1));
+    });
+
+    test('unknown people fail; a removed one cannot change', () async {
+      await _expectCode(
+        repo.deleteAccount(accountId: 'no-such-person'),
+        LedgerErrorCode.invalidInput,
+      );
+      await _expectCode(
+        repo.restoreAccount(accountId: 'no-such-person'),
+        LedgerErrorCode.invalidInput,
+      );
+      await removeKim();
+      await _expectCode(
+        repo.updateAccount(accountId: kim, displayName: 'K'),
+        LedgerErrorCode.invalidInput,
+      );
+      // An old add request with the same ID does not add a copy.
+      await _expectCode(addKim(), LedgerErrorCode.invalidInput);
+      expect(store.loadAccounts().where((a) => a.id == kim), isEmpty);
     });
   });
 
@@ -652,6 +837,117 @@ void main() {
       );
     });
 
+    test(
+      'rename: entries follow, also removed ones; the place stays',
+      () async {
+        final kept = await record(
+          'acc-dad',
+          EntryKind.sent,
+          100,
+          requestId: 'r',
+          category: 'Bills',
+        );
+        final removed = await record(
+          'acc-dad',
+          EntryKind.sent,
+          5,
+          requestId: 's',
+          category: 'Bills',
+        );
+        await repo.deleteTransaction(
+          accountId: 'acc-dad',
+          entryId: removed.entry.id,
+        );
+        final order = await categoryNames();
+
+        final renamed = await repo.renameCategory(
+          name: 'bills',
+          newName: ' Utilities ',
+        );
+        expect(renamed.name, 'Utilities');
+        // A rename is not a use, so the place in the list stays.
+        expect(await categoryNames(), [
+          for (final n in order) n == 'Bills' ? 'Utilities' : n,
+        ]);
+
+        final history = await repo.listTransactions(accountId: 'acc-dad');
+        final item = history.entries.singleWhere(
+          (i) => i.entry.id == kept.entry.id,
+        );
+        expect(item.entry.category, 'Utilities');
+        expect(item.categoryName, 'Utilities');
+        // Not an edit of the entry.
+        expect(item.entry.updatedAt, isNull);
+        expect(
+          (await repo.listDeletedTransactions()).single.item.entry.category,
+          'Utilities',
+        );
+        expect(
+          store.loadEntries().where((e) => e.category == 'Bills'),
+          isEmpty,
+        );
+
+        // Sending it again has the same effect.
+        expect(
+          await repo.renameCategory(name: 'Bills', newName: 'Utilities'),
+          renamed,
+        );
+        // Only the case can change, too.
+        await repo.renameCategory(name: 'Utilities', newName: 'utilities');
+        expect(
+          (await repo.listTransactions(accountId: 'acc-dad')).entries
+              .singleWhere((i) => i.entry.id == kept.entry.id)
+              .categoryName,
+          'utilities',
+        );
+      },
+    );
+
+    test('rename: a taken name, an unknown one, and bad names fail', () async {
+      for (final (name, newName) in [
+        ('Bills', 'groceries'),
+        ('No such category', 'Food'),
+        ('Bills', '   '),
+        ('Bills', 'x' * 51),
+      ]) {
+        await _expectCode(
+          repo.renameCategory(name: name, newName: newName),
+          LedgerErrorCode.invalidInput,
+        );
+      }
+      expect(await categoryNames(), containsAll(['Bills', 'Groceries']));
+    });
+
+    test('rename to a deleted name shows its entries again', () async {
+      final old = await record(
+        'acc-rina',
+        EntryKind.sent,
+        10,
+        requestId: 'r',
+        category: 'Groceries',
+      );
+      await repo.deleteCategory(name: 'Groceries');
+      await repo.renameCategory(name: 'Bills', newName: 'Groceries');
+      final item = (await repo.listTransactions(accountId: 'acc-rina')).entries
+          .singleWhere((i) => i.entry.id == old.entry.id);
+      expect(item.categoryDeleted, isFalse);
+      expect(item.categoryName, 'Groceries');
+    });
+
+    test('a lost reply on rename: the retry finds it done', () async {
+      repo.loseNextReply = true;
+      await _expectCode(
+        repo.renameCategory(name: 'Bills', newName: 'Utilities'),
+        LedgerErrorCode.noReply,
+      );
+      final again = await repo.renameCategory(
+        name: 'Bills',
+        newName: 'Utilities',
+      );
+      expect(again.name, 'Utilities');
+      expect(await categoryNames(), isNot(contains('Bills')));
+    });
+
     test('a lost reply on add still adds it once', () async {
       repo.loseNextReply = true;
       await _expectCode(
@@ -779,8 +1075,10 @@ void main() {
       await addKim();
       await repo.createCategory(name: 'Food');
       await repo.deleteTransaction(accountId: 'acc-sam', entryId: 'sample-6');
+      await repo.deleteAccount(accountId: 'acc-dad');
       await store.resetData();
       expect(await repo.listDeletedTransactions(), isEmpty);
+      expect(await repo.listDeletedAccounts(), isEmpty);
       expect((await repo.listAccounts()).accounts, hasLength(4));
       expect(await categoryNames(), hasLength(4));
     });

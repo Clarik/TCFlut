@@ -57,7 +57,7 @@ Future<void> settleBalance(
   LedgerEntry? saved;
   void keep(LedgerEntry entry) => saved = entry;
   final messenger = ScaffoldMessenger.of(context);
-  await _runWithFeedback(
+  await runWithFeedback(
     messenger,
     l10n,
     ledger,
@@ -69,7 +69,7 @@ Future<void> settleBalance(
     undo: () {
       final entry = saved;
       if (entry == null) return;
-      _runWithFeedback(
+      runWithFeedback(
         messenger,
         l10n,
         ledger,
@@ -98,13 +98,13 @@ Future<void> confirmAndRemove(
   );
   if (!confirmed || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
-  await _runWithFeedback(
+  await runWithFeedback(
     messenger,
     l10n,
     ledger,
     () => ledger.deleteEntry(entry),
     done: l10n.removeDone,
-    undo: () => _runWithFeedback(
+    undo: () => runWithFeedback(
       messenger,
       l10n,
       ledger,
@@ -121,7 +121,7 @@ Future<void> restoreRemovedEntry(
   String entryId,
 ) {
   final l10n = context.l10n;
-  return _runWithFeedback(
+  return runWithFeedback(
     ScaffoldMessenger.of(context),
     l10n,
     ledger,
@@ -169,7 +169,7 @@ Future<bool> confirmDialog(
 /// Runs [action] and says how it went. On a lost reply, offers Retry with
 /// the same request ([retry], by default `ledger.retry`). [undo], when
 /// set, is offered after a success.
-Future<void> _runWithFeedback(
+Future<void> runWithFeedback(
   ScaffoldMessengerState messenger,
   AppLocalizations l10n,
   LedgerViewModel ledger,
@@ -203,7 +203,7 @@ Future<void> _runWithFeedback(
       action: ledger.canRetry
           ? SnackBarAction(
               label: l10n.retry,
-              onPressed: () => _runWithFeedback(
+              onPressed: () => runWithFeedback(
                 messenger,
                 l10n,
                 ledger,

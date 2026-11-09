@@ -9,11 +9,22 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 3 (commit `efe49b0`): remove one entry, with "Recently deleted" for 24 hours.
 - Round 4 (commit `f079600`): Android SDK + JDK, cents with a "Show cents" setting, `PJ/README.md` setup guide, lower memory for Android builds.
 - Round 5 (commit `d887b7d`): the redesign below. 81 tests.
-- Round 6 (2026-11-27): sort, themes, date range, colors, one-tap Settle with Undo. Built, 101 tests pass, analyzer clean. The user was away ("just do what the best you can and left the option in the end"), so the choices below are guesses to confirm.
+- Round 6 (commit `1f35fbe`, 2026-11-27): sort, themes, date range, colors, one-tap Settle with Undo. The user then said "It's already good enough". The open questions below were not answered yet.
+- Round 7 (2026-11-27): rename and remove a person, rename a category, short balance text. Built, 121 tests pass, analyzer clean.
 
 The release build is served at `http://localhost:8080` (`python3 -m http.server 8080 --bind 127.0.0.1` in `build/web`) for the user's check. It stops when the session ends.
 
-## Round 6: sort, themes, date range, Settle (built, to confirm)
+## Round 7: people and category changes (built)
+
+The user's words: "1. Modify categories name 2. Remove person 3. Edit person name 4. For the list name in main page, not "Person Name" owes you, but make it owes you, because seems repetitive, the on the top is the person name. Same with you owe person name, why dont you owe?"
+
+What was built (and the choices made):
+- Rename a category: Settings → Categories, pencil or tap the name. Every entry with it (also in Recently deleted) gets the new name; the place in the list stays; a name another category has is refused, said in the dialog. Choice: refuse, not merge (ask the user if they want merge).
+- Remove a person: person screen ⋮ → Remove person. Confirm (says when not settled), back to the main screen, person + all entries to Recently deleted for 24 hours, Undo in the message, Restore in Recently deleted. Same model as removing one entry.
+- Edit name: person screen ⋮ → Edit name. Same dialog as Add person. Duplicate names are allowed (as for add).
+- Short balance: "Owes you 400,000" / "You owe 200,000" under the name on the main screen, and also on the person screen card (the name is in the top bar there). Dialogs and messages keep the name.
+
+## Round 6: sort, themes, date range, Settle (to confirm)
 
 The user's words: "make as the date priority can be changed … more the list more beauty"; "add the light theme and dark theme, another one is ocean theme (a bit blue)"; "for the history make also the date range"; "if someone owe me something, the color will be normal, and if not, red color. It applies to person entry balance too"; "I dont understand this settle up menu … Why dont just settle on the right side of the entry?"; "the settle can be undo if somehow accidently pressed"; "check the corner case, the memory (dont make crash)".
 
@@ -41,9 +52,9 @@ What was built:
 
 ## Next steps (wait for the user)
 
-1. The user checks round 6 in the browser and answers the open questions above.
-2. Android: no phone was connected; installing the APK on a real phone is for the user. The APK was not rebuilt for rounds 5 and 6.
-3. Bigger ideas offered but not asked for (each needs a new server action): rename or delete a person, search history, backup/export of local data.
+1. The user checks round 7 in the browser. Open questions: round 6 list above; merge on a taken category name; short balance also on the person screen.
+2. Android: no phone was connected; installing the APK on a real phone is for the user. The APK was not rebuilt for rounds 5 to 7.
+3. Bigger ideas offered but not asked for (each needs a new server action): search history, backup/export of local data.
 4. Later phases: remote mode (Supabase), `server/` with the `ledger` function.
 
 ## Decisions

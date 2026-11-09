@@ -19,10 +19,11 @@ Keep the same port between runs. The web version saves data per address.
 
 ## How it works
 
-- **Main screen = the report.** One line per person with the balance: "Mom owes you …", "You owe Rina …", or "Settled". **Add person** adds a new one. A person does not need a login.
-- **Colors.** "Mom owes you …" uses the normal text color, "You owe Rina …" is red, and "Settled" is gray. The same on the main screen and the person screen.
+- **Main screen = the report.** One line per person: the name, and under it the balance, "Owes you …", "You owe …", or "Settled". **Add person** adds a new one. A person does not need a login.
+- **Colors.** "Owes you …" uses the normal text color, "You owe …" is red, and "Settled" is gray. The same on the main screen and the person screen.
 - **Settle.** A line that is not settled has a **Settle** button on the right (main screen and person screen). One tap records the payment that makes the balance zero: "Mom sent me" when Mom owes you, "I sent Rina" when you owe Rina. It uses the full balance, today's date, and no category. The message says what was saved and has **Undo**: Undo removes that entry, so it goes to **Recently deleted**. If the reply is lost, **Retry** sends the same request ID, so the payment is counted once.
-- **Person screen.** The balance with **Settle**, then **I sent Mom** and **Mom sent me**. The latest 5 entries are below, then **Full history**.
+- **Person screen.** The balance with **Settle**, then **I sent Mom** and **Mom sent me**. The latest 5 entries are below, then **Full history**. The name is in the top bar, so the balance does not repeat it.
+- **Edit or remove a person.** The ⋮ menu at the top of the person screen has **Edit name** and **Remove person**. Remove asks first (and says so when the balance is not settled), goes back to the main screen, and moves the person and all their entries to **Recently deleted**. The message has **Undo**. **Restore** there brings back the person with every entry, for 24 hours.
 - **Entry form.** Direction, amount, date (today by default; the ✕ clears it, shown as "Date not recorded"), category (optional), and a note. **New category** next to the category list adds one without leaving the form.
 - **Edit an entry.** The ⋮ menu of an entry has **Edit this entry**. You can change everything: direction, amount, date, category, note. The entry keeps its ID.
 - **Remove an entry.** The ⋮ menu has **Remove this entry**. The message after it has **Undo**. Removed entries stay in **Recently deleted** (in the settings) for 24 hours, then they are deleted for good.
@@ -33,10 +34,11 @@ Keep the same port between runs. The web version saves data per address.
 ## Categories
 
 - One list for all people. It is sorted by recent use: adding a category, or saving an entry with it, moves it to the top.
-- Add and delete them in **Settings → Categories**, or add one from the entry form. A name has at most 50 characters. Names match without upper or lower case: `food` and `Food` are the same category.
+- Add, rename, and delete them in **Settings → Categories**, or add one from the entry form. A name has at most 50 characters. Names match without upper or lower case: `food` and `Food` are the same category.
 - An entry does not need a category ("No category").
 - **Delete a category:** its entries stay, and show **Deleted category**. An edit of such an entry can keep it, but a new entry cannot pick it.
 - **Add the same name again:** those entries show the category again, with the new spelling.
+- **Rename a category** (the pencil, or tap its name): every entry with it gets the new name, also the ones in Recently deleted. It keeps its place in the list. A name that another category has is refused ("There is already a category called …"). Only upper or lower case may change on the same name.
 
 ## Language
 
@@ -73,7 +75,7 @@ Sample people: Mom, Dad, Rina, and Sam, with a few entries. Sample categories: P
 The flask icon on the main screen has two test tools:
 
 - **Lose the next reply**: the next save is stored, but the app gets no answer, as after a timeout. Use **Retry**: it sends the same request ID, so the record is counted once.
-- **Reset sample data**: deletes the local people, entries, categories, and recently deleted entries, and puts the sample data back.
+- **Reset sample data**: deletes the local people, entries, categories, and recently deleted people and entries, and puts the sample data back.
 
 Data saved by an older version of the app (with the seven old entry types) is replaced once by the new sample data, when the app starts (`LocalStore.upgrade`, marked by `local.schema` = `2`). The login stays.
 
@@ -85,11 +87,11 @@ flutter test
 ```
 
 - `test/balance_rules_test.dart` runs the shared cases in `test/fixtures/balance_cases.json` (balances and category totals). The server version must pass the same file later.
-- `test/local_ledger_repository_test.dart`: owner-only access, people, entries (the plan example, request IDs, edit, input checks, months, date ranges), categories (order, case, delete and add again), remove and restore (with a test clock for the 24 hours), saved data and the one-time upgrade.
-- `test/ledger_view_model_test.dart`: retry keeps the request ID; the shown balance comes from the repository; categories; remove and restore; the saved entry is handed back (for Settle's Undo); month and date range.
+- `test/local_ledger_repository_test.dart`: owner-only access, people (add, rename, remove and restore, 24 hours), entries (the plan example, request IDs, edit, input checks, months, date ranges), categories (order, case, rename, delete and add again), remove and restore (with a test clock for the 24 hours), saved data and the one-time upgrade.
+- `test/ledger_view_model_test.dart`: retry keeps the request ID; the shown balance comes from the repository; categories; remove and restore; the saved entry is handed back (for Settle's Undo); month and date range; rename and remove a person; rename a category.
 - `test/entry_order_test.dart`: the three sort orders, same-day entries, entries with no date.
 - `test/settings_view_model_test.dart`: theme and sort order are saved, and unknown saved values fall back to the defaults.
-- `test/app_flow_test.dart`: the checks of section 4 through the real screens, plus categories, remove with Undo and Recently deleted, cents, Settle with colors, lost reply and Undo, sort and date range, a 360 px wide phone with long names and the largest amounts, the theme and language settings, and sign-in with Enter.
+- `test/app_flow_test.dart`: the checks of section 4 through the real screens, plus categories (also rename), people (edit name, remove with Undo, restore), remove with Undo and Recently deleted, cents, Settle with colors, lost reply and Undo, sort and date range, a 360 px wide phone with long names and the largest amounts, the theme and language settings, and sign-in with Enter.
 - `test/l10n_test.dart`: both languages have the same texts and placeholders; dates follow the language.
 - `test/amount_format_test.dart`: amounts with and without cents in both languages, rounding down, and reading typed amounts.
 
@@ -97,7 +99,7 @@ flutter test
 
 - `lib/models/`: people (`TrackedAccount`), entry kinds (`sent`, `received`), entries, categories, summaries.
 - `lib/repositories/`: the `AuthRepository` and `LedgerRepository` interfaces. `local/` holds the local versions; `LocalLedgerRepository` plays the server and owns the balance rules and the category totals. `remote/` is for the Supabase versions later.
-- Server actions: `listAccounts`, `createAccount`, `listTransactions`, `createTransaction`, `updateTransaction`, `deleteTransaction`, `listDeletedTransactions`, `restoreTransaction`, `listCategories`, `createCategory`, `deleteCategory`. All are owner only. Adding a person or an entry takes a request ID; the other actions have the same effect when repeated, so they need none.
+- Server actions: `listAccounts`, `createAccount`, `updateAccount`, `deleteAccount`, `listDeletedAccounts`, `restoreAccount`, `listTransactions`, `createTransaction`, `updateTransaction`, `deleteTransaction`, `listDeletedTransactions`, `restoreTransaction`, `listCategories`, `createCategory`, `renameCategory`, `deleteCategory`. All are owner only. Adding a person or an entry takes a request ID; the other actions have the same effect when repeated, so they need none.
 - `lib/view_models/`: `AuthViewModel`, `LedgerViewModel`, `SettingsViewModel` (language, cents, theme, sort order), `entry_order.dart` (the sort). They report errors as codes; the views show the text in the app language.
 - `lib/views/`: the screens.
 - `lib/l10n/`: the English and Indonesian texts.

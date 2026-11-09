@@ -8,7 +8,7 @@ import '../../models/tracked_account.dart';
 import 'sample_data.dart';
 
 /// Saves the local "Sheet" (Accounts, Transactions, Categories), the removed
-/// entries, and the test session as JSON with shared_preferences. Works on
+/// entries and people, and the test session as JSON with shared_preferences. Works on
 /// web and Android.
 ///
 /// Until something is saved, it returns the sample data.
@@ -25,6 +25,7 @@ class LocalStore {
   static const _transactionsKey = 'local.transactions';
   static const _categoriesKey = 'local.categories';
   static const _deletedKey = 'local.deleted';
+  static const _deletedAccountsKey = 'local.deleted_accounts';
   static const _sessionKey = 'local.session_user_id';
 
   /// The shape of the saved data. Version 2 has only `sent` and `received`
@@ -67,6 +68,14 @@ class LocalStore {
   Future<void> saveDeleted(List<DeletedRecord> records) =>
       _writeList(_deletedKey, records.map((r) => r.toJson()));
 
+  List<DeletedAccountRecord> loadDeletedAccounts() => _readList(
+    _deletedAccountsKey,
+    const [],
+  ).map(DeletedAccountRecord.fromJson).toList();
+
+  Future<void> saveDeletedAccounts(List<DeletedAccountRecord> records) =>
+      _writeList(_deletedAccountsKey, records.map((r) => r.toJson()));
+
   /// Data from before version 2 used other entry kinds. It was only test
   /// data, so it is replaced by the sample data, once. The session stays.
   Future<void> upgrade() async {
@@ -87,12 +96,13 @@ class LocalStore {
   }
 
   /// Puts the sample people, entries, and categories back and empties
-  /// "recently deleted". Keeps the session.
+  /// "recently deleted" (entries and people). Keeps the session.
   Future<void> resetData() async {
     await _prefs.remove(_accountsKey);
     await _prefs.remove(_transactionsKey);
     await _prefs.remove(_categoriesKey);
     await _prefs.remove(_deletedKey);
+    await _prefs.remove(_deletedAccountsKey);
   }
 
   List<Map<String, dynamic>> _readList(
@@ -133,6 +143,40 @@ class DeletedRecord {
 
   Map<String, dynamic> toJson() => {
     'entry': entry.toJson(),
+    'deleted_at': deletedAt.toUtc().toIso8601String(),
+    'deleted_by': deletedBy,
+  };
+}
+
+/// One removed person, as the row was in the Accounts tab. Their entries
+/// stay in the Transactions tab, hidden, until the person is restored or
+/// deleted for good.
+class DeletedAccountRecord {
+  const DeletedAccountRecord({
+    required this.account,
+    required this.deletedAt,
+    required this.deletedBy,
+  });
+
+  factory DeletedAccountRecord.fromJson(Map<String, dynamic> json) =>
+      DeletedAccountRecord(
+        account: TrackedAccount.fromJson(
+          json['account'] as Map<String, dynamic>,
+        ),
+        deletedAt: DateTime.parse(json['deleted_at'] as String).toUtc(),
+        deletedBy: json['deleted_by'] as String,
+      );
+
+  final TrackedAccount account;
+
+  /// When the server removed the person, in UTC.
+  final DateTime deletedAt;
+  final String deletedBy;
+
+  String get accountId => account.id;
+
+  Map<String, dynamic> toJson() => {
+    'account': account.toJson(),
     'deleted_at': deletedAt.toUtc().toIso8601String(),
     'deleted_by': deletedBy,
   };

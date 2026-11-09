@@ -76,6 +76,55 @@ class AddAccountRequest extends WriteRequest {
   int get hashCode => displayName.hashCode;
 }
 
+/// Changes a person's name. Sending it again has the same effect.
+class RenameAccountRequest extends WriteRequest {
+  const RenameAccountRequest({
+    required this.accountId,
+    required this.displayName,
+  });
+
+  final String accountId;
+  final String displayName;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RenameAccountRequest &&
+      other.accountId == accountId &&
+      other.displayName == displayName;
+
+  @override
+  int get hashCode => Object.hash(accountId, displayName);
+}
+
+/// Moves a person and their entries to "recently deleted". Removing again
+/// has the same effect.
+class DeleteAccountRequest extends WriteRequest {
+  const DeleteAccountRequest(this.accountId);
+
+  final String accountId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DeleteAccountRequest && other.accountId == accountId;
+
+  @override
+  int get hashCode => accountId.hashCode;
+}
+
+/// Puts a removed person back. Restoring again has the same effect.
+class RestoreAccountRequest extends WriteRequest {
+  const RestoreAccountRequest(this.accountId);
+
+  final String accountId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RestoreAccountRequest && other.accountId == accountId;
+
+  @override
+  int get hashCode => accountId.hashCode;
+}
+
 class SaveEntryRequest extends WriteRequest {
   const SaveEntryRequest(this.draft);
 
@@ -188,6 +237,7 @@ class LedgerViewModel extends ChangeNotifier {
   LedgerProblem? _historyError;
 
   List<DeletedEntry>? _deleted;
+  List<DeletedAccount>? _deletedPeople;
   bool _loadingDeleted = false;
   LedgerProblem? _deletedError;
 
@@ -240,6 +290,9 @@ class LedgerViewModel extends ChangeNotifier {
 
   /// Null until [loadDeleted] is called.
   List<DeletedEntry>? get deleted => _deleted;
+
+  /// Removed people. Null until [loadDeleted] is called.
+  List<DeletedAccount>? get deletedPeople => _deletedPeople;
   bool get loadingDeleted => _loadingDeleted;
   LedgerProblem? get deletedError => _deletedError;
 
@@ -249,7 +302,7 @@ class LedgerViewModel extends ChangeNotifier {
   List<Category>? get categories => _categories;
   bool get loadingCategories => _loadingCategories;
 
-  /// An add or delete is on its way.
+  /// An add, rename, or delete is on its way.
   bool get changingCategories => _changingCategories;
   LedgerProblem? get categoryError => _categoryError;
 
@@ -364,9 +417,15 @@ class LedgerViewModel extends ChangeNotifier {
     _deletedError = null;
     notifyListeners();
     try {
-      final deleted = await _repository.listDeletedTransactions();
+      // Both at once. Future.wait throws the first error as it is.
+      final entriesCall = _repository.listDeletedTransactions();
+      final peopleCall = _repository.listDeletedAccounts();
+      await Future.wait([entriesCall, peopleCall]);
+      final deleted = await entriesCall;
+      final people = await peopleCall;
       if (generation != _generation) return;
       _deleted = deleted;
+      _deletedPeople = people;
     } on LedgerException catch (e) {
       if (generation != _generation) return;
       if (e.code == LedgerErrorCode.notSignedIn) {
@@ -420,12 +479,37 @@ class LedgerViewModel extends ChangeNotifier {
     return ok ? added : null;
   }
 
+  /// Gives the category [name] the name [newName], also on its entries.
+  /// Returns the renamed category, or null when it failed ([categoryError]
+  /// says why).
+  Future<Category?> renameCategory(String name, String newName) async {
+    Category? renamed;
+    final ok = await _changeCategories(() async {
+      renamed = await _repository.renameCategory(name: name, newName: newName);
+    });
+    return ok ? renamed : null;
+  }
+
   /// Takes [name] out of the list. Its entries then show "Deleted category".
   Future<bool> deleteCategory(String name) =>
       _changeCategories(() => _repository.deleteCategory(name: name));
 
   Future<bool> addAccount(String displayName) =>
       _write(AddAccountRequest(displayName.trim()));
+
+  /// Gives a person a new name.
+  Future<bool> renameAccount(String accountId, String displayName) => _write(
+    RenameAccountRequest(accountId: accountId, displayName: displayName.trim()),
+  );
+
+  /// Moves a person and all their entries to "recently deleted" for
+  /// [deletedEntryLifetime].
+  Future<bool> deleteAccount(String accountId) =>
+      _write(DeleteAccountRequest(accountId));
+
+  /// Puts a removed person back, with their entries.
+  Future<bool> restoreAccount(String accountId) =>
+      _write(RestoreAccountRequest(accountId));
 
   /// [onSaved] gets the saved entry, also when a retry finds it saved.
   Future<bool> saveEntry(
@@ -477,6 +561,7 @@ class LedgerViewModel extends ChangeNotifier {
     _loadingHistory = false;
     _historyError = null;
     _deleted = null;
+    _deletedPeople = null;
     _loadingDeleted = false;
     _deletedError = null;
     _categories = null;
@@ -515,8 +600,12 @@ class LedgerViewModel extends ChangeNotifier {
       }
     }
     if (generation != _generation) return false;
-    // A deleted or re-added name changes how entries show.
-    await Future.wait([loadCategories(), refreshHistory()]);
+    // A deleted, renamed, or re-added name changes how entries show.
+    await Future.wait([
+      loadCategories(),
+      refreshHistory(),
+      if (_deleted != null) loadDeleted(),
+    ]);
     return true;
   }
 
@@ -548,6 +637,16 @@ class LedgerViewModel extends ChangeNotifier {
             displayName: displayName,
             requestId: pending.requestId,
           );
+        case RenameAccountRequest(:final accountId, :final displayName):
+          await _repository.updateAccount(
+            accountId: accountId,
+            displayName: displayName,
+          );
+        case DeleteAccountRequest(:final accountId):
+          await _repository.deleteAccount(accountId: accountId);
+          if (generation == _generation) _closeAccount(accountId);
+        case RestoreAccountRequest(:final accountId):
+          await _repository.restoreAccount(accountId: accountId);
         case SaveEntryRequest(:final draft):
           final saved = await _repository.createTransaction(
             accountId: draft.accountId,
@@ -623,6 +722,28 @@ class LedgerViewModel extends ChangeNotifier {
     // Handled before: the session ends.
     LedgerErrorCode.notSignedIn => LedgerProblem.unexpected,
   };
+
+  /// Forgets a removed person: their line goes away at once, and the
+  /// history is no longer loaded for them.
+  void _closeAccount(String accountId) {
+    final list = _accountList;
+    if (list != null) {
+      _accountList = AccountList(
+        accounts: [
+          for (final s in list.accounts)
+            if (s.account.id != accountId) s,
+        ],
+      );
+    }
+    if (_accountId != accountId) return;
+    _historyTicket++;
+    _accountId = null;
+    _month = null;
+    _range = null;
+    _history = null;
+    _loadingHistory = false;
+    _historyError = null;
+  }
 
   /// Shows the balance from the server's reply right away.
   void _showBalance(String accountId, int balanceMinor) {

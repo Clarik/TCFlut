@@ -80,9 +80,10 @@ To go online, you add `remote/` classes and change one line in `main.dart`.
 3. **Models and balance rules first.** Write `entry_kind.dart`, `ledger_entry.dart`, and `balance_rules.dart`.
    Write `balance_cases.json` with the plan's examples. Make `balance_rules_test.dart` pass before you build screens.
 4. **Local repositories.** Build `LocalAuthRepository` and `LocalLedgerRepository` with the actions from section 3 of the full plan:
-   accounts (`list_accounts`, `create_account`), entries (`list_transactions`, `create_transaction`, `update_transaction`,
+   accounts (`list_accounts`, `create_account`, `update_account`, `delete_account`, `list_deleted_accounts`,
+   `restore_account`), entries (`list_transactions`, `create_transaction`, `update_transaction`,
    `delete_transaction`, `list_deleted_transactions`, `restore_transaction`), and categories (`list_categories`,
-   `create_category`, `delete_category`).
+   `create_category`, `rename_category`, `delete_category`).
    Return the same errors the server will: not signed in, no permission, invalid input.
 5. **ViewModels.** Build `AuthViewModel` and `LedgerViewModel` with `ChangeNotifier`.
    Test that a retry keeps the same request ID and that the shown balance comes from the repository.
@@ -96,16 +97,18 @@ To go online, you add `remote/` classes and change one line in `main.dart`.
 |---|---|
 | Open the app with no login. | Sign-in screen. No expense data. |
 | Sign in as the test user that is not the owner. | Access-denied screen. |
-| Add **Rina** and record **I sent Rina**. | The dashboard lists **Rina owes you** with the amount. |
+| Add **Rina** and record **I sent Rina**. | The dashboard lists **Rina** with **Owes you** and the amount. |
 | Repeat the add with the same request ID. | Still one **Rina**. |
-| Balance 300, record **Rina sent me** 400 with no date. | **You owe Rina 100**. History shows **Date not recorded**. |
-| Then record **I sent Rina** 150. | **Rina owes you 50**. |
+| Balance 300, record **Rina sent me** 400 with no date. | Rina's balance: **You owe 100**. History shows **Date not recorded**. |
+| Then record **I sent Rina** 150. | Rina's balance: **Owes you 50**. |
 | Edit the 150 entry to 100, twice. | **Settled** both times. |
 | Save with **Food**, then with **Transport**. | The category list starts with **Transport**. |
 | Delete **Food**. Then add **food**. | Its entries show **Deleted category**, then **food**. |
 | History for one month. | One total per category, with **You sent** and **Rina sent** apart. |
 | History for a date range. | Only entries from the first to the last day, both included. |
 | **Settle**, then **Undo**. | **Settled**, then the old balance. The entry is in **Recently deleted**. |
+| Rename a person; remove one, then restore them. | The new name with the same balance; the person comes back with every entry. |
+| Rename a category; then try a name that another category has. | Its entries show the new name; the taken name is refused. |
 | Open the app with data saved by an older version (the seven old entry types). | The old test data is replaced once by the new sample data. |
 | Close and reopen the app. | Data is still there (saved by `shared_preferences`). |
 | Sign out. | Screen clears and returns to sign-in. |

@@ -839,7 +839,7 @@ abstract class AppLocalizations {
   /// No description provided for @recentlyDeletedHint.
   ///
   /// In en, this message translates to:
-  /// **'Removed entries stay here for 24 hours. After that they are deleted for good.'**
+  /// **'Removed people and entries stay here for 24 hours. After that they are deleted for good.'**
   String get recentlyDeletedHint;
 
   /// No description provided for @noDeletedEntries.
@@ -871,6 +871,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Less than 1 hour left'**
   String get deletedUnderAnHour;
+
+  /// No description provided for @balanceOwesYouShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Owes you {amount}'**
+  String balanceOwesYouShort(String amount);
+
+  /// No description provided for @balanceYouOweShort.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}'**
+  String balanceYouOweShort(String amount);
+
+  /// No description provided for @editPersonName.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name'**
+  String get editPersonName;
+
+  /// No description provided for @removePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove person'**
+  String get removePerson;
+
+  /// No description provided for @removePersonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String removePersonTitle(String name);
+
+  /// No description provided for @removePersonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} and all entries with {name} move to Recently deleted. You can restore them there for 24 hours.'**
+  String removePersonBody(String name);
+
+  /// No description provided for @removePersonNotSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not settled yet: {balance}.'**
+  String removePersonNotSettled(String balance);
+
+  /// No description provided for @removePersonConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removePersonConfirm;
+
+  /// No description provided for @personRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed.'**
+  String personRemoved(String name);
+
+  /// No description provided for @personRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} restored, with all entries.'**
+  String personRestored(String name);
+
+  /// No description provided for @personGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This person is not in the list any more.'**
+  String get personGone;
+
+  /// No description provided for @deletedPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get deletedPeople;
+
+  /// No description provided for @deletedPersonEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No entries} =1{1 entry} other{{count} entries}}'**
+  String deletedPersonEntries(int count);
+
+  /// No description provided for @renameCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename category'**
+  String get renameCategory;
+
+  /// No description provided for @renameCategoryTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get renameCategoryTooltip;
+
+  /// No description provided for @renameCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every entry with this category gets the new name.'**
+  String get renameCategoryHint;
+
+  /// No description provided for @categoryNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'There is already a category called {name}.'**
+  String categoryNameTaken(String name);
+
+  /// No description provided for @categoryRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Category renamed.'**
+  String get categoryRenamed;
 }
 
 class _AppLocalizationsDelegate

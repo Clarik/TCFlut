@@ -64,6 +64,24 @@ class LedgerEntry {
   /// `YYYY-MM`, or null when the date is not recorded.
   String? get month => occurredOn?.substring(0, 7);
 
+  /// The same entry with another category name. Used when a category is
+  /// renamed; that is not an edit, so `updated_at` stays.
+  LedgerEntry withCategory(String name) => LedgerEntry(
+    id: id,
+    accountId: accountId,
+    kind: kind,
+    amountMinor: amountMinor,
+    balanceDeltaMinor: balanceDeltaMinor,
+    occurredOn: occurredOn,
+    recordedAt: recordedAt,
+    recordedBy: recordedBy,
+    updatedAt: updatedAt,
+    updatedBy: updatedBy,
+    category: name,
+    detail: detail,
+    sourceRef: sourceRef,
+  );
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'account_id': accountId,

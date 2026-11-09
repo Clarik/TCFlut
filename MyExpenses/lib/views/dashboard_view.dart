@@ -8,6 +8,7 @@ import 'account_view.dart';
 import 'widgets/balance_label.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/l10n.dart';
+import 'widgets/person_dialog.dart';
 import 'widgets/section_header.dart';
 import 'widgets/settings_button.dart';
 
@@ -94,9 +95,10 @@ class DashboardView extends StatelessWidget {
                                     ),
                                   ),
                                   title: Text(s.account.displayName),
+                                  // The name is the title, so the
+                                  // balance does not repeat it.
                                   subtitle: BalanceLabel(
                                     balanceMinor: s.balanceMinor,
-                                    name: s.account.displayName,
                                   ),
                                   trailing: s.balanceMinor == 0
                                       ? const Icon(Icons.chevron_right)
@@ -141,117 +143,6 @@ void openAccount(
       builder: (_) => AccountView(ledger: ledger, accountId: accountId),
     ),
   );
-}
-
-Future<void> showAddPersonDialog(BuildContext context, LedgerViewModel ledger) {
-  return showDialog<void>(
-    context: context,
-    builder: (_) => _AddPersonDialog(ledger: ledger),
-  );
-}
-
-class _AddPersonDialog extends StatefulWidget {
-  const _AddPersonDialog({required this.ledger});
-
-  final LedgerViewModel ledger;
-
-  @override
-  State<_AddPersonDialog> createState() => _AddPersonDialogState();
-}
-
-class _AddPersonDialogState extends State<_AddPersonDialog> {
-  final _name = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    // Forget an old failed write, so its error is not shown here.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => widget.ledger.discardPending(),
-    );
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  Future<void> _finish(Future<bool> Function() action) async {
-    final added = await action();
-    if (added && mounted) Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ledger = widget.ledger;
-    final l10n = context.l10n;
-    return ListenableBuilder(
-      listenable: ledger,
-      builder: (context, _) {
-        final saving = ledger.saving;
-        final canRetry = ledger.canRetry;
-        return AlertDialog(
-          title: Text(l10n.addPerson),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.addPersonHint),
-              const SizedBox(height: 16),
-              TextField(
-                key: const Key('account-name'),
-                controller: _name,
-                enabled: !saving && !canRetry,
-                autofocus: true,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: l10n.personNameLabel,
-                  border: const OutlineInputBorder(),
-                ),
-                onSubmitted: (_) =>
-                    _finish(() => ledger.addAccount(_name.text)),
-              ),
-              if (ledger.saveError != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  l10n.ledgerProblem(ledger.saveError!),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-              if (canRetry) ...[
-                const SizedBox(height: 8),
-                Text(l10n.addPersonRetryNote),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: saving
-                  ? null
-                  : () {
-                      ledger.discardPending();
-                      Navigator.of(context).pop();
-                    },
-              child: Text(l10n.cancel),
-            ),
-            if (canRetry)
-              FilledButton(
-                onPressed: () => _finish(ledger.retry),
-                child: Text(l10n.retry),
-              )
-            else
-              FilledButton(
-                onPressed: saving
-                    ? null
-                    : () => _finish(() => ledger.addAccount(_name.text)),
-                child: Text(saving ? l10n.saving : l10n.add),
-              ),
-          ],
-        );
-      },
-    );
-  }
 }
 
 enum _Tool { loseReply, reset }

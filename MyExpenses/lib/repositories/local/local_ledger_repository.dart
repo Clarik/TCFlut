@@ -61,19 +61,122 @@ class LocalLedgerRepository implements LedgerRepository {
     required String requestId,
   }) async {
     final userId = _authorize();
-    final name = displayName.trim();
-    if (name.isEmpty) throw _invalid('Enter a name.');
-    if (name.length > 100) throw _invalid('The name is too long.');
+    final name = _checkPersonName(displayName);
     _checkRequestId(requestId);
 
     final id = _stableId('account', userId, requestId);
     final accounts = _store.loadAccounts();
     final existing = accounts.where((a) => a.id == id).firstOrNull;
     if (existing != null) return _reply(existing);
+    if (_store.loadDeletedAccounts().any((r) => r.accountId == id)) {
+      throw _invalid('This person was removed. Restore them instead.');
+    }
 
     final account = TrackedAccount(id: id, displayName: name);
     await _store.saveAccounts([...accounts, account]);
     return _reply(account);
+  }
+
+  @override
+  Future<TrackedAccount> updateAccount({
+    required String accountId,
+    required String displayName,
+  }) async {
+    _authorize();
+    final name = _checkPersonName(displayName);
+    final account = _requireAccount(accountId);
+    if (account.displayName == name) return _reply(account);
+    final renamed = TrackedAccount(id: account.id, displayName: name);
+    await _store.saveAccounts([
+      for (final a in _store.loadAccounts()) a.id == account.id ? renamed : a,
+    ]);
+    return _reply(renamed);
+  }
+
+  @override
+  Future<TrackedAccount> deleteAccount({required String accountId}) async {
+    final userId = _authorize();
+    final bin = await _openBin();
+    final accounts = _store.loadAccounts();
+    final account = accounts.where((a) => a.id == accountId).firstOrNull;
+
+    if (account == null) {
+      // Removing again has the same effect.
+      final removed = bin.accounts
+          .where((r) => r.accountId == accountId)
+          .firstOrNull;
+      if (removed == null) throw _invalid('This person is not in the list.');
+      return _reply(removed.account);
+    }
+
+    // The entries stay in their tab, hidden while the person is removed.
+    // Save the copy first, so a crash between the two saves loses nothing.
+    await _store.saveDeletedAccounts([
+      for (final r in bin.accounts)
+        if (r.accountId != accountId) r,
+      DeletedAccountRecord(
+        account: account,
+        deletedAt: _now().toUtc(),
+        deletedBy: userId,
+      ),
+    ]);
+    await _store.saveAccounts([
+      for (final a in accounts)
+        if (a.id != accountId) a,
+    ]);
+    return _reply(account);
+  }
+
+  @override
+  Future<List<DeletedAccount>> listDeletedAccounts() async {
+    _authorize();
+    final bin = await _openBin();
+    final entries = _store.loadEntries();
+    final counts = <String, int>{};
+    for (final e in uniqueById(entries)) {
+      counts[e.accountId] = (counts[e.accountId] ?? 0) + 1;
+    }
+    final records = [...bin.accounts]
+      ..sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
+    return [
+      for (final r in records)
+        DeletedAccount(
+          summary: AccountSummary(
+            account: r.account,
+            balanceMinor: balanceOf(r.accountId, entries),
+          ),
+          entryCount: counts[r.accountId] ?? 0,
+          deletedAt: r.deletedAt,
+          expiresAt: r.deletedAt.add(deletedEntryLifetime),
+        ),
+    ];
+  }
+
+  @override
+  Future<TrackedAccount> restoreAccount({required String accountId}) async {
+    _authorize();
+    final bin = await _openBin();
+    final accounts = _store.loadAccounts();
+    final record = bin.accounts
+        .where((r) => r.accountId == accountId)
+        .firstOrNull;
+
+    if (record == null) {
+      // Restoring again has the same effect.
+      final back = accounts.where((a) => a.id == accountId).firstOrNull;
+      if (back == null) throw _invalid('This person was deleted for good.');
+      return _reply(back);
+    }
+
+    // A person who is already back (after a crash) is not added twice.
+    if (!accounts.any((a) => a.id == accountId)) {
+      await _store.saveAccounts([...accounts, record.account]);
+    }
+    await _store.saveDeletedAccounts([
+      for (final r in bin.accounts)
+        if (r.accountId != accountId) r,
+    ]);
+    return _reply(record.account);
   }
 
   // --- Entries ---
@@ -257,7 +360,7 @@ class LocalLedgerRepository implements LedgerRepository {
     final userId = _authorize();
     final account = _requireAccount(accountId);
 
-    final bin = await _openBin();
+    final bin = (await _openBin()).entries;
     final entries = _store.loadEntries();
     final entry = _findEntry(entries, account.id, entryId);
 
@@ -294,25 +397,28 @@ class LocalLedgerRepository implements LedgerRepository {
   @override
   Future<List<DeletedEntry>> listDeletedTransactions() async {
     _authorize();
-    final bin = await _openBin()
+    final bin = [...(await _openBin()).entries]
       ..sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
     final names = {for (final a in _store.loadAccounts()) a.id: a.displayName};
     final byKey = categoriesByKey(_store.loadCategories());
     return [
+      // An entry of a removed person comes back with the person, so it is
+      // not listed on its own.
       for (final r in bin)
-        DeletedEntry(
-          item: _item(r.entry, byKey),
-          accountName: names[r.accountId] ?? '',
-          deletedAt: r.deletedAt,
-          expiresAt: r.deletedAt.add(deletedEntryLifetime),
-        ),
+        if (names[r.accountId] case final name?)
+          DeletedEntry(
+            item: _item(r.entry, byKey),
+            accountName: name,
+            deletedAt: r.deletedAt,
+            expiresAt: r.deletedAt.add(deletedEntryLifetime),
+          ),
     ];
   }
 
   @override
   Future<SavedEntry> restoreTransaction({required String entryId}) async {
     _authorize();
-    final bin = await _openBin();
+    final bin = (await _openBin()).entries;
     final entries = _store.loadEntries();
     final record = bin.where((r) => r.entryId == entryId).firstOrNull;
 
@@ -355,11 +461,7 @@ class LocalLedgerRepository implements LedgerRepository {
   @override
   Future<Category> createCategory({required String name}) async {
     _authorize();
-    final cleaned = name.trim();
-    if (cleaned.isEmpty) throw _invalid('Enter a name for the category.');
-    if (cleaned.length > maxCategoryLength) {
-      throw _invalid('The name is too long.');
-    }
+    final cleaned = _checkCategoryName(name);
     final categories = _store.loadCategories();
     final existing = categories
         .where((c) => c.key == categoryKey(cleaned))
@@ -375,6 +477,58 @@ class LocalLedgerRepository implements LedgerRepository {
       category,
     ]);
     return _reply(category);
+  }
+
+  @override
+  Future<Category> renameCategory({
+    required String name,
+    required String newName,
+  }) async {
+    _authorize();
+    final cleaned = _checkCategoryName(newName);
+    final categories = _store.loadCategories();
+    final oldKey = categoryKey(name);
+    final newKey = categoryKey(cleaned);
+    final old = categories.where((c) => c.key == oldKey).firstOrNull;
+    final taken = categories.where((c) => c.key == newKey).firstOrNull;
+
+    if (old == null) {
+      // Renaming again has the same effect.
+      if (taken != null) return _reply(taken);
+      throw _invalid('This category is not in the list.');
+    }
+    if (taken != null && taken.key != old.key) {
+      throw _invalid('There is already a category with this name.');
+    }
+    if (old.name == cleaned) return _reply(old);
+
+    // The entries first: if the list is not saved after them, a retry
+    // still finds the old name in the list and finishes the job.
+    LedgerEntry rename(LedgerEntry e) =>
+        e.category != null && categoryKey(e.category!) == oldKey
+        ? e.withCategory(cleaned)
+        : e;
+    final entries = _store.loadEntries();
+    if (entries.any((e) => rename(e) != e)) {
+      await _store.saveEntries(entries.map(rename).toList());
+    }
+    final bin = _store.loadDeleted();
+    if (bin.any((r) => rename(r.entry) != r.entry)) {
+      await _store.saveDeleted([
+        for (final r in bin)
+          DeletedRecord(
+            entry: rename(r.entry),
+            deletedAt: r.deletedAt,
+            deletedBy: r.deletedBy,
+          ),
+      ]);
+    }
+    // It keeps its place in the list: a rename is not a use.
+    final renamed = Category(name: cleaned, lastUsedAt: old.lastUsedAt);
+    await _store.saveCategories([
+      for (final c in categories) c.key == oldKey ? renamed : c,
+    ]);
+    return _reply(renamed);
   }
 
   @override
@@ -420,6 +574,26 @@ class LocalLedgerRepository implements LedgerRepository {
   }
 
   // --- Input checks ---
+
+  /// The trimmed name of a person.
+  String _checkPersonName(String displayName) {
+    final name = displayName.trim();
+    if (name.isEmpty) throw _invalid('Enter a name.');
+    if (name.length > maxPersonNameLength) {
+      throw _invalid('The name is too long.');
+    }
+    return name;
+  }
+
+  /// The trimmed name of a category.
+  String _checkCategoryName(String name) {
+    final cleaned = name.trim();
+    if (cleaned.isEmpty) throw _invalid('Enter a name for the category.');
+    if (cleaned.length > maxCategoryLength) {
+      throw _invalid('The name is too long.');
+    }
+    return cleaned;
+  }
 
   void _checkAmount(int amountMinor) {
     if (amountMinor <= 0) throw _invalid('Enter an amount above zero.');
@@ -508,17 +682,47 @@ class LocalLedgerRepository implements LedgerRepository {
     ]);
   }
 
-  /// The removed entries that can still be restored. Older ones are
-  /// deleted for good here, as a clean-up job on the server would do.
-  Future<List<DeletedRecord>> _openBin() async {
+  /// The removed entries and people that can still be restored. Older
+  /// ones are deleted for good here, as a clean-up job on the server would
+  /// do. A person goes with all their entries, also the removed ones.
+  Future<({List<DeletedRecord> entries, List<DeletedAccountRecord> accounts})>
+  _openBin() async {
     final now = _now();
-    final all = _store.loadDeleted();
-    final kept = [
-      for (final r in all)
-        if (now.isBefore(r.deletedAt.add(deletedEntryLifetime))) r,
+    bool alive(DateTime deletedAt) =>
+        now.isBefore(deletedAt.add(deletedEntryLifetime));
+
+    final allAccounts = _store.loadDeletedAccounts();
+    final accounts = [
+      for (final r in allAccounts)
+        if (alive(r.deletedAt)) r,
     ];
-    if (kept.length != all.length) await _store.saveDeleted(kept);
-    return kept;
+    final gone = {
+      for (final r in allAccounts)
+        if (!alive(r.deletedAt)) r.accountId,
+    };
+    final allEntries = _store.loadDeleted();
+    final entries = [
+      for (final r in allEntries)
+        if (alive(r.deletedAt) && !gone.contains(r.accountId)) r,
+    ];
+
+    // The entries first, then the people: after a crash in between, the
+    // expired person is still there and the next call finishes the job.
+    if (gone.isNotEmpty) {
+      final rows = _store.loadEntries();
+      final kept = [
+        for (final e in rows)
+          if (!gone.contains(e.accountId)) e,
+      ];
+      if (kept.length != rows.length) await _store.saveEntries(kept);
+    }
+    if (entries.length != allEntries.length) {
+      await _store.saveDeleted(entries);
+    }
+    if (accounts.length != allAccounts.length) {
+      await _store.saveDeletedAccounts(accounts);
+    }
+    return (entries: entries, accounts: accounts);
   }
 
   static HistoryItem _item(LedgerEntry entry, Map<String, Category> byKey) {

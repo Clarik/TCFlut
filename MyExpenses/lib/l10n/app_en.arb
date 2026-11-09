@@ -237,7 +237,7 @@
   "removeDone": "Entry removed. You can restore it for 24 hours.",
   "undo": "Undo",
   "recentlyDeleted": "Recently deleted",
-  "recentlyDeletedHint": "Removed entries stay here for 24 hours. After that they are deleted for good.",
+  "recentlyDeletedHint": "Removed people and entries stay here for 24 hours. After that they are deleted for good.",
   "noDeletedEntries": "Nothing was removed in the last 24 hours.",
   "restore": "Restore",
   "restoreDone": "Entry restored.",
@@ -247,5 +247,69 @@
       "hours": {"type": "int"}
     }
   },
-  "deletedUnderAnHour": "Less than 1 hour left"
+  "deletedUnderAnHour": "Less than 1 hour left",
+
+  "balanceOwesYouShort": "Owes you {amount}",
+  "@balanceOwesYouShort": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "balanceYouOweShort": "You owe {amount}",
+  "@balanceYouOweShort": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "editPersonName": "Edit name",
+  "removePerson": "Remove person",
+  "removePersonTitle": "Remove {name}?",
+  "@removePersonTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "removePersonBody": "{name} and all entries with {name} move to Recently deleted. You can restore them there for 24 hours.",
+  "@removePersonBody": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "removePersonNotSettled": "Not settled yet: {balance}.",
+  "@removePersonNotSettled": {
+    "placeholders": {
+      "balance": {"type": "String"}
+    }
+  },
+  "removePersonConfirm": "Remove",
+  "personRemoved": "{name} removed.",
+  "@personRemoved": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "personRestored": "{name} restored, with all entries.",
+  "@personRestored": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "personGone": "This person is not in the list any more.",
+  "deletedPeople": "People",
+  "deletedPersonEntries": "{count, plural, =0{No entries} =1{1 entry} other{{count} entries}}",
+  "@deletedPersonEntries": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "renameCategory": "Rename category",
+  "renameCategoryTooltip": "Rename",
+  "renameCategoryHint": "Every entry with this category gets the new name.",
+  "categoryNameTaken": "There is already a category called {name}.",
+  "@categoryNameTaken": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "categoryRenamed": "Category renamed."
 }

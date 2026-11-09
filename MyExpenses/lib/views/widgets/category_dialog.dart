@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/category.dart';
+import '../../repositories/ledger_repository.dart';
 import '../../view_models/ledger_view_model.dart';
 import 'l10n.dart';
 
@@ -11,23 +12,39 @@ Future<Category?> showNewCategoryDialog(
   LedgerViewModel ledger,
 ) => showDialog<Category>(
   context: context,
-  builder: (_) => _NewCategoryDialog(ledger: ledger),
+  builder: (_) => _CategoryDialog(ledger: ledger),
 );
 
-class _NewCategoryDialog extends StatefulWidget {
-  const _NewCategoryDialog({required this.ledger});
+/// Asks for a new name for [category]. Returns the renamed category, or
+/// null when the user cancelled or kept the name.
+Future<Category?> showRenameCategoryDialog(
+  BuildContext context,
+  LedgerViewModel ledger,
+  Category category,
+) => showDialog<Category>(
+  context: context,
+  builder: (_) => _CategoryDialog(ledger: ledger, original: category),
+);
+
+/// Adds a category, or renames [original] when it is set.
+class _CategoryDialog extends StatefulWidget {
+  const _CategoryDialog({required this.ledger, this.original});
 
   final LedgerViewModel ledger;
+  final Category? original;
 
   @override
-  State<_NewCategoryDialog> createState() => _NewCategoryDialogState();
+  State<_CategoryDialog> createState() => _CategoryDialogState();
 }
 
-class _NewCategoryDialogState extends State<_NewCategoryDialog> {
-  final _name = TextEditingController();
+class _CategoryDialogState extends State<_CategoryDialog> {
+  late final _name = TextEditingController(text: widget.original?.name ?? '');
 
   /// Only errors from this dialog are shown here.
   LedgerProblem? _error;
+
+  /// Another category already has the typed name.
+  String? _taken;
 
   @override
   void dispose() {
@@ -35,26 +52,55 @@ class _NewCategoryDialogState extends State<_NewCategoryDialog> {
     super.dispose();
   }
 
-  Future<void> _add() async {
-    if (_name.text.trim().isEmpty) return;
-    final added = await widget.ledger.addCategory(_name.text);
+  Future<void> _save() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    final original = widget.original;
+    if (original == null) {
+      final added = await widget.ledger.addCategory(name);
+      return _close(added);
+    }
+    if (name == original.name) return Navigator.of(context).pop();
+    // Said here, before asking the server, so the message can be clear.
+    // The server checks it too.
+    final key = categoryKey(name);
+    final other = widget.ledger.categories
+        ?.where((c) => c.key == key && c.key != original.key)
+        .firstOrNull;
+    if (other != null) {
+      setState(() {
+        _taken = other.name;
+        _error = null;
+      });
+      return;
+    }
+    final renamed = await widget.ledger.renameCategory(original.name, name);
+    return _close(renamed);
+  }
+
+  void _close(Category? saved) {
     if (!mounted) return;
-    if (added != null) {
-      Navigator.of(context).pop(added);
+    if (saved != null) {
+      Navigator.of(context).pop(saved);
     } else {
-      setState(() => _error = widget.ledger.categoryError);
+      setState(() {
+        _error = widget.ledger.categoryError;
+        _taken = null;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final renaming = widget.original != null;
+    final errorStyle = TextStyle(color: Theme.of(context).colorScheme.error);
     return ListenableBuilder(
       listenable: widget.ledger,
       builder: (context, _) {
         final busy = widget.ledger.changingCategories;
         return AlertDialog(
-          title: Text(l10n.newCategory),
+          title: Text(renaming ? l10n.renameCategory : l10n.newCategory),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,21 +110,27 @@ class _NewCategoryDialogState extends State<_NewCategoryDialog> {
                 controller: _name,
                 enabled: !busy,
                 autofocus: true,
-                maxLength: 50,
+                maxLength: maxCategoryLength,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
                   labelText: l10n.categoryNameLabel,
-                  helperText: l10n.newCategoryHint,
+                  helperText: renaming
+                      ? l10n.renameCategoryHint
+                      : l10n.newCategoryHint,
+                  helperMaxLines: 3,
                   border: const OutlineInputBorder(),
                 ),
-                onSubmitted: (_) => _add(),
+                onChanged: (_) {
+                  if (_taken != null) setState(() => _taken = null);
+                },
+                onSubmitted: (_) => _save(),
               ),
-              if (_error != null) ...[
+              if (_taken != null) ...[
                 const SizedBox(height: 8),
-                Text(
-                  l10n.ledgerProblem(_error!),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
+                Text(l10n.categoryNameTaken(_taken!), style: errorStyle),
+              ] else if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(l10n.ledgerProblem(_error!), style: errorStyle),
               ],
             ],
           ),
@@ -88,9 +140,15 @@ class _NewCategoryDialogState extends State<_NewCategoryDialog> {
               child: Text(l10n.cancel),
             ),
             FilledButton(
-              key: const Key('add-category'),
-              onPressed: busy ? null : _add,
-              child: Text(busy ? l10n.saving : l10n.add),
+              key: Key(renaming ? 'save-category' : 'add-category'),
+              onPressed: busy ? null : _save,
+              child: Text(
+                busy
+                    ? l10n.saving
+                    : renaming
+                    ? l10n.save
+                    : l10n.add,
+              ),
             ),
           ],
         );

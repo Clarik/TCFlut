@@ -62,21 +62,23 @@ When you save **They sent me**, the view sends the amount, the optional date, an
 | Screen | What it shows or does |
 |---|---|
 | **Sign in** | Email, password, and sign-in status. Show a clear message when a login fails or the login is not the owner. |
-| **Dashboard** | The main report: one line per person with the balance, such as **Mom owes you 500,000** or **You owe Rina 20,000**. Nothing else. Use **Add person** to enter a name. Select a person to see their entries. A line that is not settled has a **Settle** button on the right. |
-| **Tracked account** | One person's balance, with **Settle** next to it when it is not zero, and the 5 latest entries. Record money with **I sent them** or **They sent me**. |
+| **Dashboard** | The main report: one line per person, with the name and the balance under it, such as **Mom** / **Owes you 500,000** or **Rina** / **You owe 20,000**. Nothing else. Use **Add person** to enter a name. Select a person to see their entries. A line that is not settled has a **Settle** button on the right. |
+| **Tracked account** | One person's balance, with **Settle** next to it when it is not zero, and the 5 latest entries. Record money with **I sent them** or **They sent me**. The ⋮ menu at the top has **Edit name** and **Remove person**. |
 | **Entry form** | Two choices, with the person's name: **I sent Rina** or **Rina sent me**. Then the amount, the date, a category, and an optional note. The date starts as today; you can change it or clear it. The same form edits a saved entry. |
 | **History** | Pick all months, one month, or a date range (from and to). First show the total for each category in that month, with **You sent** and **Rina sent** apart. Then list the entries. Show **Date not recorded** when the date is blank, and list undated entries apart from the monthly totals. |
 | **Settings button** | Language, **Show cents**, theme (**Same as device**, **Light**, **Dark**, **Ocean**), and Categories and Recently deleted. These settings stay on the device; the server does not store them. |
-| **Categories** | One list for the whole app, most recently used first. Add and delete categories from the settings button, or add one with **New category** in the entry form. |
-| **Recently deleted** | Removed entries from the last 24 hours, with **Restore**. It opens from the settings button. |
+| **Categories** | One list for the whole app, most recently used first. Add, rename, and delete categories from the settings button, or add one with **New category** in the entry form. |
+| **Recently deleted** | People and entries removed in the last 24 hours, with **Restore**. It opens from the settings button. |
 
-Show the balance with the person's name: **Rina owes you** for a positive balance, **You owe Rina** for a negative balance, and **Settled** for zero. **Rina owes you** uses the normal text color, **You owe Rina** is red, and **Settled** is gray.
+Show the balance as **Owes you 50** for a positive balance, **You owe 100** for a negative balance, and **Settled** for zero. On the dashboard and the tracked account screen the name is just above, so the balance does not repeat it. Messages and dialogs that stand alone use the name: **Rina owes you 50**, **You owe Rina 100**. **Owes you** uses the normal text color, **You owe** is red, and **Settled** is gray.
+
+**Edit name** changes only the name; the entries stay. **Remove person** asks first, and says so when the balance is not settled. Then the person and all their entries move to **Recently deleted**. The message after it has **Undo**. Within 24 hours, **Restore** brings back the person with every entry; after that they are deleted for good.
 
 **Settle** records, in one tap, the payment that makes the balance zero: **Rina sent me** when Rina owes you, **I sent Rina** when you owe Rina. It uses the full balance, today's date, and no category. The message after it says what was saved and has **Undo**, which removes that entry (it goes to **Recently deleted**). A Settle after a lost reply sends the same request ID, so it is counted once.
 
 Entry lists have a sort button: **Newest date first** (the default), **Oldest date first**, or **Recently added first**. Entries with the same date go by the time they were added, newest first. The choice stays on the device.
 
-In a tracked account, an entry needs only a direction and an amount. The date, the category, and the note are optional. The money can cover more than one earlier entry or leave a credit for a later one. If Rina's balance is 300 and Rina sends you 400, show **You owe Rina 100**. If you then send Rina 150, show **Rina owes you 50**.
+In a tracked account, an entry needs only a direction and an amount. The date, the category, and the note are optional. The money can cover more than one earlier entry or leave a credit for a later one. If Rina's balance is 300 and Rina sends you 400, Rina's balance is **You owe 100**. If you then send Rina 150, it is **Owes you 50**.
 
 Load the account list from the API after it confirms access. Use each account's display name in the app and its ID when loading history or saving an entry. Clear the records shown in the app when the user signs out. The website opens at sign-in for visitors.
 
@@ -116,7 +118,7 @@ Supabase runs the `ledger` Edge Function, a small server function that receives 
 
 | Who | What they see | What they can do |
 |---|---|---|
-| **You, the owner** | All tracked accounts | Add tracked accounts. Record, edit, and remove entries. Add and delete categories. |
+| **You, the owner** | All tracked accounts | Add, rename, and remove tracked accounts. Record, edit, and remove entries. Add, rename, and delete categories. |
 | **Visitor** | Sign-in screen | Enter sign-in details. |
 | **Any other signed-in user** | Access-denied screen | Sign out. |
 
@@ -145,7 +147,7 @@ The app has one category list for all accounts. Each category is only a name.
 - **Names.** Trim the spaces at both ends. Compare names without upper or lower case, so **Food** and **food** are the same category. Adding a name that already exists returns the existing category.
 - **Entries keep the name.** An entry stores the category name, not a link. When you delete a category, its entries keep the name, but the app shows **Deleted category**. If a category with the same name is added again, those entries show it again.
 - **Saving.** A new or edited entry must use a category from the list, or none. An edited entry may keep its deleted category if you do not change it.
-- **No rename.** To rename, add the new name and edit the entries. This keeps the rules simple.
+- **Rename.** Renaming a category changes its name in the list and in every entry that has it, also the entries in **Recently deleted**. It is not an edit of those entries, so `updated_at` stays. The category keeps its place in the list. The new name must not belong to another category (only the upper or lower case of the same name may change). If a deleted category had the new name, its old entries show the name again, as after adding it again.
 
 ### Add the API actions
 
@@ -155,6 +157,10 @@ Call the `ledger` function from Flutter with `supabase.functions.invoke` after s
 |---|---|---|
 | `list_accounts` | Signed-in session | Your tracked accounts and their balances |
 | `create_account` | Display name and request ID | The new tracked account and its stable ID |
+| `update_account` | Account ID and new display name | The renamed account |
+| `delete_account` | Account ID | The removed account. It and its entries move to **Recently deleted**. |
+| `list_deleted_accounts` | Signed-in session | Accounts removed in the last 24 hours, newest first, with the balance and the number of entries |
+| `restore_account` | Account ID | The account, back with all its entries |
 | `list_transactions` | Account ID, and an optional month or date range (`from` and `to`, both included) | The history, balance, category totals, and entries with no date |
 | `create_transaction` | Account ID, entry kind (`sent` or `received`), amount, request ID, and optional date, category, and note | The saved entry and new balance |
 | `update_transaction` | Account ID, entry ID, and the new kind, amount, date, category, and note | The changed entry and new balance |
@@ -163,13 +169,14 @@ Call the `ledger` function from Flutter with `supabase.functions.invoke` after s
 | `restore_transaction` | Entry ID | Confirmation and the new balance |
 | `list_categories` | Signed-in session | The category list, most recently used first |
 | `create_category` | Name | The new category, or the existing one with that name |
+| `rename_category` | Old name and new name | The renamed category |
 | `delete_category` | Name | Confirmation |
 
 Return `401` if a valid session is missing, `403` if the user is not the owner, and `400` for invalid input. Check that the account exists and the category follows the rules above. Create new accounts with a name that is filled in. For money entries, check the amount as a positive whole number in the currency's smallest unit. Check dates when present. Write to the Sheet using `RAW` so it stores text as entered. Use `Cache-Control: no-store` for private responses. [Sheets input options](https://developers.google.com/workspace/sheets/api/reference/rest/v4/ValueInputOption)
 
 Keep one request ID when adding an account or saving an entry. The server uses the verified user ID and the request ID to assign a stable ID for the record. Check for that ID after a timeout before writing again. Return the saved record if it already exists. Count each ID once if two copies reach the Sheet. Show you any copies with the same ID and different values, so you can review them.
 
-For corrections, you can **edit** an entry: its direction, amount, date, category, and note. The server changes the row in place, keeps its ID, sets `updated_at` and `updated_by`, and returns the new balance. Sending the same edit again has the same effect. You can also **remove** an entry. It moves to **Recently deleted**, where you can restore it for 24 hours. After that it is deleted for good. Removing, restoring, and deleting a category also have the same effect when repeated.
+For corrections, you can **edit** an entry: its direction, amount, date, category, and note. The server changes the row in place, keeps its ID, sets `updated_at` and `updated_by`, and returns the new balance. Sending the same edit again has the same effect. You can also **remove** an entry. It moves to **Recently deleted**, where you can restore it for 24 hours. After that it is deleted for good. Removing a person works the same way, for the person and all their entries. Renaming, removing, restoring, and deleting a category also have the same effect when repeated, so they need no request ID. An old add request cannot bring back a removed person; only a restore can.
 
 ### Connect the server to Sheets and deploy it
 
@@ -189,7 +196,7 @@ Create the Edge Function in the Supabase dashboard or with the CLI. For the CLI,
 
 ### Set up a private test spreadsheet
 
-1. Create **Family Expenses Test** in your personal Google account. Set **General access** to **Restricted**. Add `Accounts`, `Transactions`, `Categories`, and `Deleted` tabs. Use sample accounts and entries while building the app. [Drive sharing](https://support.google.com/drive/answer/7166529)
+1. Create **Family Expenses Test** in your personal Google account. Set **General access** to **Restricted**. Add `Accounts`, `Transactions`, `Categories`, `Deleted`, and `Deleted accounts` tabs. Use sample accounts and entries while building the app. [Drive sharing](https://support.google.com/drive/answer/7166529)
 2. In Google Cloud Console, select the project linked to Firebase. Enable the **Google Sheets API**. [Enable a Workspace API](https://developers.google.com/workspace/guides/enable-apis) · [Firebase and Google Cloud projects](https://firebase.google.com/docs/projects/use-firebase-with-existing-cloud-project)
 3. Go to **IAM & Admin → Service Accounts**. Make a service account for the server and copy its email. Share the test Sheet with that email as **Editor**. If you use a JSON key, create it for this account and set it in Supabase as explained in section 3. [Create service account credentials](https://developers.google.com/workspace/guides/create-credentials)
 4. Copy the spreadsheet ID into `GOOGLE_SHEET_ID`. At launch, change it to the live spreadsheet's ID after you share that Sheet with the same service account.
@@ -227,6 +234,8 @@ Use one row per record and a single header row. Confirm the currency before you 
 `Categories` has one row per category, with `name` and `last_used_at` (UTC). Deleting a category deletes its row.
 
 `Deleted` has the same columns as `Transactions`, plus `deleted_at` and `deleted_by`. Removing an entry moves its row here, and restoring moves it back. The server deletes rows older than 24 hours.
+
+`Deleted accounts` has the `Accounts` columns plus `deleted_at` and `deleted_by`. Removing a person moves their row here. Their entries stay in `Transactions`, but the server hides them while the person is removed (an entry of theirs in `Deleted` is hidden too, and comes back with them). Restoring moves the row back. After 24 hours the server deletes the row and every entry of that person, in both tabs.
 
 ### Import Yolo.xlsx
 
@@ -275,8 +284,8 @@ Open the link in a private desktop browser and on Android. A visitor should see 
 | Sign in with the second test login, which is not the owner. | The app shows access denied. The API returns `403` and no records. |
 | Add **Rina**. Record **I sent Rina**. | Rina's account appears in the list with its own history and balance. |
 | Retry the same request to add **Rina**. | The account list shows one Rina for that request. |
-| Record **Rina sent me** 400 against a balance of 300. Leave the date empty. | The balance shows **You owe Rina 100**. History shows **Date not recorded**. |
-| Record **I sent Rina** 150 from that starting position. | The balance shows **Rina owes you 50**. |
+| Record **Rina sent me** 400 against a balance of 300. Leave the date empty. | Rina's balance shows **You owe 100**. History shows **Date not recorded**. |
+| Record **I sent Rina** 150 from that starting position. | Rina's balance shows **Owes you 50**. |
 | Test `LedgerViewModel` with a sample repository. | It keeps the request ID on retry and shows the balance returned by the repository. |
 | Retry a payment after a timeout. | Its amount changes the balance once. |
 | Edit the 150 entry to 100, then send the same edit again. | The balance shows **Settled** both times. |
@@ -285,6 +294,9 @@ Open the link in a private desktop browser and on Android. A visitor should see 
 | Remove an entry, then restore it from **Recently deleted** within 24 hours. | The balance goes back to the value before the removal. |
 | Tap **Settle** on a person who owes you, then **Undo**. | **Settled**, then the old balance again. The entry is in **Recently deleted**. |
 | History for a date range. | Totals and entries count only dated entries from the first to the last day, both included. |
+| Rename **Dad** to **Papa**. | The dashboard shows **Papa** with the same balance and entries. |
+| Remove **Mom**, then restore her from **Recently deleted** within 24 hours. | Mom is back with every entry and the same balance. After 24 hours she and her entries are deleted for good. |
+| Rename the category **Bills** to **Utilities**. Then try to rename it to **Groceries**. | Its entries show **Utilities**, and it keeps its place in the list. **Groceries** is refused because it is taken. |
 | Compare the imported balances with the approved figures. | Mami's adjustment is checked and Papi's carry-forward is counted once if confirmed. |
 | Sign out on web and Android. | The history clears and the app returns to sign-in. |
 | Open the private Google Sheet with a Google account that is not yours. | Google asks for file permission. |

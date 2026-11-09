@@ -57,6 +57,15 @@ Total: 81 tests, `flutter analyze` clean.
 
 Total: 101 tests, `flutter analyze` clean.
 
+## Seventh round (2026-11-27): people and category changes
+
+- [x] Server actions `updateAccount`, `deleteAccount`, `listDeletedAccounts`, `restoreAccount`, `renameCategory` (plans updated). Local store key `local.deleted_accounts`.
+- [x] Views: person ⋮ menu (Edit name, Remove person), shared person name dialog, People in Recently deleted, rename in Categories, short balance text.
+- [x] Tests: repo (rename person 2, remove person group 5, rename category 4), view model (people group 5, category rename 2), app flow (categories rename, people flow, phone width person menu in Indonesian).
+- [x] Web build with the memory guard.
+
+Total: 121 tests, `flutter analyze` clean.
+
 ## Section 4 checks (round 5 plan)
 
 | Check | Covered by |
@@ -73,6 +82,8 @@ Total: 101 tests, `flutter analyze` clean.
 | History for a month → totals by category, sent and received apart | app_flow_test, repo test, fixture |
 | History for a date range → only entries in it, both days included | app_flow_test, repo test |
 | Settle, then Undo → Settled, then the old balance; entry in Recently deleted | app_flow_test |
+| Rename a person; remove one, restore → same balance and entries | app_flow_test, repo test |
+| Rename a category → entries follow; a taken name is refused | app_flow_test, repo test |
 | Old data (7 kinds) → replaced once by the sample data | repo test |
 | Reopen → data still there | app_flow_test, repo test |
 | Sign out → clears, back to sign-in | app_flow_test, view model test |

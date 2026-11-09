@@ -162,6 +162,26 @@ void main() {
       expect(repo.historyReads, reads + 1);
     });
 
+    test('renaming returns the new name and reloads what shows it', () async {
+      await vm.loadCategories();
+      await vm.loadDeleted();
+      final reads = repo.historyReads;
+      final renamed = await vm.renameCategory('Food', 'Meals');
+      expect(renamed!.name, 'Meals');
+      expect(repo.calls, ['rename category Food Meals']);
+      expect(vm.categories!.map((c) => c.name), ['Pay back', 'Meals']);
+      // Entries, also removed ones, show the new name.
+      expect(repo.historyReads, reads + 1);
+      expect(vm.deleted, isNotNull);
+    });
+
+    test('a failed rename returns null and keeps its error apart', () async {
+      repo.categoryErrors.add(_invalid);
+      expect(await vm.renameCategory('Food', 'Pay back'), isNull);
+      expect(vm.categoryError, LedgerProblem.invalidInput);
+      expect(vm.saveError, isNull);
+    });
+
     test('a failed change keeps its error apart', () async {
       repo.categoryErrors.add(_invalid);
       expect(await vm.addCategory(''), isNull);
@@ -224,6 +244,66 @@ void main() {
       await vm.setRange((from: '2026-11-01', to: '2026-11-15'));
       await vm.openAccount('acc-1');
       expect(vm.range, (from: '2026-11-01', to: '2026-11-15'));
+    });
+  });
+
+  group('people', () {
+    test('a rename is sent once, reloads, and retries the same', () async {
+      repo.writeErrors.add(_noReply);
+      expect(await vm.renameAccount('acc-1', ' Kimberly '), isFalse);
+      expect(vm.canRetry, isTrue);
+      expect(await vm.retry(), isTrue);
+      expect(repo.calls, ['rename acc-1 Kimberly', 'rename acc-1 Kimberly']);
+      expect(vm.accountFor('acc-1')!.displayName, 'Kimberly');
+      expect(vm.history!.summary.account.displayName, 'Kimberly');
+    });
+
+    test(
+      'removing the open person closes it and lists it as deleted',
+      () async {
+        await vm.setMonth('2026-10');
+        await vm.loadDeleted();
+        final reads = repo.historyReads;
+
+        expect(await vm.deleteAccount('acc-1'), isTrue);
+        expect(vm.accountList!.accounts, isEmpty);
+        expect(vm.openAccountId, isNull);
+        expect(vm.history, isNull);
+        expect(vm.hasPeriod, isFalse);
+        // The history of a removed person is not asked for.
+        expect(repo.historyReads, reads);
+        expect(vm.deletedPeople!.single.summary.account.id, 'acc-1');
+        expect(vm.deletedPeople!.single.entryCount, 3);
+
+        expect(await vm.restoreAccount('acc-1'), isTrue);
+        expect(vm.summaryFor('acc-1'), isNotNull);
+        expect(vm.deletedPeople, isEmpty);
+        expect(repo.calls, ['remove person acc-1', 'restore person acc-1']);
+      },
+    );
+
+    test('a lost reply on remove keeps the person open for Retry', () async {
+      repo.writeErrors.add(_noReply);
+      expect(await vm.deleteAccount('acc-1'), isFalse);
+      expect(vm.canRetry, isTrue);
+      expect(vm.openAccountId, 'acc-1');
+      expect(await vm.retry(), isTrue);
+      expect(vm.openAccountId, isNull);
+      expect(repo.calls, ['remove person acc-1', 'remove person acc-1']);
+    });
+
+    test('removing another person keeps the open one', () async {
+      expect(await vm.deleteAccount('acc-2'), isTrue);
+      expect(vm.openAccountId, 'acc-1');
+      expect(vm.history, isNotNull);
+    });
+
+    test('sign-out clears the removed people', () async {
+      await vm.deleteAccount('acc-1');
+      await vm.loadDeleted();
+      expect(vm.deletedPeople, isNotEmpty);
+      vm.clear();
+      expect(vm.deletedPeople, isNull);
     });
   });
 
@@ -363,6 +443,10 @@ class _FakeLedgerRepository implements LedgerRepository {
   final deleted = <DeletedEntry>[];
   LedgerException? deletedError;
 
+  /// Set by [deleteAccount], cleared by [restoreAccount].
+  bool accountRemoved = false;
+  String accountName = 'Kim';
+
   /// Thrown by the next writes, one per write. Null lets that write pass.
   final writeErrors = <LedgerException?>[];
   LedgerException? listError;
@@ -382,8 +466,10 @@ class _FakeLedgerRepository implements LedgerRepository {
   int balance = 0;
   int replyBalance = 0;
 
-  AccountSummary get _summary =>
-      AccountSummary(account: account, balanceMinor: balance);
+  AccountSummary get _summary => AccountSummary(
+    account: TrackedAccount(id: account.id, displayName: accountName),
+    balanceMinor: balance,
+  );
 
   Future<void> _write([String? requestId]) async {
     if (requestId != null) requestIds.add(requestId);
@@ -399,7 +485,7 @@ class _FakeLedgerRepository implements LedgerRepository {
   Future<AccountList> listAccounts() async {
     if (holdReads != null) await holdReads!.future;
     if (listError != null) throw listError!;
-    return AccountList(accounts: [_summary]);
+    return AccountList(accounts: [if (!accountRemoved) _summary]);
   }
 
   /// The period of each history read: `month from to`.
@@ -431,6 +517,47 @@ class _FakeLedgerRepository implements LedgerRepository {
   }) async {
     await _write(requestId);
     return TrackedAccount(id: 'new', displayName: displayName);
+  }
+
+  @override
+  Future<TrackedAccount> updateAccount({
+    required String accountId,
+    required String displayName,
+  }) async {
+    calls.add('rename $accountId $displayName');
+    await _write();
+    accountName = displayName;
+    return _summary.account;
+  }
+
+  @override
+  Future<TrackedAccount> deleteAccount({required String accountId}) async {
+    calls.add('remove person $accountId');
+    await _write();
+    accountRemoved = true;
+    return _summary.account;
+  }
+
+  @override
+  Future<List<DeletedAccount>> listDeletedAccounts() async {
+    if (deletedError != null) throw deletedError!;
+    return [
+      if (accountRemoved)
+        DeletedAccount(
+          summary: _summary,
+          entryCount: 3,
+          deletedAt: DateTime.utc(2026, 11, 26),
+          expiresAt: DateTime.utc(2026, 11, 27),
+        ),
+    ];
+  }
+
+  @override
+  Future<TrackedAccount> restoreAccount({required String accountId}) async {
+    calls.add('restore person $accountId');
+    await _write();
+    accountRemoved = false;
+    return _summary.account;
   }
 
   @override
@@ -515,6 +642,22 @@ class _FakeLedgerRepository implements LedgerRepository {
         .firstOrNull;
     return existing ??
         Category(name: name.trim(), lastUsedAt: DateTime.utc(2026, 11, 26));
+  }
+
+  @override
+  Future<Category> renameCategory({
+    required String name,
+    required String newName,
+  }) async {
+    calls.add('rename category $name $newName');
+    if (categoryErrors.isNotEmpty) throw categoryErrors.removeAt(0);
+    final i = categories.indexWhere((c) => c.key == categoryKey(name));
+    final renamed = Category(
+      name: newName.trim(),
+      lastUsedAt: categories[i].lastUsedAt,
+    );
+    categories[i] = renamed;
+    return renamed;
   }
 
   @override

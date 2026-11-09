@@ -430,7 +430,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recentlyDeletedHint =>
-      'Removed entries stay here for 24 hours. After that they are deleted for good.';
+      'Removed people and entries stay here for 24 hours. After that they are deleted for good.';
 
   @override
   String get noDeletedEntries => 'Nothing was removed in the last 24 hours.';
@@ -454,4 +454,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deletedUnderAnHour => 'Less than 1 hour left';
+
+  @override
+  String balanceOwesYouShort(String amount) {
+    return 'Owes you $amount';
+  }
+
+  @override
+  String balanceYouOweShort(String amount) {
+    return 'You owe $amount';
+  }
+
+  @override
+  String get editPersonName => 'Edit name';
+
+  @override
+  String get removePerson => 'Remove person';
+
+  @override
+  String removePersonTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String removePersonBody(String name) {
+    return '$name and all entries with $name move to Recently deleted. You can restore them there for 24 hours.';
+  }
+
+  @override
+  String removePersonNotSettled(String balance) {
+    return 'Not settled yet: $balance.';
+  }
+
+  @override
+  String get removePersonConfirm => 'Remove';
+
+  @override
+  String personRemoved(String name) {
+    return '$name removed.';
+  }
+
+  @override
+  String personRestored(String name) {
+    return '$name restored, with all entries.';
+  }
+
+  @override
+  String get personGone => 'This person is not in the list any more.';
+
+  @override
+  String get deletedPeople => 'People';
+
+  @override
+  String deletedPersonEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+      zero: 'No entries',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get renameCategory => 'Rename category';
+
+  @override
+  String get renameCategoryTooltip => 'Rename';
+
+  @override
+  String get renameCategoryHint =>
+      'Every entry with this category gets the new name.';
+
+  @override
+  String categoryNameTaken(String name) {
+    return 'There is already a category called $name.';
+  }
+
+  @override
+  String get categoryRenamed => 'Category renamed.';
 }

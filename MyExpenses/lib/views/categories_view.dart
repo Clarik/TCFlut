@@ -7,7 +7,8 @@ import 'widgets/entry_actions.dart';
 import 'widgets/l10n.dart';
 import 'widgets/section_header.dart' show PageWidth;
 
-/// The one category list, most recently used first. Add and delete here.
+/// The one category list, most recently used first. Add, rename, and
+/// delete here.
 class CategoriesView extends StatefulWidget {
   const CategoriesView({super.key, required this.ledger});
 
@@ -24,6 +25,19 @@ class _CategoriesViewState extends State<CategoriesView> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => widget.ledger.loadCategories(),
     );
+  }
+
+  Future<void> _rename(Category category) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final renamed = await showRenameCategoryDialog(
+      context,
+      widget.ledger,
+      category,
+    );
+    if (renamed == null) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(l10n.categoryRenamed)));
   }
 
   Future<void> _delete(Category category) async {
@@ -111,11 +125,23 @@ class _CategoriesViewState extends State<CategoriesView> {
                           key: ValueKey('category-${c.name}'),
                           leading: const Icon(Icons.label_outline),
                           title: Text(c.name),
-                          trailing: IconButton(
-                            key: ValueKey('delete-category-${c.name}'),
-                            tooltip: l10n.deleteCategoryTooltip,
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: busy ? null : () => _delete(c),
+                          onTap: busy ? null : () => _rename(c),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                key: ValueKey('rename-category-${c.name}'),
+                                tooltip: l10n.renameCategoryTooltip,
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: busy ? null : () => _rename(c),
+                              ),
+                              IconButton(
+                                key: ValueKey('delete-category-${c.name}'),
+                                tooltip: l10n.deleteCategoryTooltip,
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: busy ? null : () => _delete(c),
+                              ),
+                            ],
                           ),
                         ),
                     ],

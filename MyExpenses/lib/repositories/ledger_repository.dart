@@ -20,6 +20,27 @@ abstract interface class LedgerRepository {
     required String requestId,
   });
 
+  /// Changes a person's name. Their entries stay as they are. Sending the
+  /// same name again has the same effect, so it needs no request ID.
+  Future<TrackedAccount> updateAccount({
+    required String accountId,
+    required String displayName,
+  });
+
+  /// Takes a person and all their entries out of the list, and keeps them
+  /// in "recently deleted" for [deletedEntryLifetime]. After that they are
+  /// deleted for good. Removing again has the same effect.
+  Future<TrackedAccount> deleteAccount({required String accountId});
+
+  /// People removed in the last [deletedEntryLifetime], newest first, with
+  /// the balance and the number of entries they had.
+  Future<List<DeletedAccount>> listDeletedAccounts();
+
+  /// Puts a removed person back, with all their entries. Restoring again
+  /// has the same effect. After [deletedEntryLifetime] it fails with
+  /// [LedgerErrorCode.invalidInput].
+  Future<TrackedAccount> restoreAccount({required String accountId});
+
   /// History and balance of one person. A period limits the dated entries
   /// and the category totals: [month] (`YYYY-MM`), or [from] and [to]
   /// (`YYYY-MM-DD`, both days included). Give one or the other, not both.
@@ -84,6 +105,15 @@ abstract interface class LedgerRepository {
   /// lower case). Both count as a use, so it moves to the top.
   Future<Category> createCategory({required String name});
 
+  /// Gives a category a new name, and gives every entry with it (also the
+  /// removed ones) the new name. The new name must not belong to another
+  /// category. The category keeps its place in the list. Sending the same
+  /// rename again has the same effect.
+  Future<Category> renameCategory({
+    required String name,
+    required String newName,
+  });
+
   /// Takes the name out of the list. Entries keep the name and show
   /// "Deleted category" until the same name is added again. Deleting a
   /// name that is not in the list has the same effect as deleting it.
@@ -98,6 +128,9 @@ const maxAmountMinor = 99999999999999;
 
 /// The longest category name.
 const maxCategoryLength = 50;
+
+/// The longest name of a person.
+const maxPersonNameLength = 100;
 
 class AccountList {
   const AccountList({required this.accounts});
@@ -182,6 +215,26 @@ class DeletedEntry {
   final DateTime deletedAt;
 
   /// From this time on, it is deleted for good and cannot be restored.
+  final DateTime expiresAt;
+}
+
+/// A person in "recently deleted".
+class DeletedAccount {
+  const DeletedAccount({
+    required this.summary,
+    required this.entryCount,
+    required this.deletedAt,
+    required this.expiresAt,
+  });
+
+  /// The person and the balance when they were removed.
+  final AccountSummary summary;
+
+  /// How many entries come back with a restore.
+  final int entryCount;
+  final DateTime deletedAt;
+
+  /// From this time on, the person and the entries are deleted for good.
   final DateTime expiresAt;
 }
 

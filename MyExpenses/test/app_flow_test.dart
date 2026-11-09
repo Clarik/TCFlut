@@ -42,10 +42,11 @@ void main() {
 
     // The owner sees the report: one line per person.
     await _signIn(tester, 'owner@test.local', 'owner123');
-    expect(find.text('Mom owes you 400,000'), findsOneWidget);
-    expect(find.text('Dad owes you 250,000'), findsOneWidget);
-    expect(find.text('You owe Rina 200,000'), findsOneWidget);
+    expect(_onLine('Mom', 'Owes you 400,000'), findsOneWidget);
+    expect(_onLine('Dad', 'Owes you 250,000'), findsOneWidget);
+    expect(_onLine('Rina', 'You owe 200,000'), findsOneWidget);
     expect(find.text('Settled'), findsOneWidget);
+    expect(find.textContaining('owes you'), findsNothing);
 
     // Add Kim. The first reply is lost; Retry uses the same request ID, so
     // there is still one Kim.
@@ -66,7 +67,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Settled'), findsOneWidget);
     await _addEntry(tester, button: 'send', amount: '300');
-    expect(find.text('Kim owes you 300'), findsOneWidget);
+    expect(find.text('Owes you 300'), findsOneWidget);
 
     // Kim sent me 400, with no date: You owe Kim 100.
     await tester.tap(find.byKey(const Key('receive')));
@@ -79,7 +80,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('amount')), '400');
     await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();
-    expect(find.text('You owe Kim 100'), findsOneWidget);
+    expect(find.text('You owe 100'), findsOneWidget);
 
     // History shows Date not recorded for it.
     await tester.tap(find.text('Full history'));
@@ -104,7 +105,7 @@ void main() {
 
     // I sent Kim 150: Kim owes you 50.
     await _addEntry(tester, button: 'send', amount: '150');
-    expect(find.text('Kim owes you 50'), findsOneWidget);
+    expect(find.text('Owes you 50'), findsOneWidget);
 
     // Edit the 150 to 100. The first reply is lost; Retry sends the same
     // edit: Settled.
@@ -257,6 +258,159 @@ void main() {
     expect(find.text('You sent Rina · food'), findsOneWidget);
   });
 
+  testWidgets('categories: rename, and a taken name is refused', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await _openSettingsPage(tester, 'open-categories');
+
+    // Groceries is taken: the dialog says so and stays open.
+    await tester.tap(find.byKey(const ValueKey('rename-category-Bills')));
+    await tester.pumpAndSettle();
+    expect(find.text('Rename category'), findsOneWidget);
+    expect(
+      find.text('Every entry with this category gets the new name.'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byKey(const Key('category-name')), 'groceries');
+    await tester.tap(find.byKey(const Key('save-category')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('There is already a category called Groceries.'),
+      findsOneWidget,
+    );
+
+    // A free name works, and the place in the list stays.
+    await tester.enterText(find.byKey(const Key('category-name')), 'Utilities');
+    await tester.pump();
+    expect(
+      find.text('There is already a category called Groceries.'),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const Key('save-category')));
+    await tester.pumpAndSettle();
+    expect(find.text('Category renamed.'), findsOneWidget);
+    expect(find.text('Bills'), findsNothing);
+    final order = ['Pay back', 'Groceries', 'Utilities', 'Transport'];
+    expect(_topToBottom(tester, order), order);
+
+    // Tapping the name opens it too. Saving with no change just closes.
+    await tester.tap(find.text('Utilities'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('save-category')));
+    await tester.pumpAndSettle();
+    expect(find.text('Rename category'), findsNothing);
+
+    // Mom's entry shows the new name.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    expect(find.text('You sent Mom · Utilities'), findsOneWidget);
+    expect(find.textContaining('Bills'), findsNothing);
+  });
+
+  testWidgets('people: edit the name, remove with Undo, restore', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    final tools = await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    Future<void> openPersonMenu(String key) async {
+      await tester.tap(find.byKey(const Key('person-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    // Edit Dad's name from his screen.
+    await tester.tap(find.text('Dad'));
+    await tester.pumpAndSettle();
+    await openPersonMenu('edit-person');
+    expect(find.text('Edit name'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('account-name')), '  Papa ');
+    await tester.tap(find.byKey(const Key('save-person')));
+    await tester.pumpAndSettle();
+    expect(find.text('Papa'), findsOneWidget);
+    expect(find.text('I sent Papa'), findsOneWidget);
+    expect(find.text('Dad'), findsNothing);
+
+    // The main screen has the new name, still sorted by name.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(_onLine('Papa', 'Owes you 250,000'), findsOneWidget);
+    final names = ['Mom', 'Papa', 'Rina', 'Sam'];
+    expect(_topToBottom(tester, names), names);
+
+    // Remove Mom. The question says what happens and that the balance is
+    // not settled. Cancel keeps her.
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    await openPersonMenu('remove-person');
+    expect(find.text('Remove Mom?'), findsOneWidget);
+    expect(
+      find.textContaining('Not settled yet: Mom owes you 400,000.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Owes you 400,000'), findsOneWidget);
+
+    // Remove: back on the main screen. The reply is lost; Retry.
+    await openPersonMenu('remove-person');
+    tools.loseNextReply();
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('add-person')), findsOneWidget);
+    expect(find.textContaining('No reply from the server'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mom removed.'), findsOneWidget);
+    expect(find.text('Mom'), findsNothing);
+
+    // Undo brings Mom back, with the balance.
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mom restored, with all entries.'), findsOneWidget);
+    expect(_onLine('Mom', 'Owes you 400,000'), findsOneWidget);
+
+    // Remove her again, then restore her from Recently deleted.
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    await openPersonMenu('remove-person');
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    await _openSettingsPage(tester, 'recently-deleted');
+    expect(find.text('People'), findsOneWidget);
+    final line = find.byKey(const ValueKey('deleted-person-acc-mom'));
+    expect(
+      find.descendant(
+        of: line,
+        matching: find.textContaining('Owes you 400,000 · 2 entries'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: line, matching: find.textContaining('24 hours left')),
+      findsOneWidget,
+    );
+    await tester.tap(find.descendant(of: line, matching: find.text('Restore')));
+    await tester.pumpAndSettle();
+    expect(find.text('Mom restored, with all entries.'), findsOneWidget);
+    expect(
+      find.text('Nothing was removed in the last 24 hours.'),
+      findsOneWidget,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(_onLine('Mom', 'Owes you 400,000'), findsOneWidget);
+  });
+
   testWidgets('remove an entry, undo it, and restore it from the bin', (
     tester,
   ) async {
@@ -266,9 +420,9 @@ void main() {
 
     await tester.tap(find.text('Mom'));
     await tester.pumpAndSettle();
-    expect(find.text('Mom owes you 400,000'), findsOneWidget);
+    expect(find.text('Owes you 400,000'), findsOneWidget);
     await _addEntry(tester, button: 'send', amount: '20');
-    expect(find.text('Mom owes you 400,020'), findsOneWidget);
+    expect(find.text('Owes you 400,020'), findsOneWidget);
 
     Future<void> removeEntry(String amount) async {
       await _openMenu(tester, amount, 'Remove this entry');
@@ -279,7 +433,7 @@ void main() {
 
     // Remove the 20: it leaves the balance and the list. Undo.
     await removeEntry('20');
-    expect(find.text('Mom owes you 400,000'), findsOneWidget);
+    expect(find.text('Owes you 400,000'), findsOneWidget);
     expect(find.text('20'), findsNothing);
     expect(
       find.text('Entry removed. You can restore it for 24 hours.'),
@@ -288,7 +442,7 @@ void main() {
     await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
     await tester.pumpAndSettle();
     expect(find.text('Entry restored.'), findsOneWidget);
-    expect(find.text('Mom owes you 400,020'), findsOneWidget);
+    expect(find.text('Owes you 400,020'), findsOneWidget);
     expect(find.text('20'), findsOneWidget);
 
     // Remove it again. The message with Undo goes away by itself.
@@ -314,7 +468,7 @@ void main() {
     // The report has the balance back.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Mom owes you 400,020'), findsOneWidget);
+    expect(_onLine('Mom', 'Owes you 400,020'), findsOneWidget);
   });
 
   testWidgets('cents: typed, rounded down when hidden, shown when on', (
@@ -336,21 +490,21 @@ void main() {
     await tester.pumpAndSettle();
 
     // 12.50, shown rounded down.
-    expect(find.text('Sam owes you 12'), findsOneWidget);
+    expect(find.text('Owes you 12'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
 
     // Turn cents on in the settings: every amount shows its cents at once.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Sam owes you 12'), findsOneWidget);
+    expect(_onLine('Sam', 'Owes you 12'), findsOneWidget);
     await tester.tap(find.byKey(const Key('settings')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('show-cents')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('Sam owes you 12.50'), findsOneWidget);
-    expect(find.text('Mom owes you 400,000.00'), findsOneWidget);
+    expect(_onLine('Sam', 'Owes you 12.50'), findsOneWidget);
+    expect(_onLine('Mom', 'Owes you 400,000.00'), findsOneWidget);
 
     // Settle records the exact balance at once, cents included, as money
     // Sam sent you. Undo takes it back.
@@ -366,7 +520,7 @@ void main() {
     await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
     await tester.pumpAndSettle();
     expect(find.text('Settle undone.'), findsOneWidget);
-    expect(find.text('Sam owes you 12.50'), findsOneWidget);
+    expect(find.text('Owes you 12.50'), findsOneWidget);
     expect(find.text('Sam sent you'), findsNothing);
 
     // Settle again and keep it.
@@ -378,7 +532,7 @@ void main() {
 
     // The setting stays after the app is reopened.
     await _reopenApp(tester);
-    expect(find.text('Mom owes you 400,000.00'), findsOneWidget);
+    expect(_onLine('Mom', 'Owes you 400,000.00'), findsOneWidget);
   });
 
   testWidgets('settle from the main screen: colors, lost reply, undo', (
@@ -389,10 +543,10 @@ void main() {
     await _signIn(tester, 'owner@test.local', 'owner123');
 
     // "Owes you" uses the normal text color, "You owe" is red.
-    final colors = Theme.of(tester.element(find.text('Mom owes you 400,000')))
+    final colors = Theme.of(tester.element(find.text('Owes you 400,000')))
         .colorScheme;
-    expect(_textColor(tester, 'Mom owes you 400,000'), colors.onSurface);
-    expect(_textColor(tester, 'You owe Rina 200,000'), colors.error);
+    expect(_textColor(tester, 'Owes you 400,000'), colors.onSurface);
+    expect(_textColor(tester, 'You owe 200,000'), colors.error);
     expect(_textColor(tester, 'Settled'), colors.onSurfaceVariant);
     // Sam is settled: no Settle button.
     expect(find.byKey(const ValueKey('settle-acc-sam')), findsNothing);
@@ -416,7 +570,7 @@ void main() {
     await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
     await tester.pumpAndSettle();
     expect(find.text('Settle undone.'), findsOneWidget);
-    expect(find.text('You owe Rina 200,000'), findsOneWidget);
+    expect(_onLine('Rina', 'You owe 200,000'), findsOneWidget);
     // Let the message with Undo go away.
     await tester.pump(const Duration(seconds: 9));
     await tester.pumpAndSettle();
@@ -609,6 +763,21 @@ void main() {
     await tester.tap(find.text(longName));
     await tester.pumpAndSettle();
     expect(find.text('Lunasi'), findsOneWidget);
+    // The person menu and both of its dialogs, with the long name.
+    await tester.tap(find.byKey(const Key('person-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('edit-person')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ubah nama'), findsOneWidget);
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('person-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('remove-person')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Belum lunas: '), findsOneWidget);
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Riwayat lengkap'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('month')));
@@ -681,24 +850,24 @@ void main() {
 
     await _signIn(tester, 'owner@test.local', 'owner123', button: 'Masuk');
     // Indonesian groups thousands with dots.
-    expect(find.text('Mom berutang 400.000 kepada Anda'), findsOneWidget);
-    expect(find.text('Anda berutang 200.000 kepada Rina'), findsOneWidget);
+    expect(_onLine('Mom', 'Berutang 400.000 kepada Anda'), findsOneWidget);
+    expect(_onLine('Rina', 'Anda berutang 200.000'), findsOneWidget);
     expect(find.text('Lunas'), findsOneWidget);
 
     await tester.tap(find.text('Sam'));
     await tester.pumpAndSettle();
     expect(find.text('Saya kirim ke Sam'), findsOneWidget);
     await _addEntry(tester, button: 'send', amount: '1500');
-    expect(find.text('Sam berutang 1.500 kepada Anda'), findsOneWidget);
+    expect(find.text('Berutang 1.500 kepada Anda'), findsOneWidget);
     // Material's own texts are translated too: "Back" is "Kembali".
     await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
 
     await _reopenApp(tester);
-    expect(find.text('Sam berutang 1.500 kepada Anda'), findsOneWidget);
+    expect(_onLine('Sam', 'Berutang 1.500 kepada Anda'), findsOneWidget);
 
     await _pickLanguage(tester, 'English');
-    expect(find.text('Sam owes you 1,500'), findsOneWidget);
+    expect(_onLine('Sam', 'Owes you 1,500'), findsOneWidget);
   });
 
   testWidgets('sign-in: Enter moves on and signs in, the eye shows the '
@@ -832,6 +1001,12 @@ String _totalText(WidgetTester tester, String category) => tester
     .data!;
 
 /// The ID of the person card that shows [name].
+/// [text] inside the line of the person called [name] on the main screen.
+Finder _onLine(String name, String text) => find.descendant(
+  of: find.ancestor(of: find.text(name), matching: find.byType(ListTile)),
+  matching: find.text(text),
+);
+
 String _accountId(WidgetTester tester, String name) {
   final card = tester.widget<ListTile>(
     find.ancestor(of: find.text(name), matching: find.byType(ListTile)),
