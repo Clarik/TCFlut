@@ -6,11 +6,11 @@ This is the **local mode** from [`../Local_First_Plan.md`](../Local_First_Plan.m
 
 ## Run
 
-Needs Flutter 3.50 or later. To set up a new PC from scratch (Flutter, Java, Android SDK), see [`../README.md`](../README.md).
+Needs Flutter 3.50 or later. To install Flutter and run the app on another PC (Windows, Linux, WSL or Mac), see the [Quick start](../README.md#quick-start-run-the-app-in-a-browser). For the full setup with Java and the Android SDK, see [`../README.md`](../README.md).
 
 ```
 flutter pub get
-flutter run -d chrome                         # or:
+flutter run -d chrome --web-port 8080         # or -d edge; or:
 flutter run -d web-server --web-port 8080     # then open http://localhost:8080
 flutter run                                   # Android phone or emulator
 ```

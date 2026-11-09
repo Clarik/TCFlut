@@ -38,7 +38,7 @@ flutter run -d web-server --web-port 8080   # then open http://localhost:8080 in
 
 **Memory: Android builds crashed WSL** (8 GB VM, 4 CPUs, 2 GB swap; VS Code + Claude already use ~5 GB). The Flutter template's `android/gradle.properties` allowed `-Xmx8G -XX:MaxMetaspaceSize=4G`, the Kotlin daemon copied that, and three ABIs were AOT-compiled at once. Now: `-Xmx2g`, metaspace 1g, `org.gradle.workers.max=2`, daemon idle timeout 10 min, `kotlin.compiler.execution.strategy=in-process`; always build with `--target-platform android-arm64`. Do not raise these again. Measured with these limits (2026-11-26): build processes peaked at 2.5 GB, lowest free memory 889 MB, APK 19.0 MB, 13.6 min on the first run (it also auto-installed `cmake;3.22.1` into the SDK). When killing build processes, use `pkill -x java` (name match). `pkill -f`/`pgrep -f` with a pattern also matches the calling shell and kills it.
 
-New PC setup: `PJ/README.md` (the root README) is the step-by-step guide.
+New PC setup: `PJ/README.md` (the root README) is the step-by-step guide. Its "Quick start" section (Windows PowerShell, or Linux/WSL/Mac) installs only Git + Flutter and runs the web version with `flutter run -d chrome --web-port 8080`; the Windows steps were written from the Flutter docs and are not yet tried on a clean Windows PC.
 
 Use a fixed port. Local data lives in the browser's localStorage for that address.
 

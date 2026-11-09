@@ -1,6 +1,8 @@
 # Set up MyExpenses on a new PC
 
-This guide sets up everything you need to work on MyExpenses on another computer: the code, Flutter, Java, and the Android SDK. It was tested on **Windows 11 with WSL2 (Ubuntu 24.04)**. On a plain Ubuntu PC the steps are the same. On Windows without WSL, or on a Mac, install Flutter with the [official guide](https://docs.flutter.dev/get-started/install) for that system, then continue from [step 6](#6-get-the-project-ready).
+**Only want to run and test the app?** Use the [Quick start](#quick-start-run-the-app-in-a-browser). It needs only Git, Flutter and a browser.
+
+The full guide below sets up everything you need to work on MyExpenses on another computer: the code, Flutter, Java, and the Android SDK. It was tested on **Windows 11 with WSL2 (Ubuntu 24.04)**. On a plain Ubuntu PC the steps are the same. On Windows without WSL, or on a Mac, install Flutter with the [Quick start](#quick-start-run-the-app-in-a-browser) or the [official guide](https://docs.flutter.dev/get-started/install), then continue from [step 6](#6-get-the-project-ready).
 
 What is in this repository:
 
@@ -11,7 +13,62 @@ What is in this repository:
 | `Local_First_Plan.md` | The plan for the local version (data stays on the device). |
 | `Family_Expense_App_Plan.md` | The full design for later (Supabase, Google Sheets). |
 
-## What you need
+## Quick start: run the app in a browser
+
+To run and test the web version you need only **Git**, **Flutter 3.50.1 or later**, and **Chrome or Edge**. Java and the Android SDK are needed only to build the Android app (steps 3 to 5 of the full guide). If Flutter is already on the PC, `flutter --version` shows its version: go straight to step C.
+
+### A. Windows (PowerShell, without WSL)
+
+1. Install [Git for Windows](https://git-scm.com/download/win). The default options are fine.
+2. Install Flutter and add it to your PATH (the list of folders where Windows looks for commands):
+
+   ```powershell
+   git clone https://github.com/flutter/flutter.git -b 3.50.1 "$env:USERPROFILE\development\flutter"
+   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\development\flutter\bin", "User")
+   ```
+
+   If your user folder name has a space in it, put Flutter in a folder without spaces, such as `C:\src\flutter`, and change both lines to match.
+
+3. Close PowerShell and open a new window, so it sees the new PATH. Then:
+
+   ```powershell
+   flutter --version            # the first run downloads the Dart SDK
+   flutter --disable-analytics
+   flutter doctor
+   ```
+
+   For the web you need ✓ only for **Flutter** and for **Chrome** (Edge also works). You can ignore ✗ for **Android toolchain** and **Visual Studio**.
+
+### B. Linux, WSL or Mac (terminal)
+
+```bash
+git clone https://github.com/flutter/flutter.git -b 3.50.1 ~/development/flutter
+echo 'export PATH="$HOME/development/flutter/bin:$PATH"' >> ~/.bashrc    # on a Mac: ~/.zshrc
+```
+
+Open a new terminal, then run `flutter --version` and `flutter --disable-analytics`.
+
+### C. Get the code and run the app
+
+Get the code as in [step 1](#1-get-the-code) (the same commands work in PowerShell). If you already have it, run `git pull` in the repo folder instead. Then go to the app folder (`PJ` is the folder you cloned into):
+
+```bash
+cd PJ/MyExpenses                          # in PowerShell: cd PJ\MyExpenses
+flutter pub get
+flutter run -d chrome --web-port 8080     # or: -d edge
+```
+
+In **WSL** there is no browser, so run `flutter run -d web-server --web-port 8080` and open <http://localhost:8080> in the Windows browser (see [step 7](#7-run-the-app) if it does not open).
+
+The first build takes a minute or two. Then a browser window opens with the app:
+
+- Sign in with `owner@test.local` / `owner123`. A new PC starts with sample data.
+- The app saves its data in the browser, per address. Use port 8080 every time to keep your test data.
+- Keys in the terminal: `r` loads your code changes, `R` restarts the app, `q` stops it.
+
+To run the automated tests, run `flutter test` in the same folder. It should end with `All tests passed!`.
+
+## Full setup: what you need
 
 | Tool | Version used here | Why |
 |---|---|---|
