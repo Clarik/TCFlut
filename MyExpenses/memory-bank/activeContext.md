@@ -1,6 +1,6 @@
 # Active context
 
-Last update: 2026-11-27.
+Last update: 2026-11-30.
 
 ## Now
 
@@ -10,11 +10,23 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 4 (commit `f079600`): Android SDK + JDK, cents with a "Show cents" setting, `PJ/README.md` setup guide, lower memory for Android builds.
 - Round 5 (commit `d887b7d`): the redesign below. 81 tests.
 - Round 6 (commit `1f35fbe`, 2026-11-27): sort, themes, date range, colors, one-tap Settle with Undo. The user then said "It's already good enough". The open questions below were not answered yet.
-- Round 7 (2026-11-27): rename and remove a person, rename a category, short balance text. Built, 121 tests pass, analyzer clean.
+- Round 7 (commit `bde5f39`, 2026-11-27): rename and remove a person, rename a category, short balance text. 121 tests.
+- Round 8 (2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests pass, analyzer clean.
 
 The release build is served at `http://localhost:8080` (`python3 -m http.server 8080 --bind 127.0.0.1` in `build/web`) for the user's check. It stops when the session ends.
 
-## Round 7: people and category changes (built)
+## Round 8: totals, quick add, search, reports, Google Sheet page (built)
+
+The user's words: "my target is using google sheet … what if you made some sync method to sync with the google sheet"; "add total on main screen, quick add, search and filter, share a summary, repeating entries"; reports "especially the charts I'll need that"; "please rebuild the apk in the end". Answers to the questions: connect with an **Apps Script link**; sync = mirror + restore, but "make a scratch button only without the real usage" → **Settings page + buttons**; repeating entries and share: **dropped** ("drop this first", "drop this too"); charts: all four (by month, by category, balance over time, by person). The user said "please ask first if there's uncertainty".
+
+What was built (and the choices made):
+- Totals card on top of the main screen: People owe you / You owe (red, gray at 0) and "Reports and charts". Sums come from `AccountList.owedToYouMinor` / `youOweMinor`.
+- Quick add: FAB "New entry" (key `quick-add`) above "Add person". The entry form gets a Person dropdown (`person`) and "New person" (`new-person`); with one person, they are picked. Snackbar "Saved: You sent Dad, 50,000." on the main screen.
+- Search: magnifier in the main app bar (`open-search`). Words (all must match: name, note, category, or digits of the whole amount), filters person / category (incl. none, deleted) / kind / date range, count and totals. Server action `searchTransactions`.
+- Reports: period (last 6 / 12 months (default), this year, last year, all time) and person. Totals, by month (tap a month), by category, by person (everyone only), balance over time (everyone = net balance; tap or drag). Charts are own widgets/CustomPainter, no package. Server action `getReport`.
+- Google Sheet page (Settings → Google Sheet): link (must be `https://script.google.com/…/macros/…/exec`) and secret key saved on the device only; Sync now / Restore from Sheet only say "not available yet". Nothing is sent.
+
+## Round 7: people and category changes
 
 The user's words: "1. Modify categories name 2. Remove person 3. Edit person name 4. For the list name in main page, not "Person Name" owes you, but make it owes you, because seems repetitive, the on the top is the person name. Same with you owe person name, why dont you owe?"
 
@@ -52,9 +64,9 @@ What was built:
 
 ## Next steps (wait for the user)
 
-1. The user checks round 7 in the browser. Open questions: round 6 list above; merge on a taken category name; short balance also on the person screen.
-2. Android: no phone was connected; installing the APK on a real phone is for the user. The APK was not rebuilt for rounds 5 to 7.
-3. Bigger ideas offered but not asked for (each needs a new server action): search history, backup/export of local data.
+1. The user checks round 8 in the browser and on the phone (APK rebuilt 2026-11-30). Open questions: round 6 list above; merge on a taken category name; is the default report period (last 12 months) right; should Everyone's balance chart be the net balance.
+2. Google Sheet sync for real: needs the user's Apps Script. Plan: mirror every change, and restore on a new device. The user's "fourth step" from the round 8 list is for later.
+3. Dropped for now (the user may ask again): repeating entries, share a summary.
 4. Later phases: remote mode (Supabase), `server/` with the `ledger` function.
 
 ## Decisions
@@ -71,4 +83,4 @@ What was built:
 
 ## Not done (later phases)
 
-Remote mode (Supabase Auth, `ledger` Edge Function), Google Sheets, Firebase Hosting, the `server/` folder, `Yolo.xlsx` import, conflict review for duplicate IDs with different values.
+Remote mode (Supabase Auth, `ledger` Edge Function), Google Sheets (only the placeholder page exists), Firebase Hosting, the `server/` folder, `Yolo.xlsx` import, conflict review for duplicate IDs with different values.

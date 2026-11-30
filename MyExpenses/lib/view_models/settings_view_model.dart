@@ -46,13 +46,15 @@ class SettingsViewModel extends ChangeNotifier {
     : _language = AppLanguage.fromCode(_store.loadLanguage()),
       _showCents = _store.loadShowCents(),
       _theme = AppTheme.fromName(_store.loadTheme()),
-      _entryOrder = EntryOrder.fromName(_store.loadEntryOrder());
+      _entryOrder = EntryOrder.fromName(_store.loadEntryOrder()),
+      _sheetLink = _store.loadSheetLink();
 
   final SettingsStore _store;
   AppLanguage? _language;
   bool _showCents;
   AppTheme _theme;
   EntryOrder _entryOrder;
+  ({String link, String key})? _sheetLink;
 
   /// Null means "follow the device".
   AppLanguage? get language => _language;
@@ -93,4 +95,40 @@ class SettingsViewModel extends ChangeNotifier {
     notifyListeners();
     await _store.saveEntryOrder(order.name);
   }
+
+  /// The Google Sheet's Apps Script link and secret key, or null. Saved on
+  /// this device only. Sync does not use it yet.
+  ({String link, String key})? get sheetLink => _sheetLink;
+
+  /// Saves the trimmed [link] and [key]. Returns false, and saves nothing,
+  /// when the link is not an Apps Script web app link or the key is empty.
+  Future<bool> saveSheetLink(String link, String key) async {
+    final cleanLink = link.trim();
+    final cleanKey = key.trim();
+    if (!isSheetLink(cleanLink) || cleanKey.isEmpty) return false;
+    _sheetLink = (link: cleanLink, key: cleanKey);
+    notifyListeners();
+    await _store.saveSheetLink(cleanLink, cleanKey);
+    return true;
+  }
+
+  Future<void> removeSheetLink() async {
+    if (_sheetLink == null) return;
+    _sheetLink = null;
+    notifyListeners();
+    await _store.removeSheetLink();
+  }
+}
+
+/// True for an Apps Script web app link:
+/// `https://script.google.com/macros/s/<id>/exec` (a Google Workspace
+/// account adds `/a/<domain>` before `/macros`).
+bool isSheetLink(String link) {
+  final uri = Uri.tryParse(link.trim());
+  return uri != null &&
+      uri.scheme == 'https' &&
+      uri.host == 'script.google.com' &&
+      uri.pathSegments.length >= 4 &&
+      uri.pathSegments.contains('macros') &&
+      uri.pathSegments.last == 'exec';
 }

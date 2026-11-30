@@ -42,4 +42,36 @@ void main() {
     expect(settings.theme, AppTheme.system);
     expect(settings.entryOrder, EntryOrder.newestDate);
   });
+
+  test('the Google Sheet link is checked, saved, and removed', () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await open();
+    expect(settings.sheetLink, isNull);
+
+    const link = 'https://script.google.com/macros/s/AKfy123/exec';
+    expect(
+      await settings.saveSheetLink('https://example.com/exec', 'k'),
+      isFalse,
+    );
+    expect(await settings.saveSheetLink(link, '  '), isFalse);
+    expect(settings.sheetLink, isNull);
+
+    expect(await settings.saveSheetLink(' $link ', ' secret '), isTrue);
+    expect((await open()).sheetLink, (link: link, key: 'secret'));
+
+    await settings.removeSheetLink();
+    expect((await open()).sheetLink, isNull);
+  });
+
+  test('which links are Apps Script web app links', () {
+    expect(isSheetLink('https://script.google.com/macros/s/AKfy/exec'), isTrue);
+    expect(
+      isSheetLink('https://script.google.com/a/macros/example.com/s/AKfy/exec'),
+      isTrue,
+    );
+    expect(isSheetLink('http://script.google.com/macros/s/AKfy/exec'), isFalse);
+    expect(isSheetLink('https://script.google.com/macros/s/AKfy/dev'), isFalse);
+    expect(isSheetLink('https://evil.com/macros/s/AKfy/exec'), isFalse);
+    expect(isSheetLink('not a link'), isFalse);
+  });
 }

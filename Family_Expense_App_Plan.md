@@ -62,11 +62,14 @@ When you save **They sent me**, the view sends the amount, the optional date, an
 | Screen | What it shows or does |
 |---|---|
 | **Sign in** | Email, password, and sign-in status. Show a clear message when a login fails or the login is not the owner. |
-| **Dashboard** | The main report: one line per person, with the name and the balance under it, such as **Mom** / **Owes you 500,000** or **Rina** / **You owe 20,000**. Nothing else. Use **Add person** to enter a name. Select a person to see their entries. A line that is not settled has a **Settle** button on the right. |
+| **Dashboard** | The main report. At the top, two totals: **People owe you** and **You owe**, with **Reports and charts** under them. Then one line per person, with the name and the balance under it, such as **Mom** / **Owes you 500,000** or **Rina** / **You owe 20,000**. Use **Add person** to enter a name, and **New entry** to record money with any person (the form then asks who). Select a person to see their entries. A line that is not settled has a **Settle** button on the right. The magnifier at the top opens **Search**. |
+| **Search** | Find entries of every person by words (person name, note, category, or digits of the amount) and filters: person, category, sent or received, and a date range. Show how many entries match and what was sent and received in them. Each result can be edited or removed. |
+| **Reports** | Pick a period (last 6 months, last 12 months, this year, last year, all time) and everyone or one person. Show the totals, then four charts: sent and received by month, by category, by person (only for everyone), and the balance over time (the net balance for everyone: what people owe you minus what you owe). With a period, entries with no date are left out and counted in a note. |
 | **Tracked account** | One person's balance, with **Settle** next to it when it is not zero, and the 5 latest entries. Record money with **I sent them** or **They sent me**. The ⋮ menu at the top has **Edit name** and **Remove person**. |
 | **Entry form** | Two choices, with the person's name: **I sent Rina** or **Rina sent me**. Then the amount, the date, a category, and an optional note. The date starts as today; you can change it or clear it. The same form edits a saved entry. |
 | **History** | Pick all months, one month, or a date range (from and to). First show the total for each category in that month, with **You sent** and **Rina sent** apart. Then list the entries. Show **Date not recorded** when the date is blank, and list undated entries apart from the monthly totals. |
-| **Settings button** | Language, **Show cents**, theme (**Same as device**, **Light**, **Dark**, **Ocean**), and Categories and Recently deleted. These settings stay on the device; the server does not store them. |
+| **Settings button** | Language, **Show cents**, theme (**Same as device**, **Light**, **Dark**, **Ocean**), and Categories, Recently deleted, and Google Sheet. These settings stay on the device; the server does not store them. |
+| **Google Sheet** | Not working yet. Fields for an Apps Script web app link (`https://script.google.com/macros/s/…/exec`) and a secret key, saved on the device. **Sync now** and **Restore from Sheet** only say that sync is not available yet. The plan is to copy every change to your own Sheet and to load the data from it on a new device. |
 | **Categories** | One list for the whole app, most recently used first. Add, rename, and delete categories from the settings button, or add one with **New category** in the entry form. |
 | **Recently deleted** | People and entries removed in the last 24 hours, with **Restore**. It opens from the settings button. |
 
@@ -155,7 +158,7 @@ Call the `ledger` function from Flutter with `supabase.functions.invoke` after s
 
 | Action | Inputs | Response |
 |---|---|---|
-| `list_accounts` | Signed-in session | Your tracked accounts and their balances |
+| `list_accounts` | Signed-in session | Your tracked accounts and their balances, and two totals: what people owe you and what you owe |
 | `create_account` | Display name and request ID | The new tracked account and its stable ID |
 | `update_account` | Account ID and new display name | The renamed account |
 | `delete_account` | Account ID | The removed account. It and its entries move to **Recently deleted**. |
@@ -171,6 +174,8 @@ Call the `ledger` function from Flutter with `supabase.functions.invoke` after s
 | `create_category` | Name | The new category, or the existing one with that name |
 | `rename_category` | Old name and new name | The renamed category |
 | `delete_category` | Name | Confirmation |
+| `search_transactions` | Optional words (at most 500 characters), account ID, category (a name, **No category**, or **Deleted category**), kind, and date range | The matching entries of people who are not removed, newest date first and undated last, with the person names and the sent and received totals |
+| `get_report` | Optional account ID and date range | The sent and received totals, the number of undated entries, totals per month, per category, and per person (for everyone), and the balance after each day with entries, with the balance before the range |
 
 Return `401` if a valid session is missing, `403` if the user is not the owner, and `400` for invalid input. Check that the account exists and the category follows the rules above. Create new accounts with a name that is filled in. For money entries, check the amount as a positive whole number in the currency's smallest unit. Check dates when present. Write to the Sheet using `RAW` so it stores text as entered. Use `Cache-Control: no-store` for private responses. [Sheets input options](https://developers.google.com/workspace/sheets/api/reference/rest/v4/ValueInputOption)
 

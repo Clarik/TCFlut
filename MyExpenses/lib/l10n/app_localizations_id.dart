@@ -532,4 +532,231 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get categoryRenamed => 'Nama kategori diubah.';
+
+  @override
+  String get totalsOwedToYou => 'Orang berutang kepada Anda';
+
+  @override
+  String get totalsYouOwe => 'Anda berutang';
+
+  @override
+  String get reportsTitle => 'Laporan';
+
+  @override
+  String get openReports => 'Laporan dan grafik';
+
+  @override
+  String get searchTitle => 'Cari';
+
+  @override
+  String get searchTooltip => 'Cari transaksi';
+
+  @override
+  String get searchHint => 'Catatan, kategori, orang, atau jumlah';
+
+  @override
+  String get searchClearText => 'Hapus teks';
+
+  @override
+  String get filterEveryone => 'Semua orang';
+
+  @override
+  String get filterAnyCategory => 'Semua kategori';
+
+  @override
+  String get filterBothWays => 'Kirim dan terima';
+
+  @override
+  String get filterSentOnly => 'Anda kirim';
+
+  @override
+  String get filterReceivedOnly => 'Anda terima';
+
+  @override
+  String get filterAnyDate => 'Semua tanggal';
+
+  @override
+  String get filterClearDate => 'Hapus tanggal';
+
+  @override
+  String get filterClearAll => 'Hapus filter';
+
+  @override
+  String searchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transaksi',
+      zero: 'Tidak ada transaksi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String receivedAmount(String amount) {
+    return 'Anda terima $amount';
+  }
+
+  @override
+  String get searchNoResults => 'Tidak ada transaksi yang cocok.';
+
+  @override
+  String get personLabel => 'Orang';
+
+  @override
+  String get personRequired => 'Pilih orang.';
+
+  @override
+  String get newPerson => 'Orang baru';
+
+  @override
+  String get kindSentGeneric => 'Saya kirim';
+
+  @override
+  String get kindReceivedGeneric => 'Mereka kirim ke saya';
+
+  @override
+  String get choosePersonFirst => 'Pilih dengan siapa transaksi ini.';
+
+  @override
+  String entrySaved(String title, String amount) {
+    return 'Tersimpan: $title, $amount.';
+  }
+
+  @override
+  String get periodLastSixMonths => '6 bulan terakhir';
+
+  @override
+  String get periodLastTwelveMonths => '12 bulan terakhir';
+
+  @override
+  String get periodThisYear => 'Tahun ini';
+
+  @override
+  String get periodLastYear => 'Tahun lalu';
+
+  @override
+  String get periodAllTime => 'Semua waktu';
+
+  @override
+  String reportUndatedLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transaksi tanpa tanggal tidak dihitung.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reportUndatedNotCharted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count transaksi tanpa tanggal masuk ke total, tetapi tidak ada di grafik bulan dan saldo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartByMonth => 'Kirim dan terima per bulan';
+
+  @override
+  String get chartByPerson => 'Per orang';
+
+  @override
+  String get chartBalance => 'Saldo dari waktu ke waktu';
+
+  @override
+  String get chartNetBalance => 'Saldo bersih dari waktu ke waktu';
+
+  @override
+  String get chartNetBalanceHint =>
+      'Utang orang kepada Anda dikurangi utang Anda.';
+
+  @override
+  String get chartNoData => 'Tidak ada transaksi pada periode ini.';
+
+  @override
+  String get chartTapBars => 'Ketuk bulan untuk melihat jumlahnya.';
+
+  @override
+  String get chartTapLine => 'Ketuk grafik untuk melihat saldo pada hari itu.';
+
+  @override
+  String netOwedToYou(String amount) {
+    return 'Bersih: orang berutang $amount kepada Anda';
+  }
+
+  @override
+  String netYouOwe(String amount) {
+    return 'Bersih: Anda berutang $amount';
+  }
+
+  @override
+  String get netSettled => 'Bersih: lunas';
+
+  @override
+  String get googleSheetTitle => 'Google Sheet';
+
+  @override
+  String get googleSheetIntro =>
+      'Nanti aplikasi akan menyalin setiap perubahan ke Google Sheet milik Anda, dan bisa memuat data dari sana di perangkat baru. Fitur ini belum siap: Anda bisa menyimpan tautannya sekarang, tetapi belum ada yang dikirim.';
+
+  @override
+  String get googleSheetLinkLabel => 'Tautan Apps Script';
+
+  @override
+  String get googleSheetLinkHint =>
+      'Seperti https://script.google.com/macros/s/…/exec';
+
+  @override
+  String get googleSheetLinkInvalid =>
+      'Tautan harus diawali https://script.google.com/ dan diakhiri /exec.';
+
+  @override
+  String get googleSheetKeyLabel => 'Kunci rahasia';
+
+  @override
+  String get googleSheetKeyRequired => 'Masukkan kunci rahasia.';
+
+  @override
+  String get googleSheetSaveLink => 'Simpan tautan';
+
+  @override
+  String get googleSheetSaved =>
+      'Tautan tersimpan. Sinkronisasi belum tersedia.';
+
+  @override
+  String get googleSheetRemove => 'Hapus tautan';
+
+  @override
+  String get googleSheetRemoved => 'Tautan dihapus.';
+
+  @override
+  String get googleSheetStatusNone => 'Belum ada tautan.';
+
+  @override
+  String get googleSheetStatusSaved => 'Tautan tersimpan. Belum terhubung.';
+
+  @override
+  String get googleSheetSyncNow => 'Sinkronkan sekarang';
+
+  @override
+  String get googleSheetRestore => 'Pulihkan dari Sheet';
+
+  @override
+  String get googleSheetNotReady => 'Sinkronisasi Google Sheet belum tersedia.';
+
+  @override
+  String chartScaleTop(String amount) {
+    return 'Puncak: $amount';
+  }
+
+  @override
+  String get showSecretKey => 'Tampilkan kunci';
+
+  @override
+  String get hideSecretKey => 'Sembunyikan kunci';
 }

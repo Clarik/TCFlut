@@ -534,4 +534,232 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryRenamed => 'Category renamed.';
+
+  @override
+  String get totalsOwedToYou => 'People owe you';
+
+  @override
+  String get totalsYouOwe => 'You owe';
+
+  @override
+  String get reportsTitle => 'Reports';
+
+  @override
+  String get openReports => 'Reports and charts';
+
+  @override
+  String get searchTitle => 'Search';
+
+  @override
+  String get searchTooltip => 'Search entries';
+
+  @override
+  String get searchHint => 'Note, category, person or amount';
+
+  @override
+  String get searchClearText => 'Clear text';
+
+  @override
+  String get filterEveryone => 'Everyone';
+
+  @override
+  String get filterAnyCategory => 'Any category';
+
+  @override
+  String get filterBothWays => 'Sent and received';
+
+  @override
+  String get filterSentOnly => 'You sent';
+
+  @override
+  String get filterReceivedOnly => 'You received';
+
+  @override
+  String get filterAnyDate => 'Any date';
+
+  @override
+  String get filterClearDate => 'Clear dates';
+
+  @override
+  String get filterClearAll => 'Clear filters';
+
+  @override
+  String searchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+      zero: 'No entries',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String receivedAmount(String amount) {
+    return 'You received $amount';
+  }
+
+  @override
+  String get searchNoResults => 'No entries match.';
+
+  @override
+  String get personLabel => 'Person';
+
+  @override
+  String get personRequired => 'Choose a person.';
+
+  @override
+  String get newPerson => 'New person';
+
+  @override
+  String get kindSentGeneric => 'I sent';
+
+  @override
+  String get kindReceivedGeneric => 'They sent me';
+
+  @override
+  String get choosePersonFirst => 'Choose who this entry is with.';
+
+  @override
+  String entrySaved(String title, String amount) {
+    return 'Saved: $title, $amount.';
+  }
+
+  @override
+  String get periodLastSixMonths => 'Last 6 months';
+
+  @override
+  String get periodLastTwelveMonths => 'Last 12 months';
+
+  @override
+  String get periodThisYear => 'This year';
+
+  @override
+  String get periodLastYear => 'Last year';
+
+  @override
+  String get periodAllTime => 'All time';
+
+  @override
+  String reportUndatedLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries with no date are not counted.',
+      one: '1 entry with no date is not counted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reportUndatedNotCharted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entries with no date are in the totals, but not in the month and balance charts.',
+      one: '1 entry with no date is in the totals, but not in the month and balance charts.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartByMonth => 'Sent and received by month';
+
+  @override
+  String get chartByPerson => 'By person';
+
+  @override
+  String get chartBalance => 'Balance over time';
+
+  @override
+  String get chartNetBalance => 'Net balance over time';
+
+  @override
+  String get chartNetBalanceHint => 'What people owe you minus what you owe.';
+
+  @override
+  String get chartNoData => 'No entries in this period.';
+
+  @override
+  String get chartTapBars => 'Tap a month to see its amounts.';
+
+  @override
+  String get chartTapLine => 'Tap the chart to see the balance on a day.';
+
+  @override
+  String netOwedToYou(String amount) {
+    return 'Net: owed to you $amount';
+  }
+
+  @override
+  String netYouOwe(String amount) {
+    return 'Net: you owe $amount';
+  }
+
+  @override
+  String get netSettled => 'Net: settled';
+
+  @override
+  String get googleSheetTitle => 'Google Sheet';
+
+  @override
+  String get googleSheetIntro =>
+      'Later, the app will copy every change to your own Google Sheet, and can load your data from it on a new device. This is not ready yet: you can save the link now, but nothing is sent.';
+
+  @override
+  String get googleSheetLinkLabel => 'Apps Script link';
+
+  @override
+  String get googleSheetLinkHint =>
+      'Like https://script.google.com/macros/s/…/exec';
+
+  @override
+  String get googleSheetLinkInvalid =>
+      'The link must start with https://script.google.com/ and end with /exec.';
+
+  @override
+  String get googleSheetKeyLabel => 'Secret key';
+
+  @override
+  String get googleSheetKeyRequired => 'Enter the secret key.';
+
+  @override
+  String get googleSheetSaveLink => 'Save link';
+
+  @override
+  String get googleSheetSaved => 'Link saved. Sync is not available yet.';
+
+  @override
+  String get googleSheetRemove => 'Remove link';
+
+  @override
+  String get googleSheetRemoved => 'Link removed.';
+
+  @override
+  String get googleSheetStatusNone => 'No link saved.';
+
+  @override
+  String get googleSheetStatusSaved => 'Link saved. Not connected yet.';
+
+  @override
+  String get googleSheetSyncNow => 'Sync now';
+
+  @override
+  String get googleSheetRestore => 'Restore from Sheet';
+
+  @override
+  String get googleSheetNotReady => 'Google Sheet sync is not available yet.';
+
+  @override
+  String chartScaleTop(String amount) {
+    return 'Top: $amount';
+  }
+
+  @override
+  String get showSecretKey => 'Show key';
+
+  @override
+  String get hideSecretKey => 'Hide key';
 }

@@ -10,10 +10,16 @@ const centsPerUnit = 100;
 /// Without: rounded down to whole numbers, "1,500" or "1.500".
 class AmountFormat {
   AmountFormat(String localeName, {required this.showCents})
-    : _whole = NumberFormat.decimalPattern(localeName);
+    : _whole = NumberFormat.decimalPattern(localeName),
+      _compact = NumberFormat.compact(locale: localeName);
 
   final bool showCents;
   final NumberFormat _whole;
+  final NumberFormat _compact;
+
+  /// Short, for chart labels: "1.5M" (English) or "1,5 jt" (Indonesian).
+  String compact(int amountMinor) =>
+      _compact.format(amountMinor / centsPerUnit);
 
   String get _decimalSeparator => _whole.symbols.DECIMAL_SEP;
 

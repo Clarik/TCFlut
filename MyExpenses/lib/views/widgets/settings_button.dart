@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../view_models/ledger_view_model.dart';
 import '../../view_models/settings_view_model.dart';
 import '../categories_view.dart';
+import '../google_sheet_view.dart';
 import '../recently_deleted_view.dart';
 import 'l10n.dart';
 
@@ -148,6 +149,15 @@ class _SettingsDialog extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () =>
                     _open(context, RecentlyDeletedView(ledger: ledger)),
+              ),
+              ListTile(
+                key: const Key('open-google-sheet'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.cloud_sync_outlined),
+                title: Text(l10n.googleSheetTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () =>
+                    _open(context, GoogleSheetView(settings: settings)),
               ),
             ],
           ],

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show immutable;
+
 import '../models/account_summary.dart';
 import '../models/category.dart';
 import '../models/entry_kind.dart';
@@ -118,6 +120,18 @@ abstract interface class LedgerRepository {
   /// "Deleted category" until the same name is added again. Deleting a
   /// name that is not in the list has the same effect as deleting it.
   Future<void> deleteCategory({required String name});
+
+  // --- Search and reports (read only) ---
+
+  /// The entries of every person in the list that match every filter in
+  /// [search], newest date first, then the undated ones (newest recorded
+  /// first), with what was sent and received in them.
+  Future<SearchResult> searchTransactions(EntrySearch search);
+
+  /// Totals and chart data for everyone, or for one person ([accountId]).
+  /// [from] and [to] (`YYYY-MM-DD`, both days included) limit it to a
+  /// period; give both or neither. Without a period, every entry counts.
+  Future<Report> getReport({String? accountId, String? from, String? to});
 }
 
 /// How long a removed entry can be restored.
@@ -136,6 +150,18 @@ class AccountList {
   const AccountList({required this.accounts});
 
   final List<AccountSummary> accounts;
+
+  /// What all people who owe you owe together. Zero or more.
+  int get owedToYouMinor => accounts.fold(
+    0,
+    (sum, s) => s.balanceMinor > 0 ? sum + s.balanceMinor : sum,
+  );
+
+  /// What you owe all people together, as a positive number.
+  int get youOweMinor => accounts.fold(
+    0,
+    (sum, s) => s.balanceMinor < 0 ? sum - s.balanceMinor : sum,
+  );
 
   /// A copy with the balance that the server returned after a save.
   AccountList withBalance(String accountId, int balanceMinor) => AccountList(
@@ -236,6 +262,218 @@ class DeletedAccount {
 
   /// From this time on, the person and the entries are deleted for good.
   final DateTime expiresAt;
+}
+
+/// Which category an entry search looks for.
+@immutable
+class CategoryFilter {
+  const CategoryFilter.named(String this.name) : group = CategoryGroup.named;
+  const CategoryFilter.none() : group = CategoryGroup.none, name = null;
+  const CategoryFilter.deleted() : group = CategoryGroup.deleted, name = null;
+
+  final CategoryGroup group;
+
+  /// Set only for [CategoryGroup.named]. Matches without upper or lower
+  /// case.
+  final String? name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CategoryFilter &&
+      other.group == group &&
+      (name == null
+          ? other.name == null
+          : categoryKey(name!) == categoryKey(other.name ?? ''));
+
+  @override
+  int get hashCode =>
+      Object.hash(group, name == null ? null : categoryKey(name!));
+}
+
+/// What [LedgerRepository.searchTransactions] looks for. Every filter that
+/// is set must match. With no filter at all, every entry matches.
+@immutable
+class EntrySearch {
+  const EntrySearch({
+    this.text = '',
+    this.accountId,
+    this.category,
+    this.kind,
+    this.from,
+    this.to,
+  });
+
+  /// Words to find. Each word must be in the note, the category, the
+  /// person's name, or (digits only) the amount.
+  final String text;
+  final String? accountId;
+  final CategoryFilter? category;
+
+  /// Only "you sent" or only "they sent you".
+  final EntryKind? kind;
+
+  /// A date range, `YYYY-MM-DD`, both days included. Give both or neither.
+  /// With a range, undated entries do not match.
+  final String? from;
+  final String? to;
+
+  bool get hasFilters =>
+      text.trim().isNotEmpty ||
+      accountId != null ||
+      category != null ||
+      kind != null ||
+      from != null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is EntrySearch &&
+      other.text == text &&
+      other.accountId == accountId &&
+      other.category == category &&
+      other.kind == kind &&
+      other.from == from &&
+      other.to == to;
+
+  @override
+  int get hashCode => Object.hash(text, accountId, category, kind, from, to);
+}
+
+/// One entry found by a search.
+class SearchHit {
+  const SearchHit({required this.item, required this.accountName});
+
+  final HistoryItem item;
+
+  /// The person's name, for labels such as "You sent Rina".
+  final String accountName;
+}
+
+class SearchResult {
+  const SearchResult({
+    required this.hits,
+    required this.sentMinor,
+    required this.receivedMinor,
+  });
+
+  final List<SearchHit> hits;
+
+  /// What you sent and what you received in [hits].
+  final int sentMinor;
+  final int receivedMinor;
+}
+
+/// What was sent and received in one month.
+class MonthTotal {
+  const MonthTotal({
+    required this.month,
+    required this.sentMinor,
+    required this.receivedMinor,
+  });
+
+  /// `YYYY-MM`.
+  final String month;
+  final int sentMinor;
+  final int receivedMinor;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MonthTotal &&
+      other.month == month &&
+      other.sentMinor == sentMinor &&
+      other.receivedMinor == receivedMinor;
+
+  @override
+  int get hashCode => Object.hash(month, sentMinor, receivedMinor);
+
+  @override
+  String toString() => 'MonthTotal($month, $sentMinor, $receivedMinor)';
+}
+
+/// What you sent to and received from one person.
+class PersonTotal {
+  const PersonTotal({
+    required this.account,
+    required this.sentMinor,
+    required this.receivedMinor,
+  });
+
+  final TrackedAccount account;
+  final int sentMinor;
+  final int receivedMinor;
+}
+
+/// The balance at the end of a day with entries.
+class BalancePoint {
+  const BalancePoint({required this.date, required this.balanceMinor});
+
+  /// `YYYY-MM-DD`.
+  final String date;
+
+  /// Positive: they owe you. Negative: you owe them. For everyone, it is
+  /// what people owe you minus what you owe.
+  final int balanceMinor;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BalancePoint &&
+      other.date == date &&
+      other.balanceMinor == balanceMinor;
+
+  @override
+  int get hashCode => Object.hash(date, balanceMinor);
+
+  @override
+  String toString() => 'BalancePoint($date, $balanceMinor)';
+}
+
+/// Totals and chart data for a period, from [LedgerRepository.getReport].
+class Report {
+  const Report({
+    this.accountId,
+    this.from,
+    this.to,
+    required this.sentMinor,
+    required this.receivedMinor,
+    required this.undatedCount,
+    required this.months,
+    required this.categories,
+    required this.people,
+    required this.startBalanceMinor,
+    required this.balance,
+  });
+
+  /// The person, or null for everyone.
+  final String? accountId;
+
+  /// The period asked for, or null for all time.
+  final String? from;
+  final String? to;
+
+  /// What you sent and received in the period. For all time, the undated
+  /// entries count too.
+  final int sentMinor;
+  final int receivedMinor;
+
+  /// Entries with no date. With a period they do not count at all. For
+  /// all time they count in the totals, but not in [months] or [balance].
+  final int undatedCount;
+
+  /// Every month of the period, also empty ones, oldest first. For all
+  /// time: from the first to the last month with a dated entry.
+  final List<MonthTotal> months;
+
+  /// Sent and received per category, as in the history.
+  final List<CategoryTotal> categories;
+
+  /// Sent and received per person, largest first. Empty for one person.
+  final List<PersonTotal> people;
+
+  /// The balance before the first point: from undated entries and from
+  /// entries dated before the period.
+  final int startBalanceMinor;
+
+  /// One point per day with entries in the period, oldest first.
+  final List<BalancePoint> balance;
 }
 
 /// Result of the actions that change entries.

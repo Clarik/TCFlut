@@ -9,6 +9,8 @@ class SettingsStore {
   static const _showCentsKey = 'settings.show_cents';
   static const _themeKey = 'settings.theme';
   static const _entryOrderKey = 'settings.entry_order';
+  static const _sheetLinkKey = 'settings.sheet_link';
+  static const _sheetKeyKey = 'settings.sheet_key';
 
   final SharedPreferences _prefs;
 
@@ -37,4 +39,22 @@ class SettingsStore {
 
   Future<void> saveEntryOrder(String name) =>
       _prefs.setString(_entryOrderKey, name);
+
+  /// The Google Sheet's Apps Script link and secret key, or null.
+  ({String link, String key})? loadSheetLink() {
+    final link = _prefs.getString(_sheetLinkKey);
+    final key = _prefs.getString(_sheetKeyKey);
+    if (link == null || key == null) return null;
+    return (link: link, key: key);
+  }
+
+  Future<void> saveSheetLink(String link, String key) async {
+    await _prefs.setString(_sheetLinkKey, link);
+    await _prefs.setString(_sheetKeyKey, key);
+  }
+
+  Future<void> removeSheetLink() async {
+    await _prefs.remove(_sheetLinkKey);
+    await _prefs.remove(_sheetKeyKey);
+  }
 }

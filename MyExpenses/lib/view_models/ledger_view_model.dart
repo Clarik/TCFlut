@@ -7,11 +7,25 @@ import '../models/entry_kind.dart';
 import '../models/ledger_entry.dart';
 import '../models/tracked_account.dart';
 import '../repositories/ledger_repository.dart';
+import 'report_view_model.dart';
+import 'search_view_model.dart';
+
+export 'report_view_model.dart';
+export 'search_view_model.dart';
 
 enum SaveStatus { idle, saving, failed }
 
 /// Why loading or saving failed. The view shows it in the user's language.
 enum LedgerProblem { forbidden, invalidInput, noReply, unexpected }
+
+/// The problem to show for an error code. [LedgerErrorCode.notSignedIn]
+/// ends the session before anything is shown.
+LedgerProblem ledgerProblemFor(LedgerErrorCode code) => switch (code) {
+  LedgerErrorCode.forbidden => LedgerProblem.forbidden,
+  LedgerErrorCode.invalidInput => LedgerProblem.invalidInput,
+  LedgerErrorCode.noReply => LedgerProblem.noReply,
+  LedgerErrorCode.notSignedIn => LedgerProblem.unexpected,
+};
 
 /// What the user filled in on the entry form.
 @immutable
@@ -211,11 +225,27 @@ class LedgerViewModel extends ChangeNotifier {
   LedgerViewModel(
     this._repository, {
     String Function()? newRequestId,
+    DateTime Function()? now,
     this.onSessionExpired,
-  }) : _newRequestId = newRequestId ?? (() => const Uuid().v4());
+  }) : _newRequestId = newRequestId ?? (() => const Uuid().v4()),
+       _now = now ?? DateTime.now;
 
   final LedgerRepository _repository;
   final String Function() _newRequestId;
+  final DateTime Function() _now;
+
+  /// The reports screen. Reloaded after every change.
+  late final reports = ReportViewModel(
+    _repository,
+    now: _now,
+    onSessionExpired: _expireSession,
+  );
+
+  /// The search screen. Searches again after every change.
+  late final search = SearchViewModel(
+    _repository,
+    onSessionExpired: _expireSession,
+  );
 
   /// Called when the server says the session is no longer valid.
   final VoidCallback? onSessionExpired;
@@ -571,6 +601,8 @@ class LedgerViewModel extends ChangeNotifier {
     _pending = null;
     _saveStatus = SaveStatus.idle;
     _saveError = null;
+    reports.clear();
+    search.clear();
     notifyListeners();
   }
 
@@ -605,6 +637,8 @@ class LedgerViewModel extends ChangeNotifier {
       loadCategories(),
       refreshHistory(),
       if (_deleted != null) loadDeleted(),
+      reports.dataChanged(),
+      search.dataChanged(),
     ]);
     return true;
   }
@@ -711,21 +745,20 @@ class LedgerViewModel extends ChangeNotifier {
       if (_deleted != null) loadDeleted(),
       // Saving an entry moves its category to the top.
       if (_categories != null) loadCategories(),
+      reports.dataChanged(),
+      search.dataChanged(),
     ]);
     return true;
   }
 
-  static LedgerProblem _problemFor(LedgerErrorCode code) => switch (code) {
-    LedgerErrorCode.forbidden => LedgerProblem.forbidden,
-    LedgerErrorCode.invalidInput => LedgerProblem.invalidInput,
-    LedgerErrorCode.noReply => LedgerProblem.noReply,
-    // Handled before: the session ends.
-    LedgerErrorCode.notSignedIn => LedgerProblem.unexpected,
-  };
+  static LedgerProblem _problemFor(LedgerErrorCode code) =>
+      ledgerProblemFor(code);
 
   /// Forgets a removed person: their line goes away at once, and the
   /// history is no longer loaded for them.
   void _closeAccount(String accountId) {
+    reports.forgetPerson(accountId);
+    search.forgetPerson(accountId);
     final list = _accountList;
     if (list != null) {
       _accountList = AccountList(

@@ -4,7 +4,11 @@ import '../repositories/local/local_test_tools.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/ledger_view_model.dart';
 import '../view_models/settings_view_model.dart';
+import '../repositories/ledger_repository.dart';
 import 'account_view.dart';
+import 'entry_form_view.dart';
+import 'reports_view.dart';
+import 'search_view.dart';
 import 'widgets/balance_label.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/l10n.dart';
@@ -41,6 +45,12 @@ class DashboardView extends StatelessWidget {
             actions: [
               if (localTools != null)
                 _LocalToolsMenu(tools: localTools!, ledger: ledger),
+              IconButton(
+                key: const Key('open-search'),
+                tooltip: l10n.searchTooltip,
+                icon: const Icon(Icons.search),
+                onPressed: () => _push(context, SearchView(ledger: ledger)),
+              ),
               SettingsButton(settings: settings, ledger: ledger),
               IconButton(
                 tooltip: l10n.signOut,
@@ -49,18 +59,40 @@ class DashboardView extends StatelessWidget {
               ),
             ],
           ),
-          floatingActionButton: FloatingActionButton.extended(
-            key: const Key('add-person'),
-            onPressed: () => showAddPersonDialog(context, ledger),
-            icon: const Icon(Icons.person_add_alt),
-            label: Text(l10n.addPerson),
+          floatingActionButton: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              FloatingActionButton.extended(
+                key: const Key('add-person'),
+                heroTag: 'add-person',
+                backgroundColor: Theme.of(context)
+                    .colorScheme
+                    .secondaryContainer,
+                foregroundColor: Theme.of(context)
+                    .colorScheme
+                    .onSecondaryContainer,
+                onPressed: () => showAddPersonDialog(context, ledger),
+                icon: const Icon(Icons.person_add_alt),
+                label: Text(l10n.addPerson),
+              ),
+              const SizedBox(height: 12),
+              FloatingActionButton.extended(
+                key: const Key('quick-add'),
+                heroTag: 'quick-add',
+                onPressed: () => openQuickAdd(context, ledger),
+                icon: const Icon(Icons.add),
+                label: Text(l10n.newEntryTitle),
+              ),
+            ],
           ),
           body: list == null
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
                   onRefresh: ledger.loadAccounts,
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 96),
+                    // Room for the two buttons at the bottom.
+                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 168),
                     children: [
                       PageWidth(
                         child: Column(
@@ -75,6 +107,12 @@ class DashboardView extends StatelessWidget {
                                     color: Theme.of(context).colorScheme.error,
                                   ),
                                 ),
+                              ),
+                            if (list.accounts.isNotEmpty)
+                              _TotalsCard(
+                                list: list,
+                                onReports: () =>
+                                    _push(context, ReportsView(ledger: ledger)),
                               ),
                             if (list.accounts.isEmpty)
                               Padding(
@@ -127,6 +165,9 @@ class DashboardView extends StatelessWidget {
     );
   }
 
+  static void _push(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
   static String _initial(String name) {
     final trimmed = name.trim();
     return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
@@ -143,6 +184,79 @@ void openAccount(
       builder: (_) => AccountView(ledger: ledger, accountId: accountId),
     ),
   );
+}
+
+/// "People owe you …" and "You owe …" for everyone together, with the
+/// way to the reports.
+class _TotalsCard extends StatelessWidget {
+  const _TotalsCard({required this.list, required this.onReports});
+
+  final AccountList list;
+  final VoidCallback onReports;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final amounts = context.amounts;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    Widget total(String label, int amount, Color color, Key key) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: theme.textTheme.bodySmall),
+          Text(
+            amounts.format(amount),
+            key: key,
+            style: theme.textTheme.titleLarge?.copyWith(color: color),
+          ),
+        ],
+      ),
+    );
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      color: colors.surfaceContainerHigh,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                total(
+                  l10n.totalsOwedToYou,
+                  list.owedToYouMinor,
+                  list.owedToYouMinor == 0
+                      ? colors.onSurfaceVariant
+                      : colors.onSurface,
+                  const Key('total-owed-to-you'),
+                ),
+                const SizedBox(width: 12),
+                total(
+                  l10n.totalsYouOwe,
+                  list.youOweMinor,
+                  list.youOweMinor == 0
+                      ? colors.onSurfaceVariant
+                      : colors.error,
+                  const Key('total-you-owe'),
+                ),
+              ],
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                key: const Key('open-reports'),
+                onPressed: onReports,
+                icon: const Icon(Icons.bar_chart),
+                label: Text(l10n.openReports),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 enum _Tool { loseReply, reset }

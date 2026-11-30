@@ -311,5 +311,109 @@
       "name": {"type": "String"}
     }
   },
-  "categoryRenamed": "Category renamed."
+  "categoryRenamed": "Category renamed.",
+  "totalsOwedToYou": "People owe you",
+  "totalsYouOwe": "You owe",
+  "reportsTitle": "Reports",
+  "openReports": "Reports and charts",
+  "searchTitle": "Search",
+  "searchTooltip": "Search entries",
+  "searchHint": "Note, category, person or amount",
+  "searchClearText": "Clear text",
+  "filterEveryone": "Everyone",
+  "filterAnyCategory": "Any category",
+  "filterBothWays": "Sent and received",
+  "filterSentOnly": "You sent",
+  "filterReceivedOnly": "You received",
+  "filterAnyDate": "Any date",
+  "filterClearDate": "Clear dates",
+  "filterClearAll": "Clear filters",
+  "searchCount": "{count, plural, =0{No entries} =1{1 entry} other{{count} entries}}",
+  "@searchCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "receivedAmount": "You received {amount}",
+  "@receivedAmount": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "searchNoResults": "No entries match.",
+  "personLabel": "Person",
+  "personRequired": "Choose a person.",
+  "newPerson": "New person",
+  "kindSentGeneric": "I sent",
+  "kindReceivedGeneric": "They sent me",
+  "choosePersonFirst": "Choose who this entry is with.",
+  "entrySaved": "Saved: {title}, {amount}.",
+  "@entrySaved": {
+    "placeholders": {
+      "title": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "periodLastSixMonths": "Last 6 months",
+  "periodLastTwelveMonths": "Last 12 months",
+  "periodThisYear": "This year",
+  "periodLastYear": "Last year",
+  "periodAllTime": "All time",
+  "reportUndatedLeftOut": "{count, plural, =1{1 entry with no date is not counted.} other{{count} entries with no date are not counted.}}",
+  "@reportUndatedLeftOut": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "reportUndatedNotCharted": "{count, plural, =1{1 entry with no date is in the totals, but not in the month and balance charts.} other{{count} entries with no date are in the totals, but not in the month and balance charts.}}",
+  "@reportUndatedNotCharted": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "chartByMonth": "Sent and received by month",
+  "chartByPerson": "By person",
+  "chartBalance": "Balance over time",
+  "chartNetBalance": "Net balance over time",
+  "chartNetBalanceHint": "What people owe you minus what you owe.",
+  "chartNoData": "No entries in this period.",
+  "chartTapBars": "Tap a month to see its amounts.",
+  "chartTapLine": "Tap the chart to see the balance on a day.",
+  "netOwedToYou": "Net: owed to you {amount}",
+  "@netOwedToYou": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "netYouOwe": "Net: you owe {amount}",
+  "@netYouOwe": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "netSettled": "Net: settled",
+  "googleSheetTitle": "Google Sheet",
+  "googleSheetIntro": "Later, the app will copy every change to your own Google Sheet, and can load your data from it on a new device. This is not ready yet: you can save the link now, but nothing is sent.",
+  "googleSheetLinkLabel": "Apps Script link",
+  "googleSheetLinkHint": "Like https://script.google.com/macros/s/…/exec",
+  "googleSheetLinkInvalid": "The link must start with https://script.google.com/ and end with /exec.",
+  "googleSheetKeyLabel": "Secret key",
+  "googleSheetKeyRequired": "Enter the secret key.",
+  "googleSheetSaveLink": "Save link",
+  "googleSheetSaved": "Link saved. Sync is not available yet.",
+  "googleSheetRemove": "Remove link",
+  "googleSheetRemoved": "Link removed.",
+  "googleSheetStatusNone": "No link saved.",
+  "googleSheetStatusSaved": "Link saved. Not connected yet.",
+  "googleSheetSyncNow": "Sync now",
+  "googleSheetRestore": "Restore from Sheet",
+  "googleSheetNotReady": "Google Sheet sync is not available yet.",
+  "chartScaleTop": "Top: {amount}",
+  "@chartScaleTop": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "showSecretKey": "Show key",
+  "hideSecretKey": "Hide key"
 }

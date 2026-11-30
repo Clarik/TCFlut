@@ -9,6 +9,7 @@ import '../view_models/ledger_view_model.dart';
 import 'widgets/category_dialog.dart';
 import 'widgets/entry_labels.dart';
 import 'widgets/l10n.dart';
+import 'widgets/person_dialog.dart';
 import 'widgets/section_header.dart';
 
 /// Opens the form filled with [entry]. Saving changes it in place.
@@ -27,19 +28,29 @@ void openEditForm(
   );
 }
 
+/// Opens the form for a new entry with any person: the form asks who it is
+/// with. After saving, a message says what was saved.
+void openQuickAdd(BuildContext context, LedgerViewModel ledger) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => EntryFormView(ledger: ledger)),
+  );
+}
+
 /// Records one entry, or edits one. Shows Saving while it waits, and Retry
 /// (same request ID) when the reply is lost.
 class EntryFormView extends StatefulWidget {
   const EntryFormView({
     super.key,
     required this.ledger,
-    required this.account,
+    this.account,
     this.initialKind = EntryKind.sent,
     this.editing,
   });
 
   final LedgerViewModel ledger;
-  final TrackedAccount account;
+
+  /// The person. Null for a quick add: then the form has a person field.
+  final TrackedAccount? account;
   final EntryKind initialKind;
 
   /// The entry being edited. The form starts with its values.
@@ -70,6 +81,19 @@ class _EntryFormViewState extends State<EntryFormView> {
 
   bool _amountFilled = false;
 
+  /// The chosen person. A quick add with only one person starts with them.
+  late String? _accountId = widget.account?.id ?? _onlyPerson();
+
+  /// Save was pressed with no person chosen.
+  bool _personMissing = false;
+
+  bool get _quickAdd => widget.account == null;
+
+  String? _onlyPerson() {
+    final people = widget.ledger.accountList?.accounts ?? const [];
+    return people.length == 1 ? people.single.account.id : null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -97,7 +121,33 @@ class _EntryFormViewState extends State<EntryFormView> {
     super.dispose();
   }
 
-  String get _name => widget.account.displayName;
+  /// The person's name, or null while a quick add has no person.
+  String? get _name {
+    final id = _accountId;
+    if (id == null) return null;
+    return widget.ledger.accountFor(id)?.displayName ??
+        widget.account?.displayName;
+  }
+
+  /// Adds a person from a quick add, and picks them.
+  Future<void> _newPerson() async {
+    final ledger = widget.ledger;
+    final before = {
+      for (final s in ledger.accountList?.accounts ?? const []) s.account.id,
+    };
+    await showAddPersonDialog(context, ledger);
+    if (!mounted) return;
+    final added = [
+      for (final s in ledger.accountList?.accounts ?? const [])
+        if (!before.contains(s.account.id)) s.account.id,
+    ];
+    if (added.length == 1) {
+      setState(() {
+        _accountId = added.single;
+        _personMissing = false;
+      });
+    }
+  }
 
   /// The chosen category as the list spells it now. A name that is not in
   /// the list (a deleted category on an edited entry) stays as it is.
@@ -129,11 +179,14 @@ class _EntryFormViewState extends State<EntryFormView> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    final valid = _formKey.currentState!.validate();
+    final accountId = _accountId;
+    if (accountId == null) setState(() => _personMissing = true);
+    if (!valid || accountId == null) return;
     final ledger = widget.ledger;
     final category = _selected(ledger.categories ?? const []);
     final draft = EntryDraft(
-      accountId: widget.account.id,
+      accountId: accountId,
       kind: _kind,
       amountMinor: AmountFormat.parse(_amount.text)!,
       occurredOn: _date,
@@ -141,6 +194,28 @@ class _EntryFormViewState extends State<EntryFormView> {
       detail: _detail.text.trim().isEmpty ? null : _detail.text.trim(),
     );
     final original = widget.editing;
+    if (original == null && _quickAdd) {
+      // The message shows on the main screen, after the form closes.
+      final messenger = ScaffoldMessenger.of(context);
+      final l10n = context.l10n;
+      final amounts = context.amounts;
+      final name = _name ?? '';
+      return _finish(
+        () => ledger.saveEntry(
+          draft,
+          onSaved: (entry) => messenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                l10n.entrySaved(
+                  entryTitle(l10n, entry.kind, name),
+                  amounts.format(entry.amountMinor),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     if (original == null) return _finish(() => ledger.saveEntry(draft));
     if (draft == EntryDraft.fromEntry(original)) {
       // Nothing changed, so there is nothing to save.
@@ -163,6 +238,60 @@ class _EntryFormViewState extends State<EntryFormView> {
     ledger.loadAccounts();
     ledger.refreshHistory();
     Navigator.of(context).pop();
+  }
+
+  /// Who the entry is with, for a quick add. "New person" adds one.
+  Widget _personField(BuildContext context, bool locked) {
+    final l10n = context.l10n;
+    final ledger = widget.ledger;
+    final people = ledger.accountList?.accounts ?? const [];
+    final value = people.any((s) => s.account.id == _accountId)
+        ? _accountId
+        : null;
+    return InputDecorator(
+      decoration: InputDecoration(
+        labelText: l10n.personLabel,
+        errorText: _personMissing && value == null ? l10n.personRequired : null,
+        border: const OutlineInputBorder(),
+        contentPadding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                key: const Key('person'),
+                isExpanded: true,
+                value: value,
+                hint: Text(l10n.personRequired),
+                items: [
+                  for (final s in people)
+                    DropdownMenuItem(
+                      value: s.account.id,
+                      child: Text(
+                        s.account.displayName,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: locked
+                    ? null
+                    : (id) => setState(() {
+                        _accountId = id;
+                        _personMissing = false;
+                      }),
+              ),
+            ),
+          ),
+          TextButton.icon(
+            key: const Key('new-person'),
+            onPressed: locked ? null : _newPerson,
+            icon: const Icon(Icons.person_add_alt),
+            label: Text(l10n.newPerson),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -196,6 +325,10 @@ class _EntryFormViewState extends State<EntryFormView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (_quickAdd) ...[
+                        _personField(context, locked),
+                        const SizedBox(height: 16),
+                      ],
                       SegmentedButton<EntryKind>(
                         key: const Key('kind'),
                         showSelectedIcon: false,
@@ -204,10 +337,16 @@ class _EntryFormViewState extends State<EntryFormView> {
                             ButtonSegment(
                               value: kind,
                               icon: Icon(kindIcon(kind)),
-                              label: Text(
-                                kindChoice(l10n, kind, _name),
-                                key: Key('kind-${kind.wireName}'),
-                              ),
+                              label: Text(switch ((_name, kind)) {
+                                (final String name, _) => kindChoice(
+                                  l10n,
+                                  kind,
+                                  name,
+                                ),
+                                (null, EntryKind.sent) => l10n.kindSentGeneric,
+                                (null, EntryKind.received) =>
+                                  l10n.kindReceivedGeneric,
+                              }, key: Key('kind-${kind.wireName}')),
                             ),
                         ],
                         selected: {_kind},
@@ -218,7 +357,9 @@ class _EntryFormViewState extends State<EntryFormView> {
                       const SizedBox(height: 12),
                       _NoteBox(
                         icon: Icons.info_outline,
-                        text: entryEffect(l10n, _kind, _name),
+                        text: _name == null
+                            ? l10n.choosePersonFirst
+                            : entryEffect(l10n, _kind, _name!),
                         background: theme.colorScheme.secondaryContainer,
                         foreground: theme.colorScheme.onSecondaryContainer,
                       ),

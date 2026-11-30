@@ -760,6 +760,9 @@ void main() {
 
     // Indonesian texts are longer.
     await _pickLanguage(tester, 'Bahasa Indonesia');
+    // Scroll the row up, away from the two buttons at the bottom.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(longName));
     await tester.pumpAndSettle();
     expect(find.text('Lunasi'), findsOneWidget);
@@ -896,7 +899,271 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add person'), findsOneWidget);
   });
+
+  testWidgets('main screen totals, quick add, and search with filters', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    // Mom owes 400,000 and Dad 250,000. You owe Rina 200,000.
+    expect(_keyText(tester, 'total-owed-to-you'), '650,000');
+    expect(_keyText(tester, 'total-you-owe'), '200,000');
+
+    // Quick add: the form asks who the entry is with.
+    await tester.tap(find.byKey(const Key('quick-add')));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose who this entry is with.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('amount')), '50000');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    // The hint and the error.
+    expect(find.text('Choose a person.'), findsNWidgets(2));
+    await tester.tap(find.byKey(const Key('person')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dad').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a person.'), findsNothing);
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved: You sent Dad, 50,000.'), findsOneWidget);
+    expect(_keyText(tester, 'total-owed-to-you'), '700,000');
+    expect(_onLine('Dad', 'Owes you 300,000'), findsOneWidget);
+
+    // Search: with no words or filters, every entry of every person.
+    await tester.tap(find.byKey(const Key('open-search')));
+    await tester.pumpAndSettle();
+    expect(
+      _keyText(tester, 'search-summary'),
+      '8 entries · You sent 975,000 · You received 475,000',
+    );
+    // A word finds the category.
+    await tester.enterText(find.byKey(const Key('search-text')), 'groceries');
+    await tester.pumpAndSettle();
+    expect(
+      _keyText(tester, 'search-summary'),
+      '2 entries · You sent 75,000 · You received 300,000',
+    );
+    expect(find.text('Rina sent you · Groceries'), findsOneWidget);
+    // Only what you received.
+    await tester.tap(find.byKey(const Key('filter-kind')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('You received').last);
+    await tester.pumpAndSettle();
+    expect(
+      _keyText(tester, 'search-summary'),
+      '1 entry · You sent 0 · You received 300,000',
+    );
+    // Clear filters empties the text too.
+    await tester.tap(find.byKey(const Key('filter-clear')));
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester, 'search-text'), '');
+    expect(find.byKey(const Key('filter-clear')), findsNothing);
+    // One person, and an amount typed as words.
+    await tester.tap(find.byKey(const Key('filter-person')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mom').last);
+    await tester.pumpAndSettle();
+    expect(_keyText(tester, 'search-summary'), startsWith('2 entries'));
+    await tester.enterText(find.byKey(const Key('search-text')), '500');
+    await tester.pumpAndSettle();
+    expect(
+      _keyText(tester, 'search-summary'),
+      '1 entry · You sent 500,000 · You received 0',
+    );
+    await tester.enterText(find.byKey(const Key('search-text')), 'xyz');
+    await tester.pumpAndSettle();
+    expect(find.text('No entries match.'), findsOneWidget);
+  });
+
+  testWidgets('reports: totals and the four charts, by period and person', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.byKey(const Key('open-reports')));
+    await tester.pumpAndSettle();
+
+    // The last 12 months, everyone.
+    Finder inCard(String card, String text) =>
+        find.descendant(of: find.byKey(Key(card)), matching: find.text(text));
+    expect(inCard('report-totals', 'Everyone'), findsOneWidget);
+    expect(inCard('report-totals', 'You sent 925,000'), findsOneWidget);
+    expect(inCard('report-totals', 'You received 475,000'), findsOneWidget);
+
+    // By month: the newest month with entries is shown first; a tap shows
+    // another month.
+    expect(
+      _keyText(tester, 'month-detail'),
+      'November 2026\nYou sent 675,000 · You received 475,000',
+    );
+    await tester.tap(find.byKey(const ValueKey('month-bar-2026-10')));
+    await tester.pumpAndSettle();
+    expect(
+      _keyText(tester, 'month-detail'),
+      'October 2026\nYou sent 250,000 · You received 0',
+    );
+
+    // By category and by person, largest first.
+    expect(
+      find.byKey(const ValueKey('bars-category-named-Groceries')),
+      findsOneWidget,
+    );
+    expect(_topToBottom(tester, ['Mom', 'Rina', 'Dad', 'Sam']).first, 'Mom');
+    // The net balance: 650,000 owed to you minus 200,000 you owe.
+    await tester.ensureVisible(find.byKey(const Key('balance-detail')));
+    await tester.pumpAndSettle();
+    expect(
+      _keyText(tester, 'balance-detail'),
+      '20 Nov 2026\nNet: owed to you 450,000',
+    );
+
+    // One person: no "By person" chart, and their own balance.
+    await tester.ensureVisible(find.byKey(const Key('report-person')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report-person')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rina').last);
+    await tester.pumpAndSettle();
+    expect(inCard('report-totals', 'Rina'), findsOneWidget);
+    expect(find.byKey(const Key('chart-people')), findsNothing);
+    expect(_keyText(tester, 'balance-detail'), '18 Nov 2026\nYou owe 200,000');
+
+    // Last year has no entries.
+    await tester.tap(find.byKey(const Key('report-period')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Last year').last);
+    await tester.pumpAndSettle();
+    expect(inCard('report-totals', 'You sent 0'), findsOneWidget);
+    expect(find.text('No entries in this period.'), findsNWidgets(2));
+
+    // The choices stay after leaving the screen, while the app is open.
+    await tester.tap(find.byKey(const Key('report-period')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All time').last);
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-reports')));
+    await tester.pumpAndSettle();
+    expect(inCard('report-totals', 'Rina'), findsOneWidget);
+    expect(find.text('All time'), findsOneWidget);
+  });
+
+  testWidgets('Google Sheet page: the link is checked and kept, sync is not '
+      'ready yet', (tester) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await _openSettingsPage(tester, 'open-google-sheet');
+    expect(_keyText(tester, 'sheet-status'), 'No link saved.');
+
+    // A link that is not an Apps Script web app, and no key.
+    await tester.enterText(
+      find.byKey(const Key('sheet-link')),
+      'https://example.com/exec',
+    );
+    await tester.tap(find.byKey(const Key('sheet-save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'The link must start with https://script.google.com/ and end '
+        'with /exec.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Enter the secret key.'), findsOneWidget);
+
+    const link = 'https://script.google.com/macros/s/AKfy123/exec';
+    await tester.enterText(find.byKey(const Key('sheet-link')), link);
+    await tester.enterText(find.byKey(const Key('sheet-key')), 'secret');
+    await tester.tap(find.byKey(const Key('sheet-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Link saved. Sync is not available yet.'), findsOneWidget);
+    expect(_keyText(tester, 'sheet-status'), 'Link saved. Not connected yet.');
+
+    // The buttons are there, but only say that sync is not ready.
+    await tester.tap(find.byKey(const Key('sheet-sync')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Google Sheet sync is not available yet.'),
+      findsOneWidget,
+    );
+
+    // The link stays after reopening the app.
+    await _reopenApp(tester);
+    await _openSettingsPage(tester, 'open-google-sheet');
+    expect(_fieldText(tester, 'sheet-link'), link);
+    expect(_fieldText(tester, 'sheet-key'), 'secret');
+    await tester.tap(find.byKey(const Key('sheet-remove')));
+    await tester.pumpAndSettle();
+    expect(_keyText(tester, 'sheet-status'), 'No link saved.');
+    expect(_fieldText(tester, 'sheet-link'), '');
+  });
+
+  testWidgets('phone width: the new screens fit in Indonesian', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await _pickLanguage(tester, 'Bahasa Indonesia');
+
+    // Reports, with every chart scrolled into view.
+    await tester.tap(find.byKey(const Key('open-reports')));
+    await tester.pumpAndSettle();
+    for (final card in [
+      'chart-months',
+      'chart-categories',
+      'chart-people',
+      'chart-balance',
+    ]) {
+      await tester.ensureVisible(find.byKey(Key(card)));
+      await tester.pumpAndSettle();
+    }
+    // Tap the left end of the line: the first day with entries.
+    await tester.tapAt(
+      tester.getTopLeft(find.byKey(const Key('balance-chart'))),
+    );
+    await tester.pumpAndSettle();
+    expect(_keyText(tester, 'balance-detail'), startsWith('20 Okt 2026'));
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+
+    // Search, with every filter set.
+    await tester.tap(find.byKey(const Key('open-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('search-text')), 'a');
+    await tester.tap(find.byKey(const Key('filter-category')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Groceries').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('filter-clear')), findsOneWidget);
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+
+    // Quick add, and the Google Sheet page.
+    await tester.tap(find.byKey(const Key('quick-add')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('new-person')), findsOneWidget);
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('open-google-sheet')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-google-sheet')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('sheet-restore')));
+    await tester.pumpAndSettle();
+  });
 }
+
+/// The text of the [Text] widget with the key [key].
+String _keyText(WidgetTester tester, String key) =>
+    tester.widget<Text>(find.byKey(Key(key))).data!;
 
 void _tallScreen(WidgetTester tester) {
   tester.view.physicalSize = const Size(1000, 2400);
@@ -916,6 +1183,9 @@ Future<LocalTestTools> _startApp(WidgetTester tester) async {
   final ledger = LedgerViewModel(
     ledgerRepository,
     onSessionExpired: auth.signOut,
+    // The reports count back from this day. The sample entries are from
+    // October and November 2026.
+    now: () => DateTime(2026, 11, 30),
   );
   final settings = SettingsViewModel(
     SettingsStore(await SharedPreferences.getInstance()),

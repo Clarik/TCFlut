@@ -96,6 +96,8 @@ void main() {
       () => repo.createCategory(name: 'Food'),
       () => repo.renameCategory(name: 'Bills', newName: 'Food'),
       () => repo.deleteCategory(name: 'Bills'),
+      () => repo.searchTransactions(const EntrySearch()),
+      () => repo.getReport(),
     ];
 
     test('no session: every action says not signed in', () async {
@@ -131,6 +133,9 @@ void main() {
         ],
         [('Dad', 25000000), ('Mom', 40000000), ('Rina', -20000000), ('Sam', 0)],
       );
+      // The totals on the main screen.
+      expect(list.owedToYouMinor, 65000000);
+      expect(list.youOweMinor, 20000000);
     });
 
     test('adding a person gives an empty, settled history', () async {
@@ -1050,6 +1055,277 @@ void main() {
       await _expectCode(remove(), LedgerErrorCode.noReply);
       expect((await remove()).balanceMinor, 300);
       expect(await repo.listDeletedTransactions(), hasLength(1));
+    });
+  });
+
+  group('search', () {
+    Future<List<String>> found(EntrySearch search) async => [
+      for (final hit in (await repo.searchTransactions(search)).hits)
+        hit.item.entry.id,
+    ];
+
+    test('no filter: every entry, newest date first, with totals', () async {
+      final result = await repo.searchTransactions(const EntrySearch());
+      expect(
+        [for (final h in result.hits) h.item.entry.id],
+        [
+          'sample-7',
+          'sample-5',
+          'sample-2',
+          'sample-4',
+          'sample-6',
+          'sample-1',
+          'sample-3',
+        ],
+      );
+      expect(result.hits.first.accountName, 'Sam');
+      expect(result.sentMinor, 92500000);
+      expect(result.receivedMinor, 47500000);
+    });
+
+    test('words match the note, category, name, and amount', () async {
+      expect(await found(const EntrySearch(text: 'PAY')), [
+        'sample-7',
+        'sample-5',
+        'sample-2',
+      ]);
+      // Every word must match: Mom's entry with Bills.
+      expect(await found(const EntrySearch(text: 'mom bills')), ['sample-1']);
+      expect(await found(const EntrySearch(text: 'electric')), ['sample-1']);
+      // 75,000 has the digits 75; "75.000" is the same digits.
+      expect(await found(const EntrySearch(text: '75')), [
+        'sample-7',
+        'sample-6',
+      ]);
+      expect(await found(const EntrySearch(text: '75.000')), [
+        'sample-7',
+        'sample-6',
+      ]);
+      expect(await found(const EntrySearch(text: 'nothing like this')), []);
+    });
+
+    test('filters: person, direction, category, date range', () async {
+      expect(await found(const EntrySearch(accountId: 'acc-rina')), [
+        'sample-5',
+        'sample-4',
+      ]);
+      expect(await found(const EntrySearch(kind: EntryKind.received)), [
+        'sample-7',
+        'sample-2',
+        'sample-4',
+      ]);
+      expect(
+        await found(EntrySearch(category: CategoryFilter.named('groceries'))),
+        ['sample-4', 'sample-6'],
+      );
+      expect(
+        await found(const EntrySearch(from: '2026-11-01', to: '2026-11-10')),
+        ['sample-4', 'sample-6', 'sample-1'],
+      );
+      expect(
+        await found(
+          const EntrySearch(
+            text: 'pay',
+            kind: EntryKind.sent,
+            accountId: 'acc-rina',
+          ),
+        ),
+        ['sample-5'],
+      );
+    });
+
+    test('no category, a deleted one, and undated entries', () async {
+      final kim = await addKim();
+      final plain = await record(
+        kim,
+        EntryKind.sent,
+        100,
+        requestId: 'plain',
+        occurredOn: null,
+      );
+      expect(await found(const EntrySearch(category: CategoryFilter.none())), [
+        plain.entry.id,
+      ]);
+      // Undated entries come last, and a date range leaves them out.
+      expect((await found(const EntrySearch())).last, plain.entry.id);
+      expect(
+        await found(const EntrySearch(from: '2026-01-01', to: '2026-12-31')),
+        isNot(contains(plain.entry.id)),
+      );
+
+      await repo.deleteCategory(name: 'Bills');
+      expect(
+        await found(const EntrySearch(category: CategoryFilter.deleted())),
+        ['sample-1'],
+      );
+      // The stored name is still found.
+      expect(await found(const EntrySearch(text: 'bills')), ['sample-1']);
+    });
+
+    test('a removed person\'s entries are hidden', () async {
+      await repo.deleteAccount(accountId: 'acc-sam');
+      final ids = await found(const EntrySearch());
+      expect(ids, isNot(contains('sample-6')));
+      expect(ids, hasLength(5));
+      await _expectCode(
+        repo.searchTransactions(const EntrySearch(accountId: 'acc-sam')),
+        LedgerErrorCode.invalidInput,
+      );
+    });
+
+    test('bad input is refused with 400', () async {
+      await _expectCode(
+        repo.searchTransactions(const EntrySearch(from: '2026-11-01')),
+        LedgerErrorCode.invalidInput,
+      );
+      await _expectCode(
+        repo.searchTransactions(
+          const EntrySearch(from: '2026-11-30', to: '2026-11-01'),
+        ),
+        LedgerErrorCode.invalidInput,
+      );
+      await _expectCode(
+        repo.searchTransactions(EntrySearch(text: 'x' * 501)),
+        LedgerErrorCode.invalidInput,
+      );
+    });
+  });
+
+  group('reports', () {
+    test('everyone: totals, months, people, and the balance', () async {
+      final report = await repo.getReport(from: '2026-10-01', to: '2026-11-30');
+      expect(report.sentMinor, 92500000);
+      expect(report.receivedMinor, 47500000);
+      expect(report.undatedCount, 0);
+      expect(report.months, const [
+        MonthTotal(month: '2026-10', sentMinor: 25000000, receivedMinor: 0),
+        MonthTotal(
+          month: '2026-11',
+          sentMinor: 67500000,
+          receivedMinor: 47500000,
+        ),
+      ]);
+      expect(
+        [
+          for (final p in report.people)
+            (p.account.displayName, p.sentMinor, p.receivedMinor),
+        ],
+        [
+          ('Mom', 50000000, 10000000),
+          ('Rina', 10000000, 30000000),
+          ('Dad', 25000000, 0),
+          ('Sam', 7500000, 7500000),
+        ],
+      );
+      expect(report.categories.first.name, 'Bills');
+      expect(report.startBalanceMinor, 0);
+      expect(report.balance, const [
+        BalancePoint(date: '2026-10-20', balanceMinor: 25000000),
+        BalancePoint(date: '2026-11-03', balanceMinor: 75000000),
+        BalancePoint(date: '2026-11-05', balanceMinor: 82500000),
+        BalancePoint(date: '2026-11-10', balanceMinor: 52500000),
+        BalancePoint(date: '2026-11-15', balanceMinor: 42500000),
+        BalancePoint(date: '2026-11-18', balanceMinor: 52500000),
+        // The sum of every balance on the main screen.
+        BalancePoint(date: '2026-11-20', balanceMinor: 45000000),
+      ]);
+    });
+
+    test('one person: earlier entries make the start balance', () async {
+      final report = await repo.getReport(
+        accountId: 'acc-rina',
+        from: '2026-11-15',
+        to: '2026-11-30',
+      );
+      expect(report.accountId, 'acc-rina');
+      expect(report.people, isEmpty);
+      expect(report.sentMinor, 10000000);
+      expect(report.receivedMinor, 0);
+      expect(report.startBalanceMinor, -30000000);
+      expect(report.balance, const [
+        BalancePoint(date: '2026-11-18', balanceMinor: -20000000),
+      ]);
+      expect(report.months, const [
+        MonthTotal(month: '2026-11', sentMinor: 10000000, receivedMinor: 0),
+      ]);
+    });
+
+    test('every month of the period shows, also empty ones', () async {
+      final report = await repo.getReport(from: '2026-08-15', to: '2026-11-30');
+      expect(report.months.map((m) => m.month), [
+        '2026-08',
+        '2026-09',
+        '2026-10',
+        '2026-11',
+      ]);
+      expect(report.months.first.sentMinor, 0);
+
+      // All time: from the first to the last month with an entry.
+      final kim = await addKim();
+      await record(
+        kim,
+        EntryKind.sent,
+        100,
+        requestId: 'old',
+        occurredOn: '2026-07-31',
+      );
+      final all = await repo.getReport();
+      expect(all.months.map((m) => m.month), [
+        '2026-07',
+        '2026-08',
+        '2026-09',
+        '2026-10',
+        '2026-11',
+      ]);
+    });
+
+    test('undated entries count only for all time', () async {
+      final kim = await addKim();
+      await record(kim, EntryKind.sent, 1000, requestId: 'u', occurredOn: null);
+      await record(kim, EntryKind.received, 300, requestId: 'd');
+
+      final all = await repo.getReport(accountId: kim);
+      expect(all.undatedCount, 1);
+      expect(all.sentMinor, 1000);
+      expect(all.receivedMinor, 300);
+      expect(all.months.single.sentMinor, 0);
+      expect(all.startBalanceMinor, 1000);
+      expect(all.balance, const [
+        BalancePoint(date: '2026-11-20', balanceMinor: 700),
+      ]);
+
+      final november = await repo.getReport(
+        accountId: kim,
+        from: '2026-11-01',
+        to: '2026-11-30',
+      );
+      expect(november.undatedCount, 1);
+      expect(november.sentMinor, 0);
+      expect(november.receivedMinor, 300);
+      // The balance still starts from the undated entry.
+      expect(november.startBalanceMinor, 1000);
+    });
+
+    test('removed people do not count; bad input is refused', () async {
+      await repo.deleteAccount(accountId: 'acc-dad');
+      final report = await repo.getReport();
+      expect(report.sentMinor, 67500000);
+      expect(
+        report.people.map((p) => p.account.displayName),
+        isNot(contains('Dad')),
+      );
+      await _expectCode(
+        repo.getReport(accountId: 'acc-dad'),
+        LedgerErrorCode.invalidInput,
+      );
+      await _expectCode(
+        repo.getReport(from: '2026-11-01'),
+        LedgerErrorCode.invalidInput,
+      );
+      await _expectCode(
+        repo.getReport(from: '2026-11-31', to: '2026-12-01'),
+        LedgerErrorCode.invalidInput,
+      );
     });
   });
 

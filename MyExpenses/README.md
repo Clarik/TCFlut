@@ -19,7 +19,17 @@ Keep the same port between runs. The web version saves data per address.
 
 ## How it works
 
-- **Main screen = the report.** One line per person: the name, and under it the balance, "Owes you …", "You owe …", or "Settled". **Add person** adds a new one. A person does not need a login.
+- **Main screen = the report.** At the top, two totals: **People owe you** (all the people who owe you, added up) and **You owe** (red). Then one line per person: the name, and under it the balance, "Owes you …", "You owe …", or "Settled". **Add person** adds a new one. A person does not need a login.
+- **Quick add.** The **New entry** button at the bottom right of the main screen opens the entry form with a **Person** list, so you do not need to open the person first. **New person** next to the list adds one and picks them. After saving, a message says what was saved, like "Saved: You sent Dad, 50,000."
+- **Search.** The magnifier at the top of the main screen searches the entries of every person. Type words: each word must be in the person's name, the note, or the category. A number finds amounts that contain it (`500` finds 500,000). Filters: person, category (also "No category" and "Deleted category"), sent or received, and a date range. The line above the results shows how many entries match and what was sent and received in them. Each result has the usual ⋮ menu (edit, remove).
+- **Reports and charts.** **Reports and charts** under the totals opens the reports. Pick a period (last 6 months, last 12 months (the default), this year, last year, all time) and everyone or one person. You get the totals and four charts:
+  - **Sent and received by month**: two bars per month. Tap a month to see its amounts.
+  - **By category**: what you sent and received per category.
+  - **By person** (only for everyone): what you sent to and received from each person, largest first.
+  - **Balance over time**: for one person, their balance after each day with entries. For everyone, the **net balance**: what people owe you minus what you owe. Tap or drag on the line to see a day.
+
+  With a period, entries with no date are not counted (a note says how many). With **All time** they are in the totals, but not in the month and balance charts. The charts are drawn by the app itself, with no chart package.
+- **Google Sheet (not ready yet).** **Settings → Google Sheet** has fields for the Apps Script link and a secret key. **Save link** checks that the link looks like `https://script.google.com/macros/s/…/exec` and saves both on this device only. **Sync now** and **Restore from Sheet** are there, but only say that sync is not available yet. Nothing is sent anywhere.
 - **Colors.** "Owes you …" uses the normal text color, "You owe …" is red, and "Settled" is gray. The same on the main screen and the person screen.
 - **Settle.** A line that is not settled has a **Settle** button on the right (main screen and person screen). One tap records the payment that makes the balance zero: "Mom sent me" when Mom owes you, "I sent Rina" when you owe Rina. It uses the full balance, today's date, and no category. The message says what was saved and has **Undo**: Undo removes that entry, so it goes to **Recently deleted**. If the reply is lost, **Retry** sends the same request ID, so the payment is counted once.
 - **Person screen.** The balance with **Settle**, then **I sent Mom** and **Mom sent me**. The latest 5 entries are below, then **Full history**. The name is in the top bar, so the balance does not repeat it.
@@ -87,11 +97,12 @@ flutter test
 ```
 
 - `test/balance_rules_test.dart` runs the shared cases in `test/fixtures/balance_cases.json` (balances and category totals). The server version must pass the same file later.
-- `test/local_ledger_repository_test.dart`: owner-only access, people (add, rename, remove and restore, 24 hours), entries (the plan example, request IDs, edit, input checks, months, date ranges), categories (order, case, rename, delete and add again), remove and restore (with a test clock for the 24 hours), saved data and the one-time upgrade.
-- `test/ledger_view_model_test.dart`: retry keeps the request ID; the shown balance comes from the repository; categories; remove and restore; the saved entry is handed back (for Settle's Undo); month and date range; rename and remove a person; rename a category.
+- `test/local_ledger_repository_test.dart`: owner-only access, people (add, rename, remove and restore, 24 hours, the two totals), entries (the plan example, request IDs, edit, input checks, months, date ranges), categories (order, case, rename, delete and add again), remove and restore (with a test clock for the 24 hours), search (words, amounts, filters, totals, order), reports (periods, months, categories, people, balance, entries with no date), saved data and the one-time upgrade.
+- `test/report_rules_test.dart`: the months of a period, month and person totals, the balance line, and the word match of the search.
+- `test/ledger_view_model_test.dart`: retry keeps the request ID; the shown balance comes from the repository; categories; remove and restore; the saved entry is handed back (for Settle's Undo); month and date range; rename and remove a person; rename a category; reports and search reload after a change only while they are open, and forget a removed person.
 - `test/entry_order_test.dart`: the three sort orders, same-day entries, entries with no date.
-- `test/settings_view_model_test.dart`: theme and sort order are saved, and unknown saved values fall back to the defaults.
-- `test/app_flow_test.dart`: the checks of section 4 through the real screens, plus categories (also rename), people (edit name, remove with Undo, restore), remove with Undo and Recently deleted, cents, Settle with colors, lost reply and Undo, sort and date range, a 360 px wide phone with long names and the largest amounts, the theme and language settings, and sign-in with Enter.
+- `test/settings_view_model_test.dart`: theme and sort order are saved, unknown saved values fall back to the defaults, and the Google Sheet link is checked, saved, and removed.
+- `test/app_flow_test.dart`: the checks of section 4 through the real screens, plus categories (also rename), people (edit name, remove with Undo, restore), remove with Undo and Recently deleted, cents, Settle with colors, lost reply and Undo, sort and date range, a 360 px wide phone with long names and the largest amounts, the theme and language settings, sign-in with Enter, the main screen totals, quick add, search with filters, reports with the charts, the Google Sheet page, and the new screens on a 360 px phone in Indonesian. The test app uses 30 Nov 2026 as today, so the reports do not depend on the real date.
 - `test/l10n_test.dart`: both languages have the same texts and placeholders; dates follow the language.
 - `test/amount_format_test.dart`: amounts with and without cents in both languages, rounding down, and reading typed amounts.
 
@@ -99,8 +110,8 @@ flutter test
 
 - `lib/models/`: people (`TrackedAccount`), entry kinds (`sent`, `received`), entries, categories, summaries.
 - `lib/repositories/`: the `AuthRepository` and `LedgerRepository` interfaces. `local/` holds the local versions; `LocalLedgerRepository` plays the server and owns the balance rules and the category totals. `remote/` is for the Supabase versions later.
-- Server actions: `listAccounts`, `createAccount`, `updateAccount`, `deleteAccount`, `listDeletedAccounts`, `restoreAccount`, `listTransactions`, `createTransaction`, `updateTransaction`, `deleteTransaction`, `listDeletedTransactions`, `restoreTransaction`, `listCategories`, `createCategory`, `renameCategory`, `deleteCategory`. All are owner only. Adding a person or an entry takes a request ID; the other actions have the same effect when repeated, so they need none.
-- `lib/view_models/`: `AuthViewModel`, `LedgerViewModel`, `SettingsViewModel` (language, cents, theme, sort order), `entry_order.dart` (the sort). They report errors as codes; the views show the text in the app language.
+- Server actions: `listAccounts`, `createAccount`, `updateAccount`, `deleteAccount`, `listDeletedAccounts`, `restoreAccount`, `listTransactions`, `createTransaction`, `updateTransaction`, `deleteTransaction`, `listDeletedTransactions`, `restoreTransaction`, `listCategories`, `createCategory`, `renameCategory`, `deleteCategory`, `searchTransactions`, `getReport`. All are owner only. The repository does all the sums (totals, search totals, report charts); the app only shows them. Adding a person or an entry takes a request ID; the other actions have the same effect when repeated, so they need none.
+- `lib/view_models/`: `AuthViewModel`, `LedgerViewModel` (it owns `ReportViewModel` and `SearchViewModel` and tells them when data changes), `SettingsViewModel` (language, cents, theme, sort order, the Google Sheet link), `entry_order.dart` (the sort). They report errors as codes; the views show the text in the app language.
 - `lib/views/`: the screens.
 - `lib/l10n/`: the English and Indonesian texts.
 - `lib/main.dart`: picks local or remote with `--dart-define=MODE=remote` (remote is not built yet).

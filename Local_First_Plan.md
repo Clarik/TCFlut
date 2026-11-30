@@ -83,7 +83,8 @@ To go online, you add `remote/` classes and change one line in `main.dart`.
    accounts (`list_accounts`, `create_account`, `update_account`, `delete_account`, `list_deleted_accounts`,
    `restore_account`), entries (`list_transactions`, `create_transaction`, `update_transaction`,
    `delete_transaction`, `list_deleted_transactions`, `restore_transaction`), and categories (`list_categories`,
-   `create_category`, `rename_category`, `delete_category`).
+   `create_category`, `rename_category`, `delete_category`), plus `search_transactions` and `get_report` for
+   search and the charts.
    Return the same errors the server will: not signed in, no permission, invalid input.
 5. **ViewModels.** Build `AuthViewModel` and `LedgerViewModel` with `ChangeNotifier`.
    Test that a retry keeps the same request ID and that the shown balance comes from the repository.
@@ -109,6 +110,11 @@ To go online, you add `remote/` classes and change one line in `main.dart`.
 | **Settle**, then **Undo**. | **Settled**, then the old balance. The entry is in **Recently deleted**. |
 | Rename a person; remove one, then restore them. | The new name with the same balance; the person comes back with every entry. |
 | Rename a category; then try a name that another category has. | Its entries show the new name; the taken name is refused. |
+| Look at the top of the main screen. | **People owe you** and **You owe** add up the balances. |
+| **New entry** on the main screen, pick **Dad**, save. | A message says what was saved; Dad's balance and the totals change. |
+| Search **groceries**, then only **You received**. | Only the matching entries, with their count and totals. |
+| **Reports and charts**, tap a month, pick one person. | The month's amounts; the charts and balance of that person only. |
+| **Settings → Google Sheet**: save a link that is not `script.google.com/…/exec`. | Refused. A right link is saved; **Sync now** says sync is not ready yet. |
 | Open the app with data saved by an older version (the seven old entry types). | The old test data is replaced once by the new sample data. |
 | Close and reopen the app. | Data is still there (saved by `shared_preferences`). |
 | Sign out. | Screen clears and returns to sign-in. |

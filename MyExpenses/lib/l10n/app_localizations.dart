@@ -979,6 +979,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Category renamed.'**
   String get categoryRenamed;
+
+  /// No description provided for @totalsOwedToYou.
+  ///
+  /// In en, this message translates to:
+  /// **'People owe you'**
+  String get totalsOwedToYou;
+
+  /// No description provided for @totalsYouOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe'**
+  String get totalsYouOwe;
+
+  /// No description provided for @reportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get reportsTitle;
+
+  /// No description provided for @openReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports and charts'**
+  String get openReports;
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchTitle;
+
+  /// No description provided for @searchTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search entries'**
+  String get searchTooltip;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Note, category, person or amount'**
+  String get searchHint;
+
+  /// No description provided for @searchClearText.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear text'**
+  String get searchClearText;
+
+  /// No description provided for @filterEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get filterEveryone;
+
+  /// No description provided for @filterAnyCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Any category'**
+  String get filterAnyCategory;
+
+  /// No description provided for @filterBothWays.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent and received'**
+  String get filterBothWays;
+
+  /// No description provided for @filterSentOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'You sent'**
+  String get filterSentOnly;
+
+  /// No description provided for @filterReceivedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'You received'**
+  String get filterReceivedOnly;
+
+  /// No description provided for @filterAnyDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Any date'**
+  String get filterAnyDate;
+
+  /// No description provided for @filterClearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear dates'**
+  String get filterClearDate;
+
+  /// No description provided for @filterClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get filterClearAll;
+
+  /// No description provided for @searchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No entries} =1{1 entry} other{{count} entries}}'**
+  String searchCount(int count);
+
+  /// No description provided for @receivedAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'You received {amount}'**
+  String receivedAmount(String amount);
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries match.'**
+  String get searchNoResults;
+
+  /// No description provided for @personLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get personLabel;
+
+  /// No description provided for @personRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a person.'**
+  String get personRequired;
+
+  /// No description provided for @newPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'New person'**
+  String get newPerson;
+
+  /// No description provided for @kindSentGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'I sent'**
+  String get kindSentGeneric;
+
+  /// No description provided for @kindReceivedGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'They sent me'**
+  String get kindReceivedGeneric;
+
+  /// No description provided for @choosePersonFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who this entry is with.'**
+  String get choosePersonFirst;
+
+  /// No description provided for @entrySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {title}, {amount}.'**
+  String entrySaved(String title, String amount);
+
+  /// No description provided for @periodLastSixMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 6 months'**
+  String get periodLastSixMonths;
+
+  /// No description provided for @periodLastTwelveMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 12 months'**
+  String get periodLastTwelveMonths;
+
+  /// No description provided for @periodThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get periodThisYear;
+
+  /// No description provided for @periodLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Last year'**
+  String get periodLastYear;
+
+  /// No description provided for @periodAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get periodAllTime;
+
+  /// No description provided for @reportUndatedLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry with no date is not counted.} other{{count} entries with no date are not counted.}}'**
+  String reportUndatedLeftOut(int count);
+
+  /// No description provided for @reportUndatedNotCharted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry with no date is in the totals, but not in the month and balance charts.} other{{count} entries with no date are in the totals, but not in the month and balance charts.}}'**
+  String reportUndatedNotCharted(int count);
+
+  /// No description provided for @chartByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent and received by month'**
+  String get chartByMonth;
+
+  /// No description provided for @chartByPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'By person'**
+  String get chartByPerson;
+
+  /// No description provided for @chartBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance over time'**
+  String get chartBalance;
+
+  /// No description provided for @chartNetBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Net balance over time'**
+  String get chartNetBalance;
+
+  /// No description provided for @chartNetBalanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What people owe you minus what you owe.'**
+  String get chartNetBalanceHint;
+
+  /// No description provided for @chartNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries in this period.'**
+  String get chartNoData;
+
+  /// No description provided for @chartTapBars.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a month to see its amounts.'**
+  String get chartTapBars;
+
+  /// No description provided for @chartTapLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the chart to see the balance on a day.'**
+  String get chartTapLine;
+
+  /// No description provided for @netOwedToYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Net: owed to you {amount}'**
+  String netOwedToYou(String amount);
+
+  /// No description provided for @netYouOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'Net: you owe {amount}'**
+  String netYouOwe(String amount);
+
+  /// No description provided for @netSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Net: settled'**
+  String get netSettled;
+
+  /// No description provided for @googleSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Sheet'**
+  String get googleSheetTitle;
+
+  /// No description provided for @googleSheetIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Later, the app will copy every change to your own Google Sheet, and can load your data from it on a new device. This is not ready yet: you can save the link now, but nothing is sent.'**
+  String get googleSheetIntro;
+
+  /// No description provided for @googleSheetLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps Script link'**
+  String get googleSheetLinkLabel;
+
+  /// No description provided for @googleSheetLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like https://script.google.com/macros/s/…/exec'**
+  String get googleSheetLinkHint;
+
+  /// No description provided for @googleSheetLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The link must start with https://script.google.com/ and end with /exec.'**
+  String get googleSheetLinkInvalid;
+
+  /// No description provided for @googleSheetKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret key'**
+  String get googleSheetKeyLabel;
+
+  /// No description provided for @googleSheetKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the secret key.'**
+  String get googleSheetKeyRequired;
+
+  /// No description provided for @googleSheetSaveLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Save link'**
+  String get googleSheetSaveLink;
+
+  /// No description provided for @googleSheetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Link saved. Sync is not available yet.'**
+  String get googleSheetSaved;
+
+  /// No description provided for @googleSheetRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get googleSheetRemove;
+
+  /// No description provided for @googleSheetRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Link removed.'**
+  String get googleSheetRemoved;
+
+  /// No description provided for @googleSheetStatusNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No link saved.'**
+  String get googleSheetStatusNone;
+
+  /// No description provided for @googleSheetStatusSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Link saved. Not connected yet.'**
+  String get googleSheetStatusSaved;
+
+  /// No description provided for @googleSheetSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get googleSheetSyncNow;
+
+  /// No description provided for @googleSheetRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from Sheet'**
+  String get googleSheetRestore;
+
+  /// No description provided for @googleSheetNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Sheet sync is not available yet.'**
+  String get googleSheetNotReady;
+
+  /// No description provided for @chartScaleTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top: {amount}'**
+  String chartScaleTop(String amount);
+
+  /// No description provided for @showSecretKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Show key'**
+  String get showSecretKey;
+
+  /// No description provided for @hideSecretKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide key'**
+  String get hideSecretKey;
 }
 
 class _AppLocalizationsDelegate

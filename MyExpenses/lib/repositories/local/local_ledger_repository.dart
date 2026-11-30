@@ -8,6 +8,7 @@ import '../../models/tracked_account.dart';
 import '../ledger_repository.dart';
 import 'balance_rules.dart';
 import 'local_store.dart';
+import 'report_rules.dart';
 import 'sample_data.dart';
 
 /// Plays the `ledger` Edge Function on this device.
@@ -193,19 +194,9 @@ class LocalLedgerRepository implements LedgerRepository {
     if (month != null && !isValidIsoMonth(month)) {
       throw _invalid('The month must look like 2026-11.');
     }
-    if ((from == null) != (to == null)) {
-      throw _invalid('A date range needs a start and an end.');
-    }
-    if (from != null && to != null) {
-      if (month != null) {
-        throw _invalid('Ask for a month or a date range, not both.');
-      }
-      if (!isValidIsoDate(from) || !isValidIsoDate(to)) {
-        throw _invalid('Dates must look like 2026-11-26.');
-      }
-      if (from.compareTo(to) > 0) {
-        throw _invalid('The start date must not be after the end date.');
-      }
+    _checkRange(from, to);
+    if (from != null && month != null) {
+      throw _invalid('Ask for a month or a date range, not both.');
     }
     final entries = _store.loadEntries();
     final categories = _store.loadCategories();
@@ -544,6 +535,141 @@ class LocalLedgerRepository implements LedgerRepository {
     _checkReply();
   }
 
+  // --- Search and reports ---
+
+  @override
+  Future<SearchResult> searchTransactions(EntrySearch search) async {
+    _authorize();
+    _checkRange(search.from, search.to);
+    if (search.text.length > maxTextLength) {
+      throw _invalid('The search text is too long.');
+    }
+    final names = {for (final a in _store.loadAccounts()) a.id: a.displayName};
+    final accountId = search.accountId;
+    if (accountId != null && !names.containsKey(accountId)) {
+      throw _invalid('This person is not in the list.');
+    }
+    final from = search.from;
+    final to = search.to;
+    final byKey = categoriesByKey(_store.loadCategories());
+
+    final hits = <SearchHit>[];
+    var sent = 0;
+    var received = 0;
+    for (final e in uniqueById(_store.loadEntries())) {
+      // Entries of a removed person are hidden until they come back.
+      final name = names[e.accountId];
+      if (name == null) continue;
+      if (accountId != null && e.accountId != accountId) continue;
+      if (search.kind != null && e.kind != search.kind) continue;
+      if (from != null && to != null) {
+        final date = e.occurredOn;
+        if (date == null) continue;
+        if (date.compareTo(from) < 0 || date.compareTo(to) > 0) continue;
+      }
+      final item = _item(e, byKey);
+      if (!_matchesCategory(search.category, item)) continue;
+      if (!matchesText(
+        search.text,
+        e,
+        personName: name,
+        categoryName: item.categoryName,
+      )) {
+        continue;
+      }
+      hits.add(SearchHit(item: item, accountName: name));
+      if (e.kind == EntryKind.sent) {
+        sent += e.amountMinor;
+      } else {
+        received += e.amountMinor;
+      }
+    }
+    hits.sort((a, b) {
+      final dateA = a.item.entry.occurredOn;
+      final dateB = b.item.entry.occurredOn;
+      if (dateA != null && dateB != null) {
+        return _newestDateFirst(a.item, b.item);
+      }
+      if (dateA != null) return -1;
+      if (dateB != null) return 1;
+      return b.item.entry.recordedAt.compareTo(a.item.entry.recordedAt);
+    });
+    return SearchResult(hits: hits, sentMinor: sent, receivedMinor: received);
+  }
+
+  @override
+  Future<Report> getReport({
+    String? accountId,
+    String? from,
+    String? to,
+  }) async {
+    _authorize();
+    _checkRange(from, to);
+    final accounts = _store.loadAccounts()..sort(_byName);
+    if (accountId != null && !accounts.any((a) => a.id == accountId)) {
+      throw _invalid('This person is not in the list.');
+    }
+    final active = {for (final a in accounts) a.id};
+    final scope = [
+      for (final e in uniqueById(_store.loadEntries()))
+        if (active.contains(e.accountId) &&
+            (accountId == null || e.accountId == accountId))
+          e,
+    ];
+    final hasPeriod = from != null && to != null;
+    bool inPeriod(LedgerEntry e) {
+      final date = e.occurredOn;
+      if (date == null) return false;
+      return !hasPeriod ||
+          (date.compareTo(from) >= 0 && date.compareTo(to) <= 0);
+    }
+
+    final dated = scope.where(inPeriod).toList();
+    // With a period only its dated entries count. For all time, all do.
+    final counted = hasPeriod ? dated : scope;
+    final monthsWithEntries = [for (final e in dated) e.month!]..sort();
+    final months = hasPeriod
+        ? monthsBetween(from.substring(0, 7), to.substring(0, 7))
+        : monthsWithEntries.isEmpty
+        ? const <String>[]
+        : monthsBetween(monthsWithEntries.first, monthsWithEntries.last);
+    final series = balanceSeries(scope, from: from, to: to);
+
+    var sent = 0;
+    var received = 0;
+    for (final e in counted) {
+      if (e.kind == EntryKind.sent) {
+        sent += e.amountMinor;
+      } else {
+        received += e.amountMinor;
+      }
+    }
+    return Report(
+      accountId: accountId,
+      from: from,
+      to: to,
+      sentMinor: sent,
+      receivedMinor: received,
+      undatedCount: scope.where((e) => e.occurredOn == null).length,
+      months: monthTotals(dated, months),
+      categories: categoryTotals(counted, _store.loadCategories()),
+      people: accountId == null ? personTotals(counted, accounts) : const [],
+      startBalanceMinor: series.start,
+      balance: series.points,
+    );
+  }
+
+  static bool _matchesCategory(CategoryFilter? filter, HistoryItem item) =>
+      switch (filter) {
+        null => true,
+        CategoryFilter(group: CategoryGroup.none) =>
+          item.categoryName == null && !item.categoryDeleted,
+        CategoryFilter(group: CategoryGroup.deleted) => item.categoryDeleted,
+        CategoryFilter(group: CategoryGroup.named, :final name) =>
+          item.categoryName != null &&
+              categoryKey(item.categoryName!) == categoryKey(name ?? ''),
+      };
+
   // --- Access ---
 
   /// Only the owner may use the records. Returns the owner's user ID.
@@ -605,6 +731,20 @@ class LocalLedgerRepository implements LedgerRepository {
   void _checkDate(String? occurredOn) {
     if (occurredOn != null && !isValidIsoDate(occurredOn)) {
       throw _invalid('The date must be a real date like 2026-11-26.');
+    }
+  }
+
+  /// A date range needs both ends, real dates, and the start first.
+  void _checkRange(String? from, String? to) {
+    if ((from == null) != (to == null)) {
+      throw _invalid('A date range needs a start and an end.');
+    }
+    if (from == null || to == null) return;
+    if (!isValidIsoDate(from) || !isValidIsoDate(to)) {
+      throw _invalid('Dates must look like 2026-11-26.');
+    }
+    if (from.compareTo(to) > 0) {
+      throw _invalid('The start date must not be after the end date.');
     }
   }
 

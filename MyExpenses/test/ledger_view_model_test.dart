@@ -31,6 +31,7 @@ void main() {
     vm = LedgerViewModel(
       repo,
       newRequestId: () => 'req-${++idCounter}',
+      now: () => DateTime(2026, 11, 27),
       onSessionExpired: () => expiredCalls++,
     );
     await vm.loadAccounts();
@@ -375,6 +376,100 @@ void main() {
     });
   });
 
+  group('reports and search', () {
+    test('the report periods, from the last 12 months by default', () async {
+      final reports = vm.reports;
+      await reports.open();
+      expect(reports.report!.sentMinor, 700);
+      await reports.setPeriod(ReportPeriod.lastSixMonths);
+      await reports.setPeriod(ReportPeriod.thisYear);
+      await reports.setPeriod(ReportPeriod.lastYear);
+      await reports.setPeriod(ReportPeriod.allTime);
+      await reports.setPerson('acc-1');
+      expect(repo.reportReads, [
+        'null 2025-12-01 2026-11-30',
+        'null 2026-06-01 2026-11-30',
+        'null 2026-01-01 2026-12-31',
+        'null 2025-01-01 2025-12-31',
+        'null null null',
+        'acc-1 null null',
+      ]);
+      // In January, the 12 months start in February of last year.
+      final january = ReportViewModel(repo, now: () => DateTime(2026, 1, 15));
+      expect(january.rangeOf(ReportPeriod.lastTwelveMonths), (
+        from: '2025-02-01',
+        to: '2026-01-31',
+      ));
+    });
+
+    test(
+      'open screens load again after a change; closed ones do not',
+      () async {
+        await vm.reports.open();
+        await vm.search.open();
+        await vm.saveEntry(draft);
+        expect(repo.reportReads, hasLength(2));
+        expect(repo.searches, hasLength(2));
+
+        vm.reports.close();
+        vm.search.close();
+        await vm.addCategory('Gifts');
+        expect(repo.reportReads, hasLength(2));
+        expect(repo.searches, hasLength(2));
+      },
+    );
+
+    test('a search runs once per change of words or filters', () async {
+      await vm.search.open();
+      await vm.search.setSearch(const EntrySearch(text: 'rent'));
+      await vm.search.setSearch(const EntrySearch(text: 'rent'));
+      expect(repo.searches, const [EntrySearch(), EntrySearch(text: 'rent')]);
+      expect(vm.search.result!.sentMinor, 150);
+    });
+
+    test('removing the chosen person shows everyone again', () async {
+      await vm.reports.setPerson('acc-1');
+      await vm.reports.open();
+      await vm.search.setSearch(
+        const EntrySearch(text: 'x', accountId: 'acc-1'),
+      );
+      await vm.search.open();
+
+      expect(await vm.deleteAccount('acc-1'), isTrue);
+      expect(vm.reports.accountId, isNull);
+      expect(repo.reportReads.last, startsWith('null '));
+      expect(vm.search.search, const EntrySearch(text: 'x'));
+      expect(repo.searches.last.accountId, isNull);
+    });
+
+    test('errors show; 401 ends the session', () async {
+      repo.readError = _invalid;
+      await vm.reports.open();
+      await vm.search.open();
+      expect(vm.reports.error, LedgerProblem.invalidInput);
+      expect(vm.search.error, LedgerProblem.invalidInput);
+
+      repo.readError = const LedgerException(
+        LedgerErrorCode.notSignedIn,
+        'Sign in.',
+      );
+      await vm.reports.load();
+      expect(expiredCalls, 1);
+      expect(vm.accountList, isNull);
+      expect(vm.reports.error, isNull);
+    });
+
+    test('sign-out clears the report and the search', () async {
+      await vm.reports.setPeriod(ReportPeriod.allTime);
+      await vm.search.setSearch(const EntrySearch(text: 'x'));
+      vm.clear();
+      expect(vm.reports.report, isNull);
+      expect(vm.reports.period, ReportPeriod.lastTwelveMonths);
+      expect(vm.search.result, isNull);
+      expect(vm.search.search, const EntrySearch());
+    });
+  });
+
   group('access and session', () {
     test('403 on the account list means access denied', () async {
       repo.listError = const LedgerException(
@@ -665,5 +760,46 @@ class _FakeLedgerRepository implements LedgerRepository {
     calls.add('delete category $name');
     if (categoryErrors.isNotEmpty) throw categoryErrors.removeAt(0);
     categories.removeWhere((c) => c.key == categoryKey(name));
+  }
+
+  /// Each report read: `accountId from to`.
+  final reportReads = <String>[];
+  final searches = <EntrySearch>[];
+
+  /// Thrown by every search and report read while set.
+  LedgerException? readError;
+
+  @override
+  Future<SearchResult> searchTransactions(EntrySearch search) async {
+    searches.add(search);
+    if (readError != null) throw readError!;
+    return SearchResult(
+      hits: [SearchHit(item: HistoryItem(_entry('e-1')), accountName: 'Kim')],
+      sentMinor: 150,
+      receivedMinor: 0,
+    );
+  }
+
+  @override
+  Future<Report> getReport({
+    String? accountId,
+    String? from,
+    String? to,
+  }) async {
+    reportReads.add('$accountId $from $to');
+    if (readError != null) throw readError!;
+    return Report(
+      accountId: accountId,
+      from: from,
+      to: to,
+      sentMinor: 700,
+      receivedMinor: 300,
+      undatedCount: 0,
+      months: const [],
+      categories: const [],
+      people: const [],
+      startBalanceMinor: 0,
+      balance: const [],
+    );
   }
 }

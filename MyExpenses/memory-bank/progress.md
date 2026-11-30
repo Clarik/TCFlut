@@ -66,6 +66,16 @@ Total: 101 tests, `flutter analyze` clean.
 
 Total: 121 tests, `flutter analyze` clean.
 
+## Eighth round (2026-11-30): totals, quick add, search, reports, Google Sheet page
+
+- [x] Server actions `searchTransactions`, `getReport` (both plans updated); `report_rules.dart` (months, month and person totals, balance line, word match).
+- [x] View models: `ReportViewModel`, `SearchViewModel` (owned by `LedgerViewModel`); Google Sheet link in `SettingsViewModel`.
+- [x] Views: totals card, quick add, search, reports with 4 charts (`widgets/charts.dart`), Google Sheet page.
+- [x] Tests: repo (search 6, reports 5, totals), `report_rules_test.dart` (4), view model (reports and search 6), settings (2), app flow (totals + quick add + search, reports, Google Sheet page, 360 px phone in Indonesian). The test app uses 30 Nov 2026 as today.
+- [x] Web build with the memory guard; release APK rebuilt (arm64).
+
+Total: 148 tests, `flutter analyze` clean.
+
 ## Section 4 checks (round 5 plan)
 
 | Check | Covered by |
@@ -87,6 +97,7 @@ Total: 121 tests, `flutter analyze` clean.
 | Old data (7 kinds) → replaced once by the sample data | repo test |
 | Reopen → data still there | app_flow_test, repo test |
 | Sign out → clears, back to sign-in | app_flow_test, view model test |
+| Totals, quick add, search, reports, Google Sheet page (round 8) | app_flow_test, repo test, view model test |
 
 ## Browser check tools (scratchpad, may be gone)
 
