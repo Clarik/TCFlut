@@ -339,6 +339,11 @@ void main() {
         (await repo.listDeletedTransactions()).single.item.entry.id,
         removedBefore.id,
       );
+      // And now it can be restored on its own.
+      expect(
+        (await repo.restoreTransaction(entryId: removedBefore.id)).balanceMinor,
+        250,
+      );
     });
 
     test('after 24 hours the person and all entries are gone', () async {
@@ -380,6 +385,18 @@ void main() {
       await _expectCode(
         repo.updateAccount(accountId: kim, displayName: 'K'),
         LedgerErrorCode.invalidInput,
+      );
+      // An entry removed before the person cannot come back alone (from an
+      // old Undo or an old list). It stays in the bin, and comes back with
+      // the person.
+      await _expectCode(
+        repo.restoreTransaction(entryId: removedBefore.id),
+        LedgerErrorCode.invalidInput,
+      );
+      expect(store.loadDeleted().map((r) => r.entryId), [removedBefore.id]);
+      expect(
+        store.loadEntries().where((e) => e.id == removedBefore.id),
+        isEmpty,
       );
       // An old add request with the same ID does not add a copy.
       await _expectCode(addKim(), LedgerErrorCode.invalidInput);
@@ -1388,6 +1405,45 @@ void main() {
       expect(history.summary.balanceMinor, 300);
       expect((await reopened.listCategories()).first.name, 'Food');
     });
+
+    test(
+      'another browser tab: its changes are seen, not written over',
+      () async {
+        final kim = await addKim();
+        // A second tab: its own copy of the same saved data.
+        final saved = {for (final key in prefs.getKeys()) key: prefs.get(key)!};
+        SharedPreferences.setMockInitialValues(saved);
+        final other = newRepo(await LocalStore.open());
+
+        // The other tab removes Kim and adds Lee.
+        await other.deleteAccount(accountId: kim);
+        await other.createAccount(displayName: 'Lee', requestId: 'req-lee');
+
+        // This tab sees it: Kim cannot get entries, Lee is listed.
+        await _expectCode(
+          record(kim, EntryKind.sent, 1, requestId: 'late'),
+          LedgerErrorCode.invalidInput,
+        );
+        final names = [
+          for (final s in (await repo.listAccounts()).accounts)
+            s.account.displayName,
+        ];
+        expect(names, contains('Lee'));
+        expect(names, isNot(contains('Kim')));
+
+        // A write here keeps the other tab's changes.
+        await record('acc-mom', EntryKind.sent, 5, requestId: 'here');
+        final otherNames = [
+          for (final s in (await other.listAccounts()).accounts)
+            s.account.displayName,
+        ];
+        expect(otherNames, contains('Lee'));
+        expect(
+          (await other.listDeletedAccounts()).single.summary.account.id,
+          kim,
+        );
+      },
+    );
 
     test('reset puts the sample data back', () async {
       await addKim();

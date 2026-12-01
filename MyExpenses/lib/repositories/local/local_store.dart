@@ -85,6 +85,9 @@ class LocalStore {
     await _prefs.setString(_schemaKey, _schema);
   }
 
+  /// Reads the saved data again, for changes made in another browser tab.
+  Future<void> reload() => _prefs.reload();
+
   String? loadSessionUserId() => _prefs.getString(_sessionKey);
 
   Future<void> saveSessionUserId(String? userId) async {

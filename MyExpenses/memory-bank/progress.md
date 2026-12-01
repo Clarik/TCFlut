@@ -108,4 +108,4 @@ Total: 148 tests, `flutter analyze` clean.
 
 ## Round 9 (2026-11-30)
 
-Unique person names, the person card, 6-month report default, corner case fixes (see activeContext). Total: 155 tests, `flutter analyze` clean. Browser walk at 412 px, 360 px Indonesian and 1280 px. APK rebuilt.
+Unique person names, the person card, 6-month report default, corner case fixes (see activeContext). Total: 157 tests, `flutter analyze` clean. Browser walk at 412 px, 360 px Indonesian and 1280 px. APK rebuilt.

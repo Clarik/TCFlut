@@ -45,7 +45,7 @@ class LocalLedgerRepository implements LedgerRepository {
 
   @override
   Future<AccountList> listAccounts() async {
-    _authorize();
+    await _authorize();
     final entries = _store.loadEntries();
     final accounts = _store.loadAccounts()..sort(_byName);
     return AccountList(
@@ -61,7 +61,7 @@ class LocalLedgerRepository implements LedgerRepository {
     required String displayName,
     required String requestId,
   }) async {
-    final userId = _authorize();
+    final userId = await _authorize();
     final name = _checkPersonName(displayName);
     _checkRequestId(requestId);
 
@@ -84,7 +84,7 @@ class LocalLedgerRepository implements LedgerRepository {
     required String accountId,
     required String displayName,
   }) async {
-    _authorize();
+    await _authorize();
     final name = _checkPersonName(displayName);
     final account = _requireAccount(accountId);
     if (account.displayName == name) return _reply(account);
@@ -98,7 +98,7 @@ class LocalLedgerRepository implements LedgerRepository {
 
   @override
   Future<TrackedAccount> deleteAccount({required String accountId}) async {
-    final userId = _authorize();
+    final userId = await _authorize();
     final bin = await _openBin();
     final accounts = _store.loadAccounts();
     final account = accounts.where((a) => a.id == accountId).firstOrNull;
@@ -132,7 +132,7 @@ class LocalLedgerRepository implements LedgerRepository {
 
   @override
   Future<List<DeletedAccount>> listDeletedAccounts() async {
-    _authorize();
+    await _authorize();
     final bin = await _openBin();
     final entries = _store.loadEntries();
     final counts = <String, int>{};
@@ -157,7 +157,7 @@ class LocalLedgerRepository implements LedgerRepository {
 
   @override
   Future<TrackedAccount> restoreAccount({required String accountId}) async {
-    _authorize();
+    await _authorize();
     final bin = await _openBin();
     final accounts = _store.loadAccounts();
     final record = bin.accounts
@@ -192,7 +192,7 @@ class LocalLedgerRepository implements LedgerRepository {
     String? from,
     String? to,
   }) async {
-    _authorize();
+    await _authorize();
     final account = _requireAccount(accountId);
     if (month != null && !isValidIsoMonth(month)) {
       throw _invalid('The month must look like 2026-11.');
@@ -255,7 +255,7 @@ class LocalLedgerRepository implements LedgerRepository {
     String? category,
     String? detail,
   }) async {
-    final userId = _authorize();
+    final userId = await _authorize();
     final account = _requireAccount(accountId);
     _checkAmount(amountMinor);
     _checkDate(occurredOn);
@@ -306,7 +306,7 @@ class LocalLedgerRepository implements LedgerRepository {
     String? category,
     String? detail,
   }) async {
-    final userId = _authorize();
+    final userId = await _authorize();
     final account = _requireAccount(accountId);
     _checkAmount(amountMinor);
     _checkDate(occurredOn);
@@ -351,7 +351,7 @@ class LocalLedgerRepository implements LedgerRepository {
     required String accountId,
     required String entryId,
   }) async {
-    final userId = _authorize();
+    final userId = await _authorize();
     final account = _requireAccount(accountId);
 
     final bin = (await _openBin()).entries;
@@ -390,7 +390,7 @@ class LocalLedgerRepository implements LedgerRepository {
 
   @override
   Future<List<DeletedEntry>> listDeletedTransactions() async {
-    _authorize();
+    await _authorize();
     final bin = [...(await _openBin()).entries]
       ..sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
     final names = {for (final a in _store.loadAccounts()) a.id: a.displayName};
@@ -411,7 +411,7 @@ class LocalLedgerRepository implements LedgerRepository {
 
   @override
   Future<SavedEntry> restoreTransaction({required String entryId}) async {
-    _authorize();
+    await _authorize();
     final bin = (await _openBin()).entries;
     final entries = _store.loadEntries();
     final record = bin.where((r) => r.entryId == entryId).firstOrNull;
@@ -448,13 +448,13 @@ class LocalLedgerRepository implements LedgerRepository {
 
   @override
   Future<List<Category>> listCategories() async {
-    _authorize();
+    await _authorize();
     return _store.loadCategories()..sort(_recentFirst);
   }
 
   @override
   Future<Category> createCategory({required String name}) async {
-    _authorize();
+    await _authorize();
     final cleaned = _checkCategoryName(name);
     final categories = _store.loadCategories();
     final existing = categories
@@ -478,7 +478,7 @@ class LocalLedgerRepository implements LedgerRepository {
     required String name,
     required String newName,
   }) async {
-    _authorize();
+    await _authorize();
     final cleaned = _checkCategoryName(newName);
     final categories = _store.loadCategories();
     final oldKey = categoryKey(name);
@@ -527,7 +527,7 @@ class LocalLedgerRepository implements LedgerRepository {
 
   @override
   Future<void> deleteCategory({required String name}) async {
-    _authorize();
+    await _authorize();
     final key = categoryKey(name);
     final categories = _store.loadCategories();
     final kept = [
@@ -542,7 +542,7 @@ class LocalLedgerRepository implements LedgerRepository {
 
   @override
   Future<SearchResult> searchTransactions(EntrySearch search) async {
-    _authorize();
+    await _authorize();
     _checkRange(search.from, search.to);
     if (search.text.length > maxTextLength) {
       throw _invalid('The search text is too long.');
@@ -606,7 +606,7 @@ class LocalLedgerRepository implements LedgerRepository {
     String? from,
     String? to,
   }) async {
-    _authorize();
+    await _authorize();
     _checkRange(from, to);
     final accounts = _store.loadAccounts()..sort(_byName);
     if (accountId != null && !accounts.any((a) => a.id == accountId)) {
@@ -676,7 +676,11 @@ class LocalLedgerRepository implements LedgerRepository {
   // --- Access ---
 
   /// Only the owner may use the records. Returns the owner's user ID.
-  String _authorize() {
+  /// Every action starts here. It reads the saved data again first: on the
+  /// web another tab may have changed it, and working on an old copy would
+  /// write over that tab's changes.
+  Future<String> _authorize() async {
+    await _store.reload();
     final userId = _currentUserId();
     if (userId == null) {
       throw const LedgerException(

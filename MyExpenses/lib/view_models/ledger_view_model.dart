@@ -735,6 +735,11 @@ class LedgerViewModel extends ChangeNotifier {
       // input, so the next try gets a new request ID.
       if (e.code != LedgerErrorCode.noReply) _pending = null;
       notifyListeners();
+      // A refused write often means the screen is out of date, for example
+      // an entry of a person removed in another tab. Show what is there now.
+      if (e.code == LedgerErrorCode.invalidInput && _accountList != null) {
+        unawaited(_reloadAll());
+      }
       return false;
     } catch (_) {
       // Unknown outcome: keep the request ID for a retry.

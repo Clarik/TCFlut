@@ -319,8 +319,7 @@ void main() {
     final tools = await _startApp(tester);
     await _signIn(tester, 'owner@test.local', 'owner123');
 
-    Future<void> openPersonMenu(String key) async {
-      await tester.tap(find.byKey(const Key('person-menu')));
+    Future<void> tapPersonButton(String key) async {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key(key)));
       await tester.pumpAndSettle();
@@ -331,7 +330,7 @@ void main() {
     await tester.pumpAndSettle();
     // The card at the top says whose screen this is.
     expect(_keyText(tester, 'person-name'), 'Dad');
-    await openPersonMenu('edit-person');
+    await tapPersonButton('edit-person');
     expect(find.text('Edit name'), findsOneWidget);
     // Another person's name is refused, in any case.
     await tester.enterText(find.byKey(const Key('account-name')), 'mom');
@@ -358,7 +357,7 @@ void main() {
     // not settled. Cancel keeps her.
     await tester.tap(find.text('Mom'));
     await tester.pumpAndSettle();
-    await openPersonMenu('remove-person');
+    await tapPersonButton('remove-person');
     expect(find.text('Remove Mom?'), findsOneWidget);
     expect(
       find.textContaining('Not settled yet: Mom owes you 400,000.'),
@@ -369,7 +368,7 @@ void main() {
     expect(find.text('Owes you 400,000'), findsOneWidget);
 
     // Remove: back on the main screen. The reply is lost; Retry.
-    await openPersonMenu('remove-person');
+    await tapPersonButton('remove-person');
     tools.loseNextReply();
     await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
     await tester.pumpAndSettle();
@@ -389,7 +388,7 @@ void main() {
     // Remove her again, then restore her from Recently deleted.
     await tester.tap(find.text('Mom'));
     await tester.pumpAndSettle();
-    await openPersonMenu('remove-person');
+    await tapPersonButton('remove-person');
     await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 9));
@@ -775,15 +774,28 @@ void main() {
     await tester.tap(find.text(longName));
     await tester.pumpAndSettle();
     expect(find.text('Lunasi'), findsOneWidget);
-    // The person menu and both of its dialogs, with the long name.
-    await tester.tap(find.byKey(const Key('person-menu')));
+    // Pencil and trash at the right end of the name line, Settle at the
+    // right end of the balance line, all inside the card.
+    expect(find.byKey(const Key('person-menu')), findsNothing);
+    final card = tester.getRect(find.byType(Card).first);
+    final name = tester.getRect(find.byKey(const Key('person-name')));
+    final edit = tester.getRect(find.byKey(const Key('edit-person')));
+    final trash = tester.getRect(find.byKey(const Key('remove-person')));
+    final balance = tester.getRect(find.byKey(const Key('balance')));
+    final settle = tester.getRect(find.byKey(const Key('settle')));
+    expect(edit.left, greaterThanOrEqualTo(name.right));
+    expect(trash.left, greaterThanOrEqualTo(edit.right));
+    expect(trash.right, lessThanOrEqualTo(card.right));
+    expect(edit.bottom, lessThanOrEqualTo(balance.top + 1));
+    expect(settle.left, greaterThanOrEqualTo(balance.right));
+    expect(settle.right, lessThanOrEqualTo(card.right));
+    expect(settle.top, greaterThan(name.top));
+    // Both dialogs, with the long name.
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('edit-person')));
     await tester.pumpAndSettle();
     expect(find.text('Ubah nama'), findsOneWidget);
     await tester.tap(find.text('Batal'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('person-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('remove-person')));
     await tester.pumpAndSettle();
@@ -1213,8 +1225,6 @@ void main() {
     // Remove Sam, then add a new "Sam": the old one cannot come back while
     // the name is taken.
     await tester.tap(find.text('Sam'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('person-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('remove-person')));
     await tester.pumpAndSettle();

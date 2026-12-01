@@ -20,8 +20,8 @@ import 'widgets/section_header.dart';
 import 'widgets/settings_scope.dart';
 
 /// One person's balance with Settle, the two entry buttons, and the first
-/// entries in the chosen order. The ⋮ menu edits the name or removes the
-/// person.
+/// entries in the chosen order. The pencil and trash next to the name edit
+/// the name or remove the person.
 class AccountView extends StatefulWidget {
   const AccountView({super.key, required this.ledger, required this.accountId});
 
@@ -97,7 +97,6 @@ class _AccountViewState extends State<AccountView> {
                   icon: const Icon(Icons.history),
                   onPressed: _openHistory,
                 ),
-                _PersonMenu(ledger: ledger, summary: summary),
               ],
             ],
           ),
@@ -215,52 +214,9 @@ class _AccountViewState extends State<AccountView> {
   }
 }
 
-enum _PersonAction { rename, remove }
-
-/// Edit name and Remove person.
-class _PersonMenu extends StatelessWidget {
-  const _PersonMenu({required this.ledger, required this.summary});
-
-  final LedgerViewModel ledger;
-  final AccountSummary summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return PopupMenuButton<_PersonAction>(
-      key: const Key('person-menu'),
-      tooltip: l10n.moreActions,
-      onSelected: (action) => switch (action) {
-        _PersonAction.rename => showRenamePersonDialog(
-          context,
-          ledger,
-          summary.account,
-        ),
-        _PersonAction.remove => confirmAndRemovePerson(
-          context,
-          ledger,
-          summary,
-        ),
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          key: const Key('edit-person'),
-          value: _PersonAction.rename,
-          child: Text(l10n.editPersonName),
-        ),
-        PopupMenuItem(
-          key: const Key('remove-person'),
-          value: _PersonAction.remove,
-          enabled: !ledger.saving,
-          child: Text(l10n.removePerson),
-        ),
-      ],
-    );
-  }
-}
-
-/// Who this screen is about: the person's name with its first letter, the
-/// balance under it, and Settle on the right while the balance is not 0.
+/// Who this screen is about. The first line has the name, with Edit name
+/// (pencil) and Remove person (trash) at its right end. The second line has
+/// the balance, with Settle at its right end while the balance is not 0.
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({required this.summary, required this.ledger});
 
@@ -269,12 +225,13 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     final name = summary.account.displayName;
     return Card(
       margin: const EdgeInsets.all(16),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 12, 12, 16),
         child: Row(
           children: [
             PersonAvatar(name: name, radius: 24),
@@ -283,30 +240,66 @@ class _SummaryCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    name,
-                    key: const Key('person-name'),
-                    style: text.titleLarge,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          name,
+                          key: const Key('person-name'),
+                          style: text.titleLarge,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      IconButton(
+                        key: const Key('edit-person'),
+                        tooltip: l10n.editPersonName,
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => showRenamePersonDialog(
+                          context,
+                          ledger,
+                          summary.account,
+                        ),
+                      ),
+                      IconButton(
+                        key: const Key('remove-person'),
+                        tooltip: l10n.removePerson,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: ledger.saving
+                            ? null
+                            : () => confirmAndRemovePerson(
+                                context,
+                                ledger,
+                                summary,
+                              ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  BalanceLabel(
-                    key: const Key('balance'),
-                    balanceMinor: summary.balanceMinor,
-                    style: text.titleMedium,
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: BalanceLabel(
+                            key: const Key('balance'),
+                            balanceMinor: summary.balanceMinor,
+                            style: text.titleMedium,
+                          ),
+                        ),
+                        if (summary.balanceMinor != 0) ...[
+                          const SizedBox(width: 12),
+                          SettleButton(
+                            key: const Key('settle'),
+                            ledger: ledger,
+                            summary: summary,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-            if (summary.balanceMinor != 0) ...[
-              const SizedBox(width: 12),
-              SettleButton(
-                key: const Key('settle'),
-                ledger: ledger,
-                summary: summary,
-              ),
-            ],
           ],
         ),
       ),

@@ -395,6 +395,16 @@ void main() {
       expect(repo.accountReads, reads + 1);
     });
 
+    test('a refused write loads everything again', () async {
+      // For example: restore an entry of a person removed in another tab.
+      repo.writeErrors.add(_invalid);
+      final reads = repo.accountReads;
+      expect(await vm.saveEntry(draft), isFalse);
+      expect(vm.canRetry, isFalse);
+      await pumpEventQueue();
+      expect(repo.accountReads, reads + 1);
+    });
+
     test(
       'a person who left the list is forgotten by reports and search',
       () async {

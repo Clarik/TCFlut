@@ -12,7 +12,7 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 6 (commit `1f35fbe`, 2026-11-27): sort, themes, date range, colors, one-tap Settle with Undo. The user then said "It's already good enough". The open questions below were not answered yet.
 - Round 7 (commit `bde5f39`, 2026-11-27): rename and remove a person, rename a category, short balance text. 121 tests.
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
-- Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 155 tests pass, analyzer clean, APK rebuilt.
+- Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
 
@@ -25,6 +25,7 @@ What was built:
 - Person screen card: avatar letter, the name (key `person-name`), the balance (`balance`), Settle. The "Balance" title text is gone.
 - Reports default: last 6 months (`ReportViewModel.defaultPeriod`).
 - Corner cases fixed: the person dialog cannot close while saving, and a lost reply then Cancel reloads everything (`discardPending` → `_reloadAll`); a removed person chosen in search or reports is forgotten after a reload (`_forgetMissingPeople`); quick add Retry keeps the "Saved" message; the form refuses amounts above the largest ("The largest amount is …"); search with cents (`12,50`, `1.500,50`); the Sheet link check is strict (https, host, exact path, also the Workspace form `/a/macros/<domain>/s/<id>/exec`); the last date of the balance chart is right-aligned and cannot overflow; an empty month chart says "No data".
+- After the overnight report the user asked: the person ⋮ menu became a pencil and a trash icon at the right end of the name (Settle moved to the right end of the balance line). Asked "restore a transaction of a deleted person, is it a bug?": the server already refuses it; the app now reloads after any refused write, so the stale row goes away. The two-tab test found an older bug: on the web each tab kept its own copy of the saved data (SharedPreferences cache), so two tabs could write over each other. Now every local server action calls `LocalStore.reload()` first. 157 tests.
 - Not fixed (low risk): web number precision above 2^53 in huge totals; emoji can pass the field length but fail the server's UTF-16 length; synthetic number-pad keys in puppeteer cause a Flutter engine error (not the app).
 
 ## Round 8: totals, quick add, search, reports, Google Sheet page (built)
