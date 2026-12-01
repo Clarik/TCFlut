@@ -11,9 +11,21 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 5 (commit `d887b7d`): the redesign below. 81 tests.
 - Round 6 (commit `1f35fbe`, 2026-11-27): sort, themes, date range, colors, one-tap Settle with Undo. The user then said "It's already good enough". The open questions below were not answered yet.
 - Round 7 (commit `bde5f39`, 2026-11-27): rename and remove a person, rename a category, short balance text. 121 tests.
-- Round 8 (2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests pass, analyzer clean.
+- Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
+- Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 155 tests pass, analyzer clean, APK rebuilt.
 
-The release build is served at `http://localhost:8080` (`python3 -m http.server 8080 --bind 127.0.0.1` in `build/web`) for the user's check. It stops when the session ends.
+The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 9: unique names, person card, corner cases (built)
+
+The user's words: "quick add can be use for adding multiple same person, could you make it so one person name only one entries?"; on the person screen "there's no showing who people I choose … On the top only show text balance"; "I cant find the report and chart" (it was the browser cache); default report period "last 6month better"; Everyone's balance chart = net balance: "Yes". Then "test all the functionality in detail" and "Check if there's a corner case" (overnight, no questions).
+
+What was built:
+- One name, one person (trimmed, upper or lower case does not matter): the server refuses it in add, rename and restore ("There is already a person called …"). The dialog checks the loaded list first and shows it under the field. Restore and Undo of a removed person check too and say "Rename or remove that person first".
+- Person screen card: avatar letter, the name (key `person-name`), the balance (`balance`), Settle. The "Balance" title text is gone.
+- Reports default: last 6 months (`ReportViewModel.defaultPeriod`).
+- Corner cases fixed: the person dialog cannot close while saving, and a lost reply then Cancel reloads everything (`discardPending` → `_reloadAll`); a removed person chosen in search or reports is forgotten after a reload (`_forgetMissingPeople`); quick add Retry keeps the "Saved" message; the form refuses amounts above the largest ("The largest amount is …"); search with cents (`12,50`, `1.500,50`); the Sheet link check is strict (https, host, exact path, also the Workspace form `/a/macros/<domain>/s/<id>/exec`); the last date of the balance chart is right-aligned and cannot overflow; an empty month chart says "No data".
+- Not fixed (low risk): web number precision above 2^53 in huge totals; emoji can pass the field length but fail the server's UTF-16 length; synthetic number-pad keys in puppeteer cause a Flutter engine error (not the app).
 
 ## Round 8: totals, quick add, search, reports, Google Sheet page (built)
 
@@ -23,7 +35,7 @@ What was built (and the choices made):
 - Totals card on top of the main screen: People owe you / You owe (red, gray at 0) and "Reports and charts". Sums come from `AccountList.owedToYouMinor` / `youOweMinor`.
 - Quick add: FAB "New entry" (key `quick-add`) above "Add person". The entry form gets a Person dropdown (`person`) and "New person" (`new-person`); with one person, they are picked. Snackbar "Saved: You sent Dad, 50,000." on the main screen.
 - Search: magnifier in the main app bar (`open-search`). Words (all must match: name, note, category, or digits of the whole amount), filters person / category (incl. none, deleted) / kind / date range, count and totals. Server action `searchTransactions`.
-- Reports: period (last 6 / 12 months (default), this year, last year, all time) and person. Totals, by month (tap a month), by category, by person (everyone only), balance over time (everyone = net balance; tap or drag). Charts are own widgets/CustomPainter, no package. Server action `getReport`.
+- Reports: period (last 6 (default since round 9) / 12 months, this year, last year, all time) and person. Totals, by month (tap a month), by category, by person (everyone only), balance over time (everyone = net balance; tap or drag). Charts are own widgets/CustomPainter, no package. Server action `getReport`.
 - Google Sheet page (Settings → Google Sheet): link (must be `https://script.google.com/…/macros/…/exec`) and secret key saved on the device only; Sync now / Restore from Sheet only say "not available yet". Nothing is sent.
 
 ## Round 7: people and category changes
@@ -33,7 +45,7 @@ The user's words: "1. Modify categories name 2. Remove person 3. Edit person nam
 What was built (and the choices made):
 - Rename a category: Settings → Categories, pencil or tap the name. Every entry with it (also in Recently deleted) gets the new name; the place in the list stays; a name another category has is refused, said in the dialog. Choice: refuse, not merge (ask the user if they want merge).
 - Remove a person: person screen ⋮ → Remove person. Confirm (says when not settled), back to the main screen, person + all entries to Recently deleted for 24 hours, Undo in the message, Restore in Recently deleted. Same model as removing one entry.
-- Edit name: person screen ⋮ → Edit name. Same dialog as Add person. Duplicate names are allowed (as for add).
+- Edit name: person screen ⋮ → Edit name. Same dialog as Add person. Duplicate names were allowed until round 9; now refused.
 - Short balance: "Owes you 400,000" / "You owe 200,000" under the name on the main screen, and also on the person screen card (the name is in the top bar there). Dialogs and messages keep the name.
 
 ## Round 6: sort, themes, date range, Settle (to confirm)
@@ -64,7 +76,7 @@ What was built:
 
 ## Next steps (wait for the user)
 
-1. The user checks round 8 in the browser and on the phone (APK rebuilt 2026-11-30). Open questions: round 6 list above; merge on a taken category name; is the default report period (last 12 months) right; should Everyone's balance chart be the net balance.
+1. The user checks round 9 in the browser (Ctrl+Shift+R once) and on the phone (APK rebuilt 2026-11-30). Open questions: round 6 list above; merge on a taken category name.
 2. Google Sheet sync for real: needs the user's Apps Script. Plan: mirror every change, and restore on a new device. The user's "fourth step" from the round 8 list is for later.
 3. Dropped for now (the user may ask again): repeating entries, share a summary.
 4. Later phases: remote mode (Supabase), `server/` with the `ledger` function.

@@ -329,12 +329,21 @@ void main() {
     // Edit Dad's name from his screen.
     await tester.tap(find.text('Dad'));
     await tester.pumpAndSettle();
+    // The card at the top says whose screen this is.
+    expect(_keyText(tester, 'person-name'), 'Dad');
     await openPersonMenu('edit-person');
     expect(find.text('Edit name'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('account-name')), '  Papa ');
+    // Another person's name is refused, in any case.
+    await tester.enterText(find.byKey(const Key('account-name')), 'mom');
     await tester.tap(find.byKey(const Key('save-person')));
     await tester.pumpAndSettle();
-    expect(find.text('Papa'), findsOneWidget);
+    expect(find.text('There is already a person called Mom.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('account-name')), '  Papa ');
+    await tester.pump();
+    expect(find.text('There is already a person called Mom.'), findsNothing);
+    await tester.tap(find.byKey(const Key('save-person')));
+    await tester.pumpAndSettle();
+    expect(_keyText(tester, 'person-name'), 'Papa');
     expect(find.text('I sent Papa'), findsOneWidget);
     expect(find.text('Dad'), findsNothing);
 
@@ -1019,6 +1028,13 @@ void main() {
       _keyText(tester, 'balance-detail'),
       '20 Nov 2026\nNet: owed to you 450,000',
     );
+    // The last date sits at the right end of the line.
+    expect(
+      tester.getTopRight(find.byKey(const Key('balance-last-date'))).dx,
+      moreOrLessEquals(
+        tester.getTopRight(find.byKey(const Key('balance-chart'))).dx,
+      ),
+    );
 
     // One person: no "By person" chart, and their own balance.
     await tester.ensureVisible(find.byKey(const Key('report-person')));
@@ -1037,7 +1053,9 @@ void main() {
     await tester.tap(find.text('Last year').last);
     await tester.pumpAndSettle();
     expect(inCard('report-totals', 'You sent 0'), findsOneWidget);
-    expect(find.text('No entries in this period.'), findsNWidgets(2));
+    // Months, categories, and balance: all empty.
+    expect(find.text('No entries in this period.'), findsNWidgets(3));
+    expect(find.byKey(const Key('month-detail')), findsNothing);
 
     // The choices stay after leaving the screen, while the app is open.
     await tester.tap(find.byKey(const Key('report-period')));
@@ -1158,6 +1176,149 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('sheet-restore')));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('one name, one person: add, quick add, and restore', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    // Add person with a name that is taken.
+    await tester.tap(find.byKey(const Key('add-person')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('account-name')), ' RINA ');
+    await tester.tap(find.byKey(const Key('save-person')));
+    await tester.pumpAndSettle();
+    expect(find.text('There is already a person called Rina.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // The same from "New person" in quick add.
+    await tester.tap(find.byKey(const Key('quick-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('new-person')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('account-name')), 'sam');
+    await tester.tap(find.byKey(const Key('save-person')));
+    await tester.pumpAndSettle();
+    expect(find.text('There is already a person called Sam.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Sam'), findsOneWidget);
+
+    // Remove Sam, then add a new "Sam": the old one cannot come back while
+    // the name is taken.
+    await tester.tap(find.text('Sam'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('person-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('remove-person')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-person')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('account-name')), 'Sam');
+    await tester.tap(find.byKey(const Key('save-person')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sam'), findsOneWidget);
+    await _openSettingsPage(tester, 'recently-deleted');
+    final line = find.byKey(const ValueKey('deleted-person-acc-sam'));
+    await tester.tap(find.descendant(of: line, matching: find.text('Restore')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'There is already a person called Sam. Rename or remove that '
+        'person first.',
+      ),
+      findsOneWidget,
+    );
+    expect(line, findsOneWidget);
+  });
+
+  testWidgets('a lost reply, then leaving: the screen shows what was saved', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    final tools = await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    // Settle Rina; the reply is lost, but the payment is saved.
+    tools.loseNextReply();
+    await tester.tap(find.byKey(const ValueKey('settle-acc-rina')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No reply from the server'), findsOneWidget);
+    // Instead of Retry, open Add person and cancel.
+    await tester.tap(find.byKey(const Key('add-person')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    // Rina is settled, so there is no second Settle to pay twice.
+    expect(_onLine('Rina', 'Settled'), findsOneWidget);
+    expect(find.byKey(const ValueKey('settle-acc-rina')), findsNothing);
+    expect(_keyText(tester, 'total-you-owe'), '0');
+  });
+
+  testWidgets('quick add: lost replies, Back, and the largest amount', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    final tools = await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.byKey(const Key('quick-add')));
+    await tester.pumpAndSettle();
+
+    // Too large: a clear message, nothing is sent.
+    await tester.enterText(find.byKey(const Key('amount')), '9999999999999');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('The largest amount is 999,999,999,999.99.'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byKey(const Key('amount')), '700');
+
+    // New person: the reply is lost; Back closes the dialog. The form is
+    // not stuck, and Budi (saved after all) is in the list.
+    await tester.tap(find.byKey(const Key('new-person')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('account-name')), 'Budi');
+    tools.loseNextReply();
+    await tester.tap(find.byKey(const Key('save-person')));
+    await tester.pumpAndSettle();
+    final dialogRetry = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('Retry'),
+    );
+    expect(dialogRetry, findsOneWidget);
+    // A tap outside does not close it.
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(dialogRetry, findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('account-name')), findsNothing);
+    expect(find.byKey(const Key('save')), findsOneWidget);
+    expect(find.byKey(const Key('retry')), findsNothing);
+    await tester.tap(find.byKey(const Key('person')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Budi').last);
+    await tester.pumpAndSettle();
+
+    // Save: the reply is lost; Retry still says what was saved.
+    tools.loseNextReply();
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('retry')));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved: You sent Budi, 700.'), findsOneWidget);
+    expect(_onLine('Budi', 'Owes you 700'), findsOneWidget);
   });
 }
 

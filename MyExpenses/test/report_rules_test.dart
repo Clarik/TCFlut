@@ -82,4 +82,28 @@ void main() {
     expect(find('150000'), isFalse);
     expect(find('train dad'), isFalse);
   });
+
+  test('text: an amount with cents, typed in either language', () {
+    bool find(String text, int amountMinor) => matchesText(
+      text,
+      entry('a', EntryKind.sent, amountMinor),
+      personName: 'Mom',
+    );
+    // 12.50
+    for (final word in ['12.50', '12,50', '12.5', '12,5', '2.50']) {
+      expect(find(word, 1250), isTrue, reason: word);
+    }
+    expect(find('12.55', 1250), isFalse);
+    // 12.50 is not 1,250.
+    expect(find('12.50', 125000), isFalse);
+    // 1,500.50
+    for (final word in ['1,500.50', '1.500,50', '1500.5', '500.50']) {
+      expect(find(word, 150050), isTrue, reason: word);
+    }
+    // Three digits after the point: a thousands separator, as before.
+    expect(find('1.500', 150050), isTrue);
+    expect(find('0.50', 50), isTrue);
+    expect(find('0.50', 1050), isTrue);
+    expect(find('0.50', 150), isFalse);
+  });
 }

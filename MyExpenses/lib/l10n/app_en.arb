@@ -90,7 +90,6 @@
     }
   },
   "settleUndone": "Settle undone.",
-  "balanceTitle": "Balance",
   "balanceSettled": "Settled",
   "balanceTheyOweYou": "{name} owes you {amount}",
   "@balanceTheyOweYou": {
@@ -415,5 +414,23 @@
     }
   },
   "showSecretKey": "Show key",
-  "hideSecretKey": "Hide key"
+  "hideSecretKey": "Hide key",
+  "personNameTaken": "There is already a person called {name}.",
+  "@personNameTaken": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "personRestoreNameTaken": "There is already a person called {name}. Rename or remove that person first.",
+  "@personRestoreNameTaken": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "amountTooLarge": "The largest amount is {amount}.",
+  "@amountTooLarge": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  }
 }

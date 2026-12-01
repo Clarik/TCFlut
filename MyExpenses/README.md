@@ -19,10 +19,10 @@ Keep the same port between runs. The web version saves data per address.
 
 ## How it works
 
-- **Main screen = the report.** At the top, two totals: **People owe you** (all the people who owe you, added up) and **You owe** (red). Then one line per person: the name, and under it the balance, "Owes you …", "You owe …", or "Settled". **Add person** adds a new one. A person does not need a login.
+- **Main screen = the report.** At the top, two totals: **People owe you** (all the people who owe you, added up) and **You owe** (red). Then one line per person: the name, and under it the balance, "Owes you …", "You owe …", or "Settled". **Add person** adds a new one. A person does not need a login. Each name is used once: a name that another person already has (upper or lower case does not matter) is refused with "There is already a person called …". This is checked in **Add person**, **New person** in quick add, **Edit name**, and **Restore** (rename or remove the other person first).
 - **Quick add.** The **New entry** button at the bottom right of the main screen opens the entry form with a **Person** list, so you do not need to open the person first. **New person** next to the list adds one and picks them. After saving, a message says what was saved, like "Saved: You sent Dad, 50,000."
-- **Search.** The magnifier at the top of the main screen searches the entries of every person. Type words: each word must be in the person's name, the note, or the category. A number finds amounts that contain it (`500` finds 500,000). Filters: person, category (also "No category" and "Deleted category"), sent or received, and a date range. The line above the results shows how many entries match and what was sent and received in them. Each result has the usual ⋮ menu (edit, remove).
-- **Reports and charts.** **Reports and charts** under the totals opens the reports. Pick a period (last 6 months, last 12 months (the default), this year, last year, all time) and everyone or one person. You get the totals and four charts:
+- **Search.** The magnifier at the top of the main screen searches the entries of every person. Type words: each word must be in the person's name, the note, or the category. A number finds amounts that contain it (`500` finds 500,000). A number with cents finds amounts that end with it: `12.50`, `12,5`, and `1.500,50` all work, in either language. Filters: person, category (also "No category" and "Deleted category"), sent or received, and a date range. The line above the results shows how many entries match and what was sent and received in them. Each result has the usual ⋮ menu (edit, remove).
+- **Reports and charts.** **Reports and charts** under the totals opens the reports. Pick a period (last 6 months (the default), last 12 months, this year, last year, all time) and everyone or one person. You get the totals and four charts:
   - **Sent and received by month**: two bars per month. Tap a month to see its amounts.
   - **By category**: what you sent and received per category.
   - **By person** (only for everyone): what you sent to and received from each person, largest first.
@@ -32,7 +32,7 @@ Keep the same port between runs. The web version saves data per address.
 - **Google Sheet (not ready yet).** **Settings → Google Sheet** has fields for the Apps Script link and a secret key. **Save link** checks that the link looks like `https://script.google.com/macros/s/…/exec` and saves both on this device only. **Sync now** and **Restore from Sheet** are there, but only say that sync is not available yet. Nothing is sent anywhere.
 - **Colors.** "Owes you …" uses the normal text color, "You owe …" is red, and "Settled" is gray. The same on the main screen and the person screen.
 - **Settle.** A line that is not settled has a **Settle** button on the right (main screen and person screen). One tap records the payment that makes the balance zero: "Mom sent me" when Mom owes you, "I sent Rina" when you owe Rina. It uses the full balance, today's date, and no category. The message says what was saved and has **Undo**: Undo removes that entry, so it goes to **Recently deleted**. If the reply is lost, **Retry** sends the same request ID, so the payment is counted once.
-- **Person screen.** The balance with **Settle**, then **I sent Mom** and **Mom sent me**. The latest 5 entries are below, then **Full history**. The name is in the top bar, so the balance does not repeat it.
+- **Person screen.** A card at the top with the person's first letter, their name, the balance, and **Settle**. Then **I sent Mom** and **Mom sent me**. The latest 5 entries are below, then **Full history**.
 - **Edit or remove a person.** The ⋮ menu at the top of the person screen has **Edit name** and **Remove person**. Remove asks first (and says so when the balance is not settled), goes back to the main screen, and moves the person and all their entries to **Recently deleted**. The message has **Undo**. **Restore** there brings back the person with every entry, for 24 hours.
 - **Entry form.** Direction, amount, date (today by default; the ✕ clears it, shown as "Date not recorded"), category (optional), and a note. **New category** next to the category list adds one without leaving the form.
 - **Edit an entry.** The ⋮ menu of an entry has **Edit this entry**. You can change everything: direction, amount, date, category, note. The entry keeps its ID.
@@ -62,7 +62,7 @@ The gear has **Theme**: **Same as device** (the default), **Light**, **Dark**, o
 
 ## Amounts and cents
 
-Amounts can have cents: type `12.50` or `12,50` (both work in either language, at most 2 digits after the point). Under the amount, the form shows "You entered 12.50", so a missing or extra zero is easy to see.
+Amounts can have cents: type `12.50` or `12,50` (both work in either language, at most 2 digits after the point). The largest amount is 999,999,999,999.99; a larger one is refused with "The largest amount is …". Under the amount, the form shows "You entered 12.50", so a missing or extra zero is easy to see.
 
 The gear has a **Show cents** switch (off by default):
 

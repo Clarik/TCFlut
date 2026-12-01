@@ -458,12 +458,6 @@ abstract class AppLocalizations {
   /// **'Settle undone.'**
   String get settleUndone;
 
-  /// No description provided for @balanceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Balance'**
-  String get balanceTitle;
-
   /// No description provided for @balanceSettled.
   ///
   /// In en, this message translates to:
@@ -1357,6 +1351,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide key'**
   String get hideSecretKey;
+
+  /// No description provided for @personNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'There is already a person called {name}.'**
+  String personNameTaken(String name);
+
+  /// No description provided for @personRestoreNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'There is already a person called {name}. Rename or remove that person first.'**
+  String personRestoreNameTaken(String name);
+
+  /// No description provided for @amountTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The largest amount is {amount}.'**
+  String amountTooLarge(String amount);
 }
 
 class _AppLocalizationsDelegate

@@ -5,10 +5,10 @@ import 'ledger_view_model.dart';
 
 /// The periods the reports screen offers.
 enum ReportPeriod {
-  /// This month and the 5 before it.
+  /// This month and the 5 before it. The default.
   lastSixMonths,
 
-  /// This month and the 11 before it. The default.
+  /// This month and the 11 before it.
   lastTwelveMonths,
   thisYear,
   lastYear,
@@ -33,7 +33,11 @@ class ReportViewModel extends ChangeNotifier {
 
   int _ticket = 0;
   bool _open = false;
-  ReportPeriod _period = ReportPeriod.lastTwelveMonths;
+
+  /// The period a report starts with.
+  static const defaultPeriod = ReportPeriod.lastSixMonths;
+
+  ReportPeriod _period = defaultPeriod;
   String? _accountId;
   Report? _report;
   bool _loading = false;
@@ -146,7 +150,7 @@ class ReportViewModel extends ChangeNotifier {
   void clear() {
     _ticket++;
     _open = false;
-    _period = ReportPeriod.lastTwelveMonths;
+    _period = defaultPeriod;
     _accountId = null;
     _report = null;
     _loading = false;

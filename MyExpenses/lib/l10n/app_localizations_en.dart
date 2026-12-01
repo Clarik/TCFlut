@@ -206,9 +206,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settleUndone => 'Settle undone.';
 
   @override
-  String get balanceTitle => 'Balance';
-
-  @override
   String get balanceSettled => 'Settled';
 
   @override
@@ -762,4 +759,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hideSecretKey => 'Hide key';
+
+  @override
+  String personNameTaken(String name) {
+    return 'There is already a person called $name.';
+  }
+
+  @override
+  String personRestoreNameTaken(String name) {
+    return 'There is already a person called $name. Rename or remove that person first.';
+  }
+
+  @override
+  String amountTooLarge(String amount) {
+    return 'The largest amount is $amount.';
+  }
 }

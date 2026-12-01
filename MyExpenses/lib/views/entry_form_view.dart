@@ -5,6 +5,7 @@ import '../models/category.dart';
 import '../models/entry_kind.dart';
 import '../models/ledger_entry.dart';
 import '../models/tracked_account.dart';
+import '../repositories/ledger_repository.dart' show maxAmountMinor;
 import '../view_models/ledger_view_model.dart';
 import 'widgets/category_dialog.dart';
 import 'widgets/entry_labels.dart';
@@ -194,29 +195,10 @@ class _EntryFormViewState extends State<EntryFormView> {
       detail: _detail.text.trim().isEmpty ? null : _detail.text.trim(),
     );
     final original = widget.editing;
-    if (original == null && _quickAdd) {
-      // The message shows on the main screen, after the form closes.
-      final messenger = ScaffoldMessenger.of(context);
-      final l10n = context.l10n;
-      final amounts = context.amounts;
-      final name = _name ?? '';
-      return _finish(
-        () => ledger.saveEntry(
-          draft,
-          onSaved: (entry) => messenger.showSnackBar(
-            SnackBar(
-              content: Text(
-                l10n.entrySaved(
-                  entryTitle(l10n, entry.kind, name),
-                  amounts.format(entry.amountMinor),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
+    if (original == null) {
+      final onSaved = _savedMessage();
+      return _finish(() => ledger.saveEntry(draft, onSaved: onSaved));
     }
-    if (original == null) return _finish(() => ledger.saveEntry(draft));
     if (draft == EntryDraft.fromEntry(original)) {
       // Nothing changed, so there is nothing to save.
       Navigator.of(context).pop();
@@ -225,18 +207,36 @@ class _EntryFormViewState extends State<EntryFormView> {
     await _finish(() => ledger.editEntry(original, draft));
   }
 
+  /// A quick add says what was saved, on the main screen after the form
+  /// closes. Null for the other forms.
+  void Function(LedgerEntry entry)? _savedMessage() {
+    if (!_quickAdd || widget.editing != null) return null;
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final amounts = context.amounts;
+    final name = _name ?? '';
+    return (entry) => messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          l10n.entrySaved(
+            entryTitle(l10n, entry.kind, name),
+            amounts.format(entry.amountMinor),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _finish(Future<bool> Function() action) async {
     final saved = await action();
     if (saved && mounted) Navigator.of(context).pop();
   }
 
-  /// Leaves without retrying. The person's screen reloads, so it shows
-  /// whether the entry was saved after all.
+  /// Leaves without retrying. Everything reloads (see
+  /// [LedgerViewModel.discardPending]), so the screens show whether the
+  /// entry was saved after all.
   void _discard() {
-    final ledger = widget.ledger;
-    ledger.discardPending();
-    ledger.loadAccounts();
-    ledger.refreshHistory();
+    widget.ledger.discardPending();
     Navigator.of(context).pop();
   }
 
@@ -394,9 +394,15 @@ class _EntryFormViewState extends State<EntryFormView> {
                             ),
                             validator: (text) {
                               final value = AmountFormat.parse(text ?? '');
-                              return value == null || value <= 0
-                                  ? l10n.amountInvalid
-                                  : null;
+                              if (value == null || value <= 0) {
+                                return l10n.amountInvalid;
+                              }
+                              if (value > maxAmountMinor) {
+                                return l10n.amountTooLarge(
+                                  context.amounts.formatTyped(maxAmountMinor),
+                                );
+                              }
+                              return null;
                             },
                           );
                         },
@@ -528,7 +534,10 @@ class _EntryFormViewState extends State<EntryFormView> {
                             Expanded(
                               child: FilledButton(
                                 key: const Key('retry'),
-                                onPressed: () => _finish(ledger.retry),
+                                onPressed: () {
+                                  final onSaved = _savedMessage();
+                                  _finish(() => ledger.retry(onSaved: onSaved));
+                                },
                                 child: Text(l10n.retry),
                               ),
                             ),

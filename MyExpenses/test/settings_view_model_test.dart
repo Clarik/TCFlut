@@ -73,5 +73,21 @@ void main() {
     expect(isSheetLink('https://script.google.com/macros/s/AKfy/dev'), isFalse);
     expect(isSheetLink('https://evil.com/macros/s/AKfy/exec'), isFalse);
     expect(isSheetLink('not a link'), isFalse);
+    // The ID must be there, in the right place, with no port or login.
+    expect(isSheetLink('https://script.google.com/macros/s//exec'), isFalse);
+    expect(isSheetLink('https://script.google.com/x/y/macros/exec'), isFalse);
+    expect(
+      isSheetLink('https://script.google.com:444/macros/s/A/exec'),
+      isFalse,
+    );
+    expect(isSheetLink('https://u@script.google.com/macros/s/A/exec'), isFalse);
+    expect(
+      isSheetLink('https://script.google.com/a/macros//s/A/exec'),
+      isFalse,
+    );
+    expect(
+      isSheetLink('https://script.google.com/a/example.com/macros/s/A/exec'),
+      isFalse,
+    );
   });
 }

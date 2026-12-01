@@ -121,14 +121,27 @@ class SettingsViewModel extends ChangeNotifier {
 }
 
 /// True for an Apps Script web app link:
-/// `https://script.google.com/macros/s/<id>/exec` (a Google Workspace
-/// account adds `/a/<domain>` before `/macros`).
+/// `https://script.google.com/macros/s/<id>/exec`, or for a Google
+/// Workspace account `https://script.google.com/a/macros/<domain>/s/<id>/exec`.
 bool isSheetLink(String link) {
   final uri = Uri.tryParse(link.trim());
-  return uri != null &&
-      uri.scheme == 'https' &&
-      uri.host == 'script.google.com' &&
-      uri.pathSegments.length >= 4 &&
-      uri.pathSegments.contains('macros') &&
-      uri.pathSegments.last == 'exec';
+  if (uri == null ||
+      uri.scheme != 'https' ||
+      uri.host != 'script.google.com' ||
+      uri.hasPort ||
+      uri.userInfo.isNotEmpty) {
+    return false;
+  }
+  final path = uri.pathSegments;
+  bool app(int at) =>
+      path.length == at + 3 &&
+      path[at] == 's' &&
+      path[at + 1].isNotEmpty &&
+      path[at + 2] == 'exec';
+  return (path.length == 4 && path[0] == 'macros' && app(1)) ||
+      (path.length == 6 &&
+          path[0] == 'a' &&
+          path[1] == 'macros' &&
+          path[2].isNotEmpty &&
+          app(3));
 }

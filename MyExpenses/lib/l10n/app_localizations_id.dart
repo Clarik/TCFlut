@@ -206,9 +206,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get settleUndone => 'Pelunasan dibatalkan.';
 
   @override
-  String get balanceTitle => 'Saldo';
-
-  @override
   String get balanceSettled => 'Lunas';
 
   @override
@@ -759,4 +756,19 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get hideSecretKey => 'Sembunyikan kunci';
+
+  @override
+  String personNameTaken(String name) {
+    return 'Sudah ada orang bernama $name.';
+  }
+
+  @override
+  String personRestoreNameTaken(String name) {
+    return 'Sudah ada orang bernama $name. Ubah nama atau hapus orang itu dulu.';
+  }
+
+  @override
+  String amountTooLarge(String amount) {
+    return 'Jumlah terbesar adalah $amount.';
+  }
 }

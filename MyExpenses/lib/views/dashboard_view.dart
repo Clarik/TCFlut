@@ -12,6 +12,7 @@ import 'search_view.dart';
 import 'widgets/balance_label.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/l10n.dart';
+import 'widgets/person_avatar.dart';
 import 'widgets/person_dialog.dart';
 import 'widgets/section_header.dart';
 import 'widgets/settings_button.dart';
@@ -127,10 +128,8 @@ class DashboardView extends StatelessWidget {
                                 ),
                                 child: ListTile(
                                   key: ValueKey('account-${s.account.id}'),
-                                  leading: CircleAvatar(
-                                    child: Text(
-                                      _initial(s.account.displayName),
-                                    ),
+                                  leading: PersonAvatar(
+                                    name: s.account.displayName,
                                   ),
                                   title: Text(s.account.displayName),
                                   // The name is the title, so the
@@ -167,11 +166,6 @@ class DashboardView extends StatelessWidget {
 
   static void _push(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-
-  static String _initial(String name) {
-    final trimmed = name.trim();
-    return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
-  }
 }
 
 void openAccount(

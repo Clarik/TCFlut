@@ -425,10 +425,18 @@ class _BalanceLineChartState extends State<BalanceLineChart> {
         ),
         const SizedBox(height: 4),
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(child: Text(l10n.formatDate(first), style: small)),
-            const Spacer(),
-            Flexible(child: Text(l10n.formatDate(last), style: small)),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                l10n.formatDate(last),
+                key: const Key('balance-last-date'),
+                style: small,
+                textAlign: TextAlign.end,
+              ),
+            ),
           ],
         ),
       ],

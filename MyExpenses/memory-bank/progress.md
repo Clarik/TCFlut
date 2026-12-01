@@ -98,9 +98,14 @@ Total: 148 tests, `flutter analyze` clean.
 | Reopen → data still there | app_flow_test, repo test |
 | Sign out → clears, back to sign-in | app_flow_test, view model test |
 | Totals, quick add, search, reports, Google Sheet page (round 8) | app_flow_test, repo test, view model test |
+| One name, one person (add, quick add, rename, restore); lost reply then Cancel; removed person in search/reports (round 9) | app_flow_test, repo test, view model test |
 
 ## Browser check tools (scratchpad, may be gone)
 
-- Serve: `python3 -m http.server 8090 --bind 127.0.0.1` in `build/web` (`check2.js` uses port 8080).
+- Serve: a Python server with `Cache-Control: no-store` on port 8080 in `build/web` (`serve_nocache.py`). A plain `http.server` lets the browser keep an old build.
 - Chrome: Windows `chrome.exe --headless=new --remote-debugging-port=9333 --user-data-dir=C:\Users\c.linadi\AppData\Local\Temp\myexpenses-check`. WSL uses mirrored networking, so 127.0.0.1 is shared.
 - Driver: puppeteer-core in the session scratchpad; click Flutter widgets through the semantics tree (`flt-semantics-placeholder` click first).
+
+## Round 9 (2026-11-30)
+
+Unique person names, the person card, 6-month report default, corner case fixes (see activeContext). Total: 155 tests, `flutter analyze` clean. Browser walk at 412 px, 360 px Indonesian and 1280 px. APK rebuilt.

@@ -146,6 +146,23 @@ const maxCategoryLength = 50;
 /// The longest name of a person.
 const maxPersonNameLength = 100;
 
+/// Two people may not share a name. Names match without spaces at the ends
+/// and without upper or lower case: "Mom" and " mom" are the same name.
+String personNameKey(String name) => name.trim().toLowerCase();
+
+/// The person in [accounts] other than [except] who has [name], if any.
+TrackedAccount? personWithName(
+  Iterable<TrackedAccount> accounts,
+  String name, {
+  String? except,
+}) {
+  final key = personNameKey(name);
+  for (final a in accounts) {
+    if (a.id != except && personNameKey(a.displayName) == key) return a;
+  }
+  return null;
+}
+
 class AccountList {
   const AccountList({required this.accounts});
 

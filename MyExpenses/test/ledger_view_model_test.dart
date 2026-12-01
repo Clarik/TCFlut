@@ -376,19 +376,60 @@ void main() {
     });
   });
 
+  group('dropped writes and missing people', () {
+    test('dropping a write with no reply loads everything again', () async {
+      // Nothing pending: nothing to load.
+      final before = repo.accountReads;
+      vm.discardPending();
+      await pumpEventQueue();
+      expect(repo.accountReads, before);
+
+      // The reply was lost, so the payment may be saved. The screens must
+      // show that, or a second Settle would pay twice.
+      repo.writeErrors.add(_noReply);
+      expect(await vm.saveEntry(draft), isFalse);
+      final reads = repo.accountReads;
+      vm.discardPending();
+      expect(vm.canRetry, isFalse);
+      await pumpEventQueue();
+      expect(repo.accountReads, reads + 1);
+    });
+
+    test(
+      'a person who left the list is forgotten by reports and search',
+      () async {
+        await vm.reports.setPerson('acc-1');
+        await vm.reports.open();
+        await vm.search.setSearch(
+          const EntrySearch(text: 'x', accountId: 'acc-1'),
+        );
+        await vm.search.open();
+
+        // Removed without a reply here, for example; the list loads again.
+        repo.accountRemoved = true;
+        await vm.loadAccounts();
+        await pumpEventQueue();
+        expect(vm.reports.accountId, isNull);
+        expect(repo.reportReads.last, startsWith('null '));
+        expect(vm.search.search, const EntrySearch(text: 'x'));
+        expect(repo.searches.last.accountId, isNull);
+      },
+    );
+  });
+
   group('reports and search', () {
-    test('the report periods, from the last 12 months by default', () async {
+    test('the report periods, from the last 6 months by default', () async {
       final reports = vm.reports;
       await reports.open();
       expect(reports.report!.sentMinor, 700);
-      await reports.setPeriod(ReportPeriod.lastSixMonths);
+      await reports.setPeriod(ReportPeriod.lastTwelveMonths);
       await reports.setPeriod(ReportPeriod.thisYear);
       await reports.setPeriod(ReportPeriod.lastYear);
       await reports.setPeriod(ReportPeriod.allTime);
       await reports.setPerson('acc-1');
       expect(repo.reportReads, [
-        'null 2025-12-01 2026-11-30',
         'null 2026-06-01 2026-11-30',
+        'null 2025-12-01 2026-11-30',
         'null 2026-01-01 2026-12-31',
         'null 2025-01-01 2025-12-31',
         'null null null',
@@ -464,7 +505,7 @@ void main() {
       await vm.search.setSearch(const EntrySearch(text: 'x'));
       vm.clear();
       expect(vm.reports.report, isNull);
-      expect(vm.reports.period, ReportPeriod.lastTwelveMonths);
+      expect(vm.reports.period, ReportViewModel.defaultPeriod);
       expect(vm.search.result, isNull);
       expect(vm.search.search, const EntrySearch());
     });
@@ -534,6 +575,9 @@ class _FakeLedgerRepository implements LedgerRepository {
   /// The writes in order, such as `create req-1` or `delete e-1`.
   final calls = <String>[];
 
+  /// How often the account list was read.
+  int accountReads = 0;
+
   /// What [listDeletedTransactions] returns. Remove and restore change it.
   final deleted = <DeletedEntry>[];
   LedgerException? deletedError;
@@ -578,6 +622,7 @@ class _FakeLedgerRepository implements LedgerRepository {
 
   @override
   Future<AccountList> listAccounts() async {
+    accountReads++;
     if (holdReads != null) await holdReads!.future;
     if (listError != null) throw listError!;
     return AccountList(accounts: [if (!accountRemoved) _summary]);

@@ -118,7 +118,10 @@ List<PersonTotal> personTotals(
 /// True when every word of [text] is in the note, the category, the
 /// person's name, or the amount. Upper and lower case do not matter. A
 /// word of digits (with `.` or `,`) also matches when its digits are in
-/// the whole amount: "150" finds 150,000 and 1,500.
+/// the whole amount: "150" finds 150,000 and 1,500. A word that ends with
+/// `.` or `,` and 1 or 2 digits has cents, in either language: "12.50",
+/// "12,5", and "1.500,50" match amounts that end in those digits and
+/// cents, such as 12.50, 112.50, and 1,500.50.
 bool matchesText(
   String text,
   LedgerEntry entry, {
@@ -136,9 +139,16 @@ bool matchesText(
     if (entry.category != null) entry.category!.toLowerCase(),
   ];
   final units = (entry.amountMinor ~/ 100).toString();
+  // All digits with the cents, such as "1250" for 12.50 and "050" for 0.50.
+  final withCents = entry.amountMinor.toString().padLeft(3, '0');
   bool matches(String word) {
     if (fields.any((f) => f.contains(word))) return true;
     if (!RegExp(r'^[\d.,]+$').hasMatch(word)) return false;
+    final cents = RegExp(r'^([\d.,]*)[.,](\d{1,2})$').firstMatch(word);
+    if (cents != null) {
+      final whole = cents[1]!.replaceAll(RegExp(r'[.,]'), '');
+      return withCents.endsWith('$whole${cents[2]!.padRight(2, '0')}');
+    }
     final digits = word.replaceAll(RegExp(r'[.,]'), '');
     return digits.isNotEmpty && units.contains(digits);
   }

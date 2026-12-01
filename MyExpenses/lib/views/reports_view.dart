@@ -208,7 +208,11 @@ class _ReportsViewState extends State<ReportsView> {
         _ChartCard(
           key: const Key('chart-months'),
           title: l10n.chartByMonth,
-          children: report.months.isEmpty
+          // A period with no dated entries has only empty months.
+          children:
+              report.months.every(
+                (m) => m.sentMinor == 0 && m.receivedMinor == 0,
+              )
               ? [noData]
               : [
                   const ChartLegend(),

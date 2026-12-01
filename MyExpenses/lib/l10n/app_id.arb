@@ -79,7 +79,6 @@
     }
   },
   "settleUndone": "Pelunasan dibatalkan.",
-  "balanceTitle": "Saldo",
   "balanceSettled": "Lunas",
   "balanceTheyOweYou": "{name} berutang {amount} kepada Anda",
   "balanceYouOweThem": "Anda berutang {amount} kepada {name}",
@@ -240,5 +239,8 @@
   "googleSheetNotReady": "Sinkronisasi Google Sheet belum tersedia.",
   "chartScaleTop": "Puncak: {amount}",
   "showSecretKey": "Tampilkan kunci",
-  "hideSecretKey": "Sembunyikan kunci"
+  "hideSecretKey": "Sembunyikan kunci",
+  "personNameTaken": "Sudah ada orang bernama {name}.",
+  "personRestoreNameTaken": "Sudah ada orang bernama {name}. Ubah nama atau hapus orang itu dulu.",
+  "amountTooLarge": "Jumlah terbesar adalah {amount}."
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:uuid/uuid.dart';
 
@@ -357,6 +359,7 @@ class LedgerViewModel extends ChangeNotifier {
       if (generation != _generation) return;
       _accountList = list;
       _accessDenied = false;
+      _forgetMissingPeople(list);
     } on LedgerException catch (e) {
       if (generation != _generation) return;
       switch (e.code) {
@@ -568,12 +571,18 @@ class LedgerViewModel extends ChangeNotifier {
   }
 
   /// Forgets a failed write. The next save gets a new request ID.
+  ///
+  /// A write that got no reply may have been saved after all, so
+  /// everything shown is loaded again. Otherwise the screen could show the
+  /// old balance, and a second Settle would pay it twice.
   void discardPending() {
     if (saving || (_pending == null && _saveStatus == SaveStatus.idle)) return;
+    final unknown = _pending != null;
     _pending = null;
     _saveStatus = SaveStatus.idle;
     _saveError = null;
     notifyListeners();
+    if (unknown && _accountList != null) unawaited(_reloadAll());
   }
 
   /// Clears every record. Used on sign-out.
@@ -739,6 +748,12 @@ class LedgerViewModel extends ChangeNotifier {
     _pending = null;
     _saveStatus = SaveStatus.idle;
     notifyListeners();
+    await _reloadAll();
+    return true;
+  }
+
+  /// Loads again everything a write can change.
+  Future<void> _reloadAll() async {
     await Future.wait([
       loadAccounts(),
       refreshHistory(),
@@ -748,7 +763,23 @@ class LedgerViewModel extends ChangeNotifier {
       reports.dataChanged(),
       search.dataChanged(),
     ]);
-    return true;
+  }
+
+  /// The reports and the search forget a chosen person who is not in the
+  /// list any more, for example after a removal whose reply was lost.
+  void _forgetMissingPeople(AccountList list) {
+    bool missing(String? id) =>
+        id != null && !list.accounts.any((s) => s.account.id == id);
+    final reportPerson = reports.accountId;
+    if (missing(reportPerson)) {
+      reports.forgetPerson(reportPerson!);
+      unawaited(reports.dataChanged());
+    }
+    final searchPerson = search.search.accountId;
+    if (missing(searchPerson)) {
+      search.forgetPerson(searchPerson!);
+      unawaited(search.dataChanged());
+    }
   }
 
   static LedgerProblem _problemFor(LedgerErrorCode code) =>

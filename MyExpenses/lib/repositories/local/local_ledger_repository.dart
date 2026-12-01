@@ -72,6 +72,7 @@ class LocalLedgerRepository implements LedgerRepository {
     if (_store.loadDeletedAccounts().any((r) => r.accountId == id)) {
       throw _invalid('This person was removed. Restore them instead.');
     }
+    _checkNameFree(name, accounts);
 
     final account = TrackedAccount(id: id, displayName: name);
     await _store.saveAccounts([...accounts, account]);
@@ -87,6 +88,7 @@ class LocalLedgerRepository implements LedgerRepository {
     final name = _checkPersonName(displayName);
     final account = _requireAccount(accountId);
     if (account.displayName == name) return _reply(account);
+    _checkNameFree(name, _store.loadAccounts(), except: account.id);
     final renamed = TrackedAccount(id: account.id, displayName: name);
     await _store.saveAccounts([
       for (final a in _store.loadAccounts()) a.id == account.id ? renamed : a,
@@ -171,6 +173,7 @@ class LocalLedgerRepository implements LedgerRepository {
 
     // A person who is already back (after a crash) is not added twice.
     if (!accounts.any((a) => a.id == accountId)) {
+      _checkNameFree(record.account.displayName, accounts);
       await _store.saveAccounts([...accounts, record.account]);
     }
     await _store.saveDeletedAccounts([
@@ -709,6 +712,19 @@ class LocalLedgerRepository implements LedgerRepository {
       throw _invalid('The name is too long.');
     }
     return name;
+  }
+
+  /// Two people may not have the same name. Upper and lower case do not
+  /// count, so "mom" is taken when there is a "Mom". [except] is the person
+  /// being renamed.
+  void _checkNameFree(
+    String name,
+    List<TrackedAccount> accounts, {
+    String? except,
+  }) {
+    if (personWithName(accounts, name, except: except) != null) {
+      throw _invalid('There is already a person called $name.');
+    }
   }
 
   /// The trimmed name of a category.

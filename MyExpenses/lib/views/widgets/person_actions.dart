@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/account_summary.dart';
+import '../../models/tracked_account.dart';
 import '../../repositories/ledger_repository.dart';
 import '../../view_models/ledger_view_model.dart';
 import 'balance_label.dart';
@@ -45,13 +46,7 @@ Future<void> confirmAndRemovePerson(
     ledger,
     () => ledger.deleteAccount(accountId),
     done: l10n.personRemoved(name),
-    undo: () => runWithFeedback(
-      messenger,
-      l10n,
-      ledger,
-      () => ledger.restoreAccount(accountId),
-      done: l10n.personRestored(name),
-    ),
+    undo: () => _restore(messenger, l10n, ledger, summary.account),
   );
 }
 
@@ -60,11 +55,36 @@ Future<void> restoreRemovedPerson(
   BuildContext context,
   LedgerViewModel ledger,
   DeletedAccount removed,
+) => _restore(
+  ScaffoldMessenger.of(context),
+  context.l10n,
+  ledger,
+  removed.summary.account,
+);
+
+Future<void> _restore(
+  ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
+  LedgerViewModel ledger,
+  TrackedAccount account,
 ) {
-  final l10n = context.l10n;
-  final account = removed.summary.account;
+  // Someone with the same name is in the list: the server would refuse.
+  // This also covers two people with one name from before that rule.
+  final other = personWithName(
+    ledger.accountList?.accounts.map((s) => s.account) ?? const [],
+    account.displayName,
+    except: account.id,
+  );
+  if (other != null) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(l10n.personRestoreNameTaken(other.displayName))),
+      );
+    return Future.value();
+  }
   return runWithFeedback(
-    ScaffoldMessenger.of(context),
+    messenger,
     l10n,
     ledger,
     () => ledger.restoreAccount(account.id),

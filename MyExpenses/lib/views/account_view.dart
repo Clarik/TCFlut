@@ -14,6 +14,7 @@ import 'widgets/entry_order_button.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
 import 'widgets/person_actions.dart';
+import 'widgets/person_avatar.dart';
 import 'widgets/person_dialog.dart';
 import 'widgets/section_header.dart';
 import 'widgets/settings_scope.dart';
@@ -258,8 +259,8 @@ class _PersonMenu extends StatelessWidget {
   }
 }
 
-/// The balance, with Settle on the right while it is not 0. The name is in
-/// the title bar, so the balance does not repeat it.
+/// Who this screen is about: the person's name with its first letter, the
+/// balance under it, and Settle on the right while the balance is not 0.
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({required this.summary, required this.ledger});
 
@@ -269,22 +270,31 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final name = summary.account.displayName;
     return Card(
       margin: const EdgeInsets.all(16),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
+            PersonAvatar(name: name, radius: 24),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(context.l10n.balanceTitle, style: text.labelLarge),
+                  Text(
+                    name,
+                    key: const Key('person-name'),
+                    style: text.titleLarge,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   const SizedBox(height: 4),
                   BalanceLabel(
                     key: const Key('balance'),
                     balanceMinor: summary.balanceMinor,
-                    style: text.headlineSmall,
+                    style: text.titleMedium,
                   ),
                 ],
               ),

@@ -196,6 +196,48 @@ void main() {
       );
     });
 
+    test('two people may not have the same name', () async {
+      // Upper and lower case and spaces at the ends do not count.
+      await _expectCode(
+        repo.createAccount(displayName: ' mom ', requestId: 'new-mom'),
+        LedgerErrorCode.invalidInput,
+      );
+      await _expectCode(
+        repo.updateAccount(accountId: 'acc-sam', displayName: 'RINA'),
+        LedgerErrorCode.invalidInput,
+      );
+      // A person may change the case of their own name.
+      expect(
+        (await repo.updateAccount(
+          accountId: 'acc-sam',
+          displayName: 'SAM',
+        )).displayName,
+        'SAM',
+      );
+      // A retry of an add still returns the saved person.
+      final kim = await addKim();
+      expect(
+        (await repo.createAccount(displayName: 'Kim', requestId: 'req-kim')).id,
+        kim,
+      );
+
+      // A removed person cannot come back while someone has their name.
+      await repo.deleteAccount(accountId: 'acc-dad');
+      final dad = await repo.createAccount(
+        displayName: 'Dad',
+        requestId: 'new-dad',
+      );
+      await _expectCode(
+        repo.restoreAccount(accountId: 'acc-dad'),
+        LedgerErrorCode.invalidInput,
+      );
+      await repo.updateAccount(accountId: dad.id, displayName: 'Dad 2');
+      expect(
+        (await repo.restoreAccount(accountId: 'acc-dad')).displayName,
+        'Dad',
+      );
+    });
+
     test('a new name is checked like a first one', () async {
       for (final name in ['  ', 'x' * 101]) {
         await _expectCode(
