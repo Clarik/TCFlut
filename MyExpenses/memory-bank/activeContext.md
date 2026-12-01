@@ -84,6 +84,7 @@ What was built:
 
 ## Decisions
 
+- The user's phone is a Samsung Galaxy A56 (6.7 inch, 1080 x 2340). No small phones to support; check layouts at about 384-412 px wide (the width depends on Samsung's Screen zoom). 360 px checks are only a safety margin.
 - Folder renamed from `family_expenses` to `MyExpenses` at the user's request.
 - `memory-bank/` is in git since 2026-11-26 (the user said "Commit the bank it's fine"). Keep it updated and commit it with each change.
 - Android: the first full APK build crashed WSL (out of memory); the user asked to lower build memory. Gradle limits are in `android/gradle.properties`, and APKs are built for arm64 only (see techContext).
