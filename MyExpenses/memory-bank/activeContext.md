@@ -1,6 +1,6 @@
 # Active context
 
-Last update: 2026-11-30.
+Last update: 2026-12-08.
 
 ## Now
 
@@ -13,8 +13,21 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 7 (commit `bde5f39`, 2026-11-27): rename and remove a person, rename a category, short balance text. 121 tests.
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
+- Round 10 (2026-12-08): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests pass, analyzer clean. APK not rebuilt.
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 10: hold and drag inside one day (built)
+
+The user's words: "rather than using priority, why dont make it as hold then drag and drop to organize? … the drag and drop only can do on a same date, otherwise it'll stop". "Priority" meant the round 6 sort order. On new entries: "New entries going to the top of their day, why on the bottom? The history will be seeing is descending". Answers: "Each entry still show the date in its own line too. always under the "Entries" header" (the tip text).
+
+What was built:
+- History groups entries by day: a small date header per day (each entry keeps its own date line), and the tip "Hold an entry to move it within its day." (key `reorder-tip`) always under the Entries header when there are dated entries. "Date not recorded" is one more group.
+- Long-press, then drag (`ReorderableDelayedDragStartListener`). One `ReorderableListView` per day inside a `DragBoundary`, so the drag stops at the day's first and last place. Vibration only at the start of the drag (Flutter has no simple "hit the edge" signal). Drag is off while a write saves. Only on the History screen; the person screen's 5 latest use the same order without drag.
+- Order inside a day (`compareInDay` in `ledger_entry.dart`): entries without `position` first, newest recorded first (so a new entry is on top and old data looks as before), then by `position`. "Oldest date" flips only the days. Search uses the same rule.
+- `reorderDay` sets positions 0..n-1 for the whole day in one save; refuses a list that is not exactly that day's entries of that person. A date change and a restore clear `position` (top of the day). Moving is not an edit (`updated_at` stays).
+- View model `reorderDay` shows the new order at once, saves through `_write` (Retry works); on failure it reloads the history. Success shows no snackbar (`runWithFeedback(done: null)`).
+- "Recently added" sort removed; a saved `recentlyAdded` falls back to `newestDate`.
 
 ## Round 9: unique names, person card, corner cases (built)
 
@@ -77,7 +90,7 @@ What was built:
 
 ## Next steps (wait for the user)
 
-1. The user checks round 9 in the browser (Ctrl+Shift+R once) and on the phone (APK rebuilt 2026-11-30). Open questions: round 6 list above; merge on a taken category name.
+1. The user checks round 10 (drag inside a day) in the browser (Ctrl+Shift+R once). The APK is from round 9; rebuild it if the user wants to try drag on the phone. Open questions: round 6 list above; merge on a taken category name.
 2. Google Sheet sync for real: needs the user's Apps Script. Plan: mirror every change, and restore on a new device. The user's "fourth step" from the round 8 list is for later.
 3. Dropped for now (the user may ask again): repeating entries, share a summary.
 4. Later phases: remote mode (Supabase), `server/` with the `ledger` function.

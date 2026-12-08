@@ -18,6 +18,7 @@ class LedgerEntry {
     this.category,
     this.detail,
     this.sourceRef,
+    this.position,
   });
 
   factory LedgerEntry.fromJson(Map<String, dynamic> json) => LedgerEntry(
@@ -37,6 +38,7 @@ class LedgerEntry {
     category: json['category'] as String?,
     detail: json['detail'] as String?,
     sourceRef: json['source_ref'] as String?,
+    position: json['position'] as int?,
   );
 
   final String id;
@@ -61,6 +63,10 @@ class LedgerEntry {
   final String? detail;
   final String? sourceRef;
 
+  /// The place inside its day, set when the user drags entries into an
+  /// order. Null for an entry that was never moved, or whose date changed.
+  final int? position;
+
   /// `YYYY-MM`, or null when the date is not recorded.
   String? get month => occurredOn?.substring(0, 7);
 
@@ -80,6 +86,26 @@ class LedgerEntry {
     category: name,
     detail: detail,
     sourceRef: sourceRef,
+    position: position,
+  );
+
+  /// The same entry at another place in its day; null clears the place.
+  /// Moving is not an edit, so `updated_at` stays.
+  LedgerEntry withPosition(int? place) => LedgerEntry(
+    id: id,
+    accountId: accountId,
+    kind: kind,
+    amountMinor: amountMinor,
+    balanceDeltaMinor: balanceDeltaMinor,
+    occurredOn: occurredOn,
+    recordedAt: recordedAt,
+    recordedBy: recordedBy,
+    updatedAt: updatedAt,
+    updatedBy: updatedBy,
+    category: category,
+    detail: detail,
+    sourceRef: sourceRef,
+    position: place,
   );
 
   Map<String, dynamic> toJson() => {
@@ -96,6 +122,8 @@ class LedgerEntry {
     'category': category,
     'detail': detail,
     'source_ref': sourceRef,
+    // Left out when null, so data saved before it existed stays the same.
+    if (position != null) 'position': position,
   };
 
   @override
@@ -113,7 +141,8 @@ class LedgerEntry {
       other.updatedBy == updatedBy &&
       other.category == category &&
       other.detail == detail &&
-      other.sourceRef == sourceRef;
+      other.sourceRef == sourceRef &&
+      other.position == position;
 
   @override
   int get hashCode => Object.hash(
@@ -128,11 +157,29 @@ class LedgerEntry {
     updatedAt,
     category,
     detail,
+    position,
   );
 
   @override
   String toString() =>
       'LedgerEntry($id, $accountId, ${kind.wireName}, $amountMinor)';
+}
+
+/// The order of two entries of the same day (or two undated entries).
+///
+/// Entries without a [LedgerEntry.position] come first, the newest recorded
+/// first, so a new entry is at the top of its day. Then the moved entries,
+/// by position. Ties: the newest recorded first, then by ID.
+int compareInDay(LedgerEntry a, LedgerEntry b) {
+  final posA = a.position;
+  final posB = b.position;
+  if (posA == null && posB != null) return -1;
+  if (posA != null && posB == null) return 1;
+  if (posA != null && posB != null && posA != posB) {
+    return posA.compareTo(posB);
+  }
+  final byTime = b.recordedAt.compareTo(a.recordedAt);
+  return byTime != 0 ? byTime : a.id.compareTo(b.id);
 }
 
 /// True for a real calendar date written as `YYYY-MM-DD`.

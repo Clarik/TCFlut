@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../models/category.dart';
 import '../repositories/ledger_repository.dart';
@@ -96,6 +97,25 @@ class HistoryView extends StatelessWidget {
           personName: name,
           onEdit: () => openEditForm(context, ledger, item.entry),
           onRemove: () => confirmAndRemove(context, ledger, item.entry),
+        );
+
+        Widget day(DayGroup group) => _DayList(
+          key: ValueKey('day-${group.date ?? 'undated'}'),
+          group: group,
+          enabled: !ledger.saving,
+          tile: tile,
+          onReorder: (ids) => runWithFeedback(
+            ScaffoldMessenger.of(context),
+            l10n,
+            ledger,
+            () => ledger.reorderDay(
+              accountId: accountId,
+              occurredOn: group.date,
+              entryIds: ids,
+            ),
+            // The list already shows the new order; no message needed.
+            done: null,
+          ),
         );
 
         Widget note(String text) => Padding(
@@ -204,21 +224,43 @@ class HistoryView extends StatelessWidget {
                               trailing: const EntryOrderButton(),
                             ),
                             if (history.entries.isEmpty)
-                              note(l10n.noDatedEntries),
-                            for (final item in sortEntries(
-                              history.entries,
-                              order,
-                            ))
-                              tile(item),
+                              note(l10n.noDatedEntries)
+                            else
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  4,
+                                ),
+                                child: Text(
+                                  l10n.reorderTip,
+                                  key: const Key('reorder-tip'),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              ),
+                            for (final group in groupByDay(
+                              sortEntries(history.entries, order),
+                            )) ...[
+                              _DayHeader(l10n.formatDate(group.date!)),
+                              day(group),
+                            ],
                             SectionHeader(l10n.dateNotRecorded),
                             if (history.undatedEntries.isEmpty)
                               note(l10n.everyEntryHasDate),
-                            // No date to sort by: newest recorded first.
-                            for (final item in sortEntries(
-                              history.undatedEntries,
-                              EntryOrder.recentlyAdded,
-                            ))
-                              tile(item),
+                            // One group: no date to sort by.
+                            if (history.undatedEntries.isNotEmpty)
+                              day(
+                                DayGroup(
+                                  null,
+                                  sortEntries(history.undatedEntries, order),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -258,6 +300,79 @@ class _TotalTile extends StatelessWidget {
       leading: const Icon(Icons.label_outline),
       title: Text(title),
       subtitle: Text(parts.join(' · ')),
+    );
+  }
+}
+
+/// The small date line above one day's entries.
+class _DayHeader extends StatelessWidget {
+  const _DayHeader(this.date);
+
+  final String date;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Text(
+        date,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.primary,
+        ),
+      ),
+    );
+  }
+}
+
+/// The entries of one day. Hold an entry, then drag it to move it. The
+/// drag stays inside the day: [DragBoundary] stops it at the first and
+/// last place.
+class _DayList extends StatelessWidget {
+  const _DayList({
+    super.key,
+    required this.group,
+    required this.enabled,
+    required this.tile,
+    required this.onReorder,
+  });
+
+  final DayGroup group;
+
+  /// False while a change is saving.
+  final bool enabled;
+  final Widget Function(HistoryItem item) tile;
+
+  /// Gets the day's entry IDs in the new order, top first.
+  final void Function(List<String> entryIds) onReorder;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = group.items;
+    return DragBoundary(
+      child: ReorderableListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        buildDefaultDragHandles: false,
+        itemCount: items.length,
+        dragBoundaryProvider: DragBoundary.forRectOf,
+        onReorderStart: (_) => HapticFeedback.selectionClick(),
+        onReorderItem: (from, to) {
+          if (from == to) return;
+          final ids = [for (final i in items) i.entry.id];
+          ids.insert(to, ids.removeAt(from));
+          onReorder(ids);
+        },
+        itemBuilder: (context, index) {
+          final item = items[index];
+          return ReorderableDelayedDragStartListener(
+            key: ValueKey('drag-${item.entry.id}'),
+            index: index,
+            enabled: enabled && items.length > 1,
+            child: tile(item),
+          );
+        },
+      ),
     );
   }
 }

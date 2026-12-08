@@ -133,7 +133,7 @@
   "sortTooltip": "Urutkan",
   "sortNewestDate": "Tanggal terbaru dulu",
   "sortOldestDate": "Tanggal terlama dulu",
-  "sortRecentlyAdded": "Terakhir ditambahkan dulu",
+  "reorderTip": "Tahan transaksi untuk memindahkannya di hari yang sama.",
   "dateRange": "Rentang tanggal…",
   "entriesInRange": "Transaksi dari {from} sampai {to}",
   "@entriesInRange": {

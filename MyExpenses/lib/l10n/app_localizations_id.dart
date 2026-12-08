@@ -390,7 +390,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get sortOldestDate => 'Tanggal terlama dulu';
 
   @override
-  String get sortRecentlyAdded => 'Terakhir ditambahkan dulu';
+  String get reorderTip =>
+      'Tahan transaksi untuk memindahkannya di hari yang sama.';
 
   @override
   String get dateRange => 'Rentang tanggal…';

@@ -41,14 +41,36 @@ void main() {
     ]);
   });
 
-  test('recently added first, dated or not', () {
-    expect(ids(EntryOrder.recentlyAdded), [
-      'old-date-added-last',
-      'undated-late',
-      'new-date',
-      'same-date-late',
-      'same-date-early',
-      'undated-early',
+  test('the same day: moved entries by place, new ones on top', () {
+    final day = [
+      _item('moved-2', '2026-11-05', recordedDay: 9, position: 2),
+      _item('moved-0', '2026-11-05', recordedDay: 1, position: 0),
+      _item('new', '2026-11-05', recordedDay: 10),
+      _item('moved-1', '2026-11-05', recordedDay: 20, position: 1),
+      _item('other-day', '2026-11-06', recordedDay: 1, position: 0),
+    ];
+    final expected = ['new', 'moved-0', 'moved-1', 'moved-2'];
+    expect(sortEntries(day, EntryOrder.newestDate).map((i) => i.entry.id), [
+      'other-day',
+      ...expected,
+    ]);
+    // Oldest date first flips the days, not the order inside a day.
+    expect(sortEntries(day, EntryOrder.oldestDate).map((i) => i.entry.id), [
+      ...expected,
+      'other-day',
+    ]);
+  });
+
+  test('undated entries use the same rule', () {
+    final undated = [
+      _item('late', null, recordedDay: 9),
+      _item('moved', null, recordedDay: 1, position: 0),
+      _item('early', null, recordedDay: 2),
+    ];
+    expect(sortEntries(undated, EntryOrder.newestDate).map((i) => i.entry.id), [
+      'late',
+      'early',
+      'moved',
     ]);
   });
 
@@ -57,10 +79,25 @@ void main() {
       _item('b', null, recordedDay: 1),
       _item('a', null, recordedDay: 1),
     ];
-    expect(sortEntries(tied, EntryOrder.recentlyAdded).map((i) => i.entry.id), [
+    expect(sortEntries(tied, EntryOrder.newestDate).map((i) => i.entry.id), [
       'a',
       'b',
     ]);
+  });
+
+  test('groups by day keep the order', () {
+    final groups = groupByDay(sortEntries(items, EntryOrder.newestDate));
+    expect(groups.map((g) => g.date), [
+      '2026-11-20',
+      '2026-11-05',
+      '2026-10-01',
+      null,
+    ]);
+    expect(groups[1].items.map((i) => i.entry.id), [
+      'same-date-late',
+      'same-date-early',
+    ]);
+    expect(groupByDay(const []), isEmpty);
   });
 
   test('an empty list and the input list stay as they are', () {
@@ -73,20 +110,27 @@ void main() {
   test('a saved name reads back; an unknown one gives the default', () {
     expect(EntryOrder.fromName('oldestDate'), EntryOrder.oldestDate);
     expect(EntryOrder.fromName('sideways'), EntryOrder.newestDate);
+    // Removed: phones that saved it get the default.
+    expect(EntryOrder.fromName('recentlyAdded'), EntryOrder.newestDate);
     expect(EntryOrder.fromName(null), EntryOrder.newestDate);
   });
 }
 
-HistoryItem _item(String id, String? date, {required int recordedDay}) =>
-    HistoryItem(
-      LedgerEntry(
-        id: id,
-        accountId: 'acc-1',
-        kind: EntryKind.sent,
-        amountMinor: 100,
-        balanceDeltaMinor: 100,
-        occurredOn: date,
-        recordedAt: DateTime.utc(2026, 11, recordedDay),
-        recordedBy: 'user-owner',
-      ),
-    );
+HistoryItem _item(
+  String id,
+  String? date, {
+  required int recordedDay,
+  int? position,
+}) => HistoryItem(
+  LedgerEntry(
+    id: id,
+    accountId: 'acc-1',
+    kind: EntryKind.sent,
+    amountMinor: 100,
+    balanceDeltaMinor: 100,
+    occurredOn: date,
+    recordedAt: DateTime.utc(2026, 11, recordedDay),
+    recordedBy: 'user-owner',
+    position: position,
+  ),
+);

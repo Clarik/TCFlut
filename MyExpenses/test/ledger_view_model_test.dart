@@ -207,6 +207,75 @@ void main() {
     });
   });
 
+  group('order of a day', () {
+    List<String> shown() => [
+      for (final i in vm.history!.entries) '${i.entry.id}:${i.entry.position}',
+    ];
+
+    setUp(() async {
+      repo.historyEntries = [
+        HistoryItem(_entry('e-1', date: '2026-11-05')),
+        HistoryItem(_entry('e-2', date: '2026-11-05')),
+        HistoryItem(_entry('e-3', date: '2026-11-06')),
+      ];
+      await vm.refreshHistory();
+    });
+
+    test('shows the new order at once, then saves it', () async {
+      repo.hold = Completer<void>();
+      final saving = vm.reorderDay(
+        accountId: 'acc-1',
+        occurredOn: '2026-11-05',
+        entryIds: ['e-2', 'e-1'],
+      );
+      expect(vm.saving, isTrue);
+      // Only the entries of that day get a place.
+      expect(shown(), ['e-1:1', 'e-2:0', 'e-3:null']);
+      repo.hold!.complete();
+      expect(await saving, isTrue);
+      expect(repo.calls, ['reorder acc-1 2026-11-05 e-2,e-1']);
+    });
+
+    test('a failed save loads the saved order again', () async {
+      repo.writeErrors.add(_noReply);
+      final reads = repo.historyReads;
+      final saved = await vm.reorderDay(
+        accountId: 'acc-1',
+        occurredOn: '2026-11-05',
+        entryIds: ['e-2', 'e-1'],
+      );
+      expect(saved, isFalse);
+      expect(vm.saveError, LedgerProblem.noReply);
+      await pumpEventQueue();
+      expect(repo.historyReads, greaterThan(reads));
+      expect(shown(), ['e-1:null', 'e-2:null', 'e-3:null']);
+      // Retry sends the same order.
+      expect(vm.canRetry, isTrue);
+      expect(await vm.retry(), isTrue);
+      expect(repo.calls, [
+        'reorder acc-1 2026-11-05 e-2,e-1',
+        'reorder acc-1 2026-11-05 e-2,e-1',
+      ]);
+    });
+
+    test('does nothing while another change saves', () async {
+      repo.hold = Completer<void>();
+      final first = vm.saveEntry(draft);
+      expect(
+        await vm.reorderDay(
+          accountId: 'acc-1',
+          occurredOn: '2026-11-05',
+          entryIds: ['e-2', 'e-1'],
+        ),
+        isFalse,
+      );
+      expect(shown(), ['e-1:null', 'e-2:null', 'e-3:null']);
+      repo.hold!.complete();
+      await first;
+      expect(repo.calls, isNot(contains(startsWith('reorder'))));
+    });
+  });
+
   group('period', () {
     test('a month, then a date range: only one is sent', () async {
       await vm.setMonth('2026-10');
@@ -564,7 +633,7 @@ void main() {
   });
 }
 
-LedgerEntry _entry(String id, {String? category}) => LedgerEntry(
+LedgerEntry _entry(String id, {String? category, String? date}) => LedgerEntry(
   id: id,
   accountId: 'acc-1',
   kind: EntryKind.sent,
@@ -573,6 +642,7 @@ LedgerEntry _entry(String id, {String? category}) => LedgerEntry(
   recordedAt: DateTime.utc(2026, 11, 26),
   recordedBy: 'user-owner',
   category: category,
+  occurredOn: date,
 );
 
 /// Returns fixed data. Its balances do not follow any rule, so a test can
@@ -638,6 +708,9 @@ class _FakeLedgerRepository implements LedgerRepository {
     return AccountList(accounts: [if (!accountRemoved) _summary]);
   }
 
+  /// The dated entries [listTransactions] returns.
+  List<HistoryItem> historyEntries = const [];
+
   /// The period of each history read: `month from to`.
   final periods = <String>[];
 
@@ -653,11 +726,21 @@ class _FakeLedgerRepository implements LedgerRepository {
     if (holdReads != null) await holdReads!.future;
     return AccountHistory(
       summary: _summary,
-      entries: const [],
+      entries: historyEntries,
       undatedEntries: const [],
       months: const [],
       categoryTotals: const [],
     );
+  }
+
+  @override
+  Future<void> reorderDay({
+    required String accountId,
+    required String? occurredOn,
+    required List<String> entryIds,
+  }) async {
+    calls.add('reorder $accountId $occurredOn ${entryIds.join(',')}');
+    await _write();
   }
 
   @override

@@ -217,7 +217,7 @@
   "sortTooltip": "Sort",
   "sortNewestDate": "Newest date first",
   "sortOldestDate": "Oldest date first",
-  "sortRecentlyAdded": "Recently added first",
+  "reorderTip": "Hold an entry to move it within its day.",
   "dateRange": "Date range…",
   "entriesInRange": "Entries from {from} to {to}",
   "@entriesInRange": {

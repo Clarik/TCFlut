@@ -86,6 +86,11 @@ void main() {
         amountMinor: 10,
       ),
       () => repo.deleteTransaction(accountId: 'acc-sam', entryId: 'sample-6'),
+      () => repo.reorderDay(
+        accountId: 'acc-sam',
+        occurredOn: null,
+        entryIds: const [],
+      ),
       repo.listDeletedTransactions,
       () => repo.restoreTransaction(entryId: 'sample-6'),
       () => repo.updateAccount(accountId: 'acc-sam', displayName: 'S'),
@@ -674,6 +679,153 @@ void main() {
           receivedMinor: 500,
         ),
       ]);
+    });
+  });
+
+  group('order of a day', () {
+    late String kim;
+
+    /// Adds an entry one minute after the last one.
+    Future<LedgerEntry> add(String id, {String? day = '2026-11-20'}) async {
+      clock = clock.add(const Duration(minutes: 1));
+      return (await record(
+        kim,
+        EntryKind.sent,
+        100,
+        requestId: id,
+        occurredOn: day,
+      )).entry;
+    }
+
+    Future<List<LedgerEntry>> day([String? date = '2026-11-20']) async {
+      final history = await repo.listTransactions(accountId: kim);
+      return [
+        for (final i in [...history.entries, ...history.undatedEntries])
+          if (i.entry.occurredOn == date) i.entry,
+      ];
+    }
+
+    Future<void> reorder(
+      List<LedgerEntry> order, {
+      String? date = '2026-11-20',
+    }) => repo.reorderDay(
+      accountId: kim,
+      occurredOn: date,
+      entryIds: [for (final e in order) e.id],
+    );
+
+    setUp(() async => kim = await addKim());
+
+    test('new entries go on top; a saved order stays', () async {
+      final a = await add('a');
+      final b = await add('b');
+      final c = await add('c');
+      expect(await day(), [c, b, a]);
+
+      await reorder([a, c, b]);
+      expect((await day()).map((e) => e.id), [a.id, c.id, b.id]);
+      expect((await day()).map((e) => e.position), [0, 1, 2]);
+
+      final d = await add('d');
+      expect((await day()).map((e) => e.id), [d.id, a.id, c.id, b.id]);
+      // Moving is not an edit.
+      expect((await day()).every((e) => e.updatedAt == null), isTrue);
+    });
+
+    test('a lost reply: the order is saved, and again is the same', () async {
+      final a = await add('a');
+      final b = await add('b');
+      repo.loseNextReply = true;
+      await _expectCode(reorder([a, b]), LedgerErrorCode.noReply);
+      await reorder([a, b]);
+      expect((await day()).map((e) => e.id), [a.id, b.id]);
+    });
+
+    test('refuses a list that is not exactly the day', () async {
+      final a = await add('a');
+      final b = await add('b');
+      final other = await add('other', day: '2026-11-21');
+      final sam = (await record(
+        'acc-sam',
+        EntryKind.sent,
+        100,
+        requestId: 'sam',
+      )).entry;
+      for (final ids in [
+        [a.id],
+        [a.id, b.id, other.id],
+        [a.id, b.id, sam.id],
+        [a.id, a.id, b.id],
+        [a.id, b.id, 'missing'],
+      ]) {
+        await _expectCode(
+          repo.reorderDay(
+            accountId: kim,
+            occurredOn: '2026-11-20',
+            entryIds: ids,
+          ),
+          LedgerErrorCode.invalidInput,
+        );
+      }
+      await _expectCode(
+        repo.reorderDay(accountId: kim, occurredOn: '20 Nov', entryIds: []),
+        LedgerErrorCode.invalidInput,
+      );
+      await _expectCode(
+        repo.reorderDay(
+          accountId: 'acc-none',
+          occurredOn: '2026-11-20',
+          entryIds: [a.id, b.id],
+        ),
+        LedgerErrorCode.invalidInput,
+      );
+      // Nothing moved.
+      expect((await day()).map((e) => e.position), [null, null]);
+    });
+
+    test('a new date puts the entry on top of its new day', () async {
+      final a = await add('a');
+      final b = await add('b');
+      final c = await add('c', day: '2026-11-21');
+      await reorder([a, b]);
+      await reorder([c], date: '2026-11-21');
+
+      // Another change keeps the place.
+      await edit((await day()).first, amount: 500);
+      expect((await day()).map((e) => e.id), [a.id, b.id]);
+
+      await edit((await day()).last, occurredOn: '2026-11-21');
+      final moved = await day('2026-11-21');
+      expect(moved.map((e) => e.id), [b.id, c.id]);
+      expect(moved.first.position, isNull);
+    });
+
+    test('a restored entry goes on top of its day', () async {
+      final a = await add('a');
+      final b = await add('b');
+      await reorder([a, b]);
+      await repo.deleteTransaction(accountId: kim, entryId: a.id);
+      await repo.restoreTransaction(entryId: a.id);
+      expect((await day()).map((e) => e.id), [a.id, b.id]);
+      expect((await day()).first.position, isNull);
+      await reorder([b, a]);
+      expect((await day()).map((e) => e.id), [b.id, a.id]);
+    });
+
+    test('undated entries are one group', () async {
+      final a = await add('a', day: null);
+      final b = await add('b', day: null);
+      expect((await day(null)).map((e) => e.id), [b.id, a.id]);
+      await reorder([a, b], date: null);
+      expect((await day(null)).map((e) => e.id), [a.id, b.id]);
+    });
+
+    test('search uses the same order inside a day', () async {
+      final a = await add('a');
+      final b = await add('b');
+      await reorder([a, b]);
+      final hits = await repo.searchTransactions(EntrySearch(accountId: kim));
+      expect(hits.hits.map((h) => h.item.entry.id), [a.id, b.id]);
     });
   });
 

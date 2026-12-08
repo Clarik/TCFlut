@@ -758,11 +758,11 @@ abstract class AppLocalizations {
   /// **'Oldest date first'**
   String get sortOldestDate;
 
-  /// No description provided for @sortRecentlyAdded.
+  /// No description provided for @reorderTip.
   ///
   /// In en, this message translates to:
-  /// **'Recently added first'**
-  String get sortRecentlyAdded;
+  /// **'Hold an entry to move it within its day.'**
+  String get reorderTip;
 
   /// No description provided for @dateRange.
   ///

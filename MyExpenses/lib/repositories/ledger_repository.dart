@@ -67,7 +67,8 @@ abstract interface class LedgerRepository {
   });
 
   /// Changes an entry in place and keeps its ID. Every field is replaced,
-  /// so sending the same edit again has the same effect. [category] must be
+  /// so sending the same edit again has the same effect. A new date puts the
+  /// entry at the top of its new day. [category] must be
   /// in the list, or null, or the entry's own category when it is deleted.
   Future<SavedEntry> updateTransaction({
     required String accountId,
@@ -77,6 +78,16 @@ abstract interface class LedgerRepository {
     String? occurredOn,
     String? category,
     String? detail,
+  });
+
+  /// Saves the order of one day of a person's entries. [entryIds] must be
+  /// exactly that day's entries, top first; [occurredOn] is null for the
+  /// undated entries. Anything else fails with [LedgerErrorCode.invalidInput].
+  /// Sending the same order again has the same effect.
+  Future<void> reorderDay({
+    required String accountId,
+    required String? occurredOn,
+    required List<String> entryIds,
   });
 
   /// Takes an entry out of the account and keeps it in "recently deleted"

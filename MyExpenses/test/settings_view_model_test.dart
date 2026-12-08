@@ -23,14 +23,14 @@ void main() {
     settings.addListener(() => changes++);
 
     await settings.setTheme(AppTheme.ocean);
-    await settings.setEntryOrder(EntryOrder.recentlyAdded);
+    await settings.setEntryOrder(EntryOrder.oldestDate);
     // The same choice again changes nothing.
     await settings.setTheme(AppTheme.ocean);
     expect(changes, 2);
 
     final reopened = await open();
     expect(reopened.theme, AppTheme.ocean);
-    expect(reopened.entryOrder, EntryOrder.recentlyAdded);
+    expect(reopened.entryOrder, EntryOrder.oldestDate);
   });
 
   test('unknown saved values fall back to the defaults', () async {

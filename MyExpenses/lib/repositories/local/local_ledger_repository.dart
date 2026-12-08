@@ -225,7 +225,7 @@ class LocalLedgerRepository implements LedgerRepository {
     final undated = [
       for (final e in own)
         if (e.occurredOn == null) _item(e, byKey),
-    ]..sort((a, b) => b.entry.recordedAt.compareTo(a.entry.recordedAt));
+    ]..sort((a, b) => compareInDay(a.entry, b.entry));
     final months = {for (final i in dated) i.entry.month!}.toList()
       ..sort((a, b) => b.compareTo(a));
     final counted = hasPeriod ? own.where(inPeriod) : own;
@@ -336,6 +336,8 @@ class LocalLedgerRepository implements LedgerRepository {
       category: categoryName,
       detail: note,
       sourceRef: old.sourceRef,
+      // A new date puts the entry at the top of its new day.
+      position: occurredOn == old.occurredOn ? old.position : null,
     );
     // Copies of the same ID change too, so the entry still counts once.
     final updated = [for (final e in entries) e.id == old.id ? entry : e];
@@ -344,6 +346,40 @@ class LocalLedgerRepository implements LedgerRepository {
     return _reply(
       SavedEntry(entry: entry, balanceMinor: balanceOf(account.id, updated)),
     );
+  }
+
+  @override
+  Future<void> reorderDay({
+    required String accountId,
+    required String? occurredOn,
+    required List<String> entryIds,
+  }) async {
+    await _authorize();
+    final account = _requireAccount(accountId);
+    _checkDate(occurredOn);
+
+    final entries = _store.loadEntries();
+    final dayIds = {
+      for (final e in entries)
+        if (e.accountId == account.id && e.occurredOn == occurredOn) e.id,
+    };
+    final place = {for (final (i, id) in entryIds.indexed) id: i};
+    // The list on the screen is out of date, for example after a change in
+    // another tab: refuse, so the screen loads what is there now.
+    if (place.length != entryIds.length ||
+        place.length != dayIds.length ||
+        !dayIds.every(place.containsKey)) {
+      throw _invalid('The entries of this day changed. Try again.');
+    }
+    // Copies of the same ID move too, so they stay the same.
+    await _store.saveEntries([
+      for (final e in entries)
+        if (e.accountId == account.id && place[e.id] != null)
+          e.withPosition(place[e.id])
+        else
+          e,
+    ]);
+    _checkReply();
   }
 
   @override
@@ -428,9 +464,10 @@ class LocalLedgerRepository implements LedgerRepository {
 
     final account = _requireAccount(record.accountId);
     // An entry that is already back (after a crash) is not added twice.
+    // Back at the top of its day, as a new entry would be.
     final updated = entries.any((e) => e.id == entryId)
         ? entries
-        : [...entries, record.entry];
+        : [...entries, record.entry.withPosition(null)];
     await _store.saveEntries(updated);
     await _store.saveDeleted([
       for (final r in bin)
@@ -595,7 +632,7 @@ class LocalLedgerRepository implements LedgerRepository {
       }
       if (dateA != null) return -1;
       if (dateB != null) return 1;
-      return b.item.entry.recordedAt.compareTo(a.item.entry.recordedAt);
+      return compareInDay(a.item.entry, b.item.entry);
     });
     return SearchResult(hits: hits, sentMinor: sent, receivedMinor: received);
   }
@@ -905,6 +942,6 @@ class LocalLedgerRepository implements LedgerRepository {
   static int _newestDateFirst(HistoryItem a, HistoryItem b) {
     final byDate = b.entry.occurredOn!.compareTo(a.entry.occurredOn!);
     if (byDate != 0) return byDate;
-    return b.entry.recordedAt.compareTo(a.entry.recordedAt);
+    return compareInDay(a.entry, b.entry);
   }
 }

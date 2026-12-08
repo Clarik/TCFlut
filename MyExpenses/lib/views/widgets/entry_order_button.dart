@@ -9,7 +9,6 @@ String entryOrderLabel(AppLocalizations l10n, EntryOrder order) =>
     switch (order) {
       EntryOrder.newestDate => l10n.sortNewestDate,
       EntryOrder.oldestDate => l10n.sortOldestDate,
-      EntryOrder.recentlyAdded => l10n.sortRecentlyAdded,
     };
 
 /// The sort button next to an entry list. The choice is saved on the

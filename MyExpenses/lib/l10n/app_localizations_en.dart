@@ -387,7 +387,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortOldestDate => 'Oldest date first';
 
   @override
-  String get sortRecentlyAdded => 'Recently added first';
+  String get reorderTip => 'Hold an entry to move it within its day.';
 
   @override
   String get dateRange => 'Date range…';

@@ -204,6 +204,33 @@ class RestoreEntryRequest extends WriteRequest {
   int get hashCode => entryId.hashCode;
 }
 
+/// Saves the order of one day of a person's entries, top first. Sending
+/// the same order again has the same effect.
+class ReorderDayRequest extends WriteRequest {
+  const ReorderDayRequest({
+    required this.accountId,
+    required this.occurredOn,
+    required this.entryIds,
+  });
+
+  final String accountId;
+
+  /// The day, or null for the undated entries.
+  final String? occurredOn;
+  final List<String> entryIds;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReorderDayRequest &&
+      other.accountId == accountId &&
+      other.occurredOn == occurredOn &&
+      listEquals(other.entryIds, entryIds);
+
+  @override
+  int get hashCode =>
+      Object.hash(accountId, occurredOn, Object.hashAll(entryIds));
+}
+
 /// A history period from [from] to [to], both `YYYY-MM-DD`, both days
 /// included.
 typedef DateRange = ({String from, String to});
@@ -562,6 +589,30 @@ class LedgerViewModel extends ChangeNotifier {
   Future<bool> restoreEntry(String entryId) =>
       _write(RestoreEntryRequest(entryId));
 
+  /// Puts the entries of one day of the open person in the order of
+  /// [entryIds], top first. [occurredOn] is null for the undated entries.
+  ///
+  /// The history shows the new order at once, so the moved entry does not
+  /// jump back while it saves. If the save fails, the history is loaded
+  /// again and shows the order that is saved.
+  Future<bool> reorderDay({
+    required String accountId,
+    required String? occurredOn,
+    required List<String> entryIds,
+  }) async {
+    if (saving) return false;
+    _showOrder(accountId, occurredOn, entryIds);
+    final saved = await _write(
+      ReorderDayRequest(
+        accountId: accountId,
+        occurredOn: occurredOn,
+        entryIds: List.unmodifiable(entryIds),
+      ),
+    );
+    if (!saved && accountId == _accountId) unawaited(refreshHistory());
+    return saved;
+  }
+
   /// Sends the write that got no reply again, with the same request ID.
   /// [onSaved] works as in [saveEntry].
   Future<bool> retry({void Function(LedgerEntry entry)? onSaved}) async {
@@ -722,6 +773,16 @@ class LedgerViewModel extends ChangeNotifier {
         case RestoreEntryRequest(:final entryId):
           final saved = await _repository.restoreTransaction(entryId: entryId);
           _showBalance(saved.entry.accountId, saved.balanceMinor);
+        case ReorderDayRequest(
+          :final accountId,
+          :final occurredOn,
+          :final entryIds,
+        ):
+          await _repository.reorderDay(
+            accountId: accountId,
+            occurredOn: occurredOn,
+            entryIds: entryIds,
+          );
       }
     } on LedgerException catch (e) {
       if (generation != _generation) return false;
@@ -755,6 +816,32 @@ class LedgerViewModel extends ChangeNotifier {
     notifyListeners();
     await _reloadAll();
     return true;
+  }
+
+  /// Gives the open history's entries of one day the places in [entryIds].
+  void _showOrder(String accountId, String? occurredOn, List<String> entryIds) {
+    final history = _history;
+    if (history == null || accountId != _accountId) return;
+    final place = {for (final (i, id) in entryIds.indexed) id: i};
+    List<HistoryItem> placed(List<HistoryItem> items) => [
+      for (final item in items)
+        if (item.entry.occurredOn == occurredOn && place[item.entry.id] != null)
+          HistoryItem(
+            item.entry.withPosition(place[item.entry.id]),
+            categoryName: item.categoryName,
+            categoryDeleted: item.categoryDeleted,
+          )
+        else
+          item,
+    ];
+    _history = AccountHistory(
+      summary: history.summary,
+      entries: placed(history.entries),
+      undatedEntries: placed(history.undatedEntries),
+      months: history.months,
+      categoryTotals: history.categoryTotals,
+    );
+    notifyListeners();
   }
 
   /// Loads again everything a write can change.

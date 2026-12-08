@@ -76,6 +76,15 @@ Total: 121 tests, `flutter analyze` clean.
 
 Total: 148 tests, `flutter analyze` clean.
 
+## Round 10 (2026-12-08): hold and drag inside one day
+
+- [x] Plan agreed in chat first (the user asked for the plan, then answered the open questions).
+- [x] `LedgerEntry.position` (place inside its day, left out of JSON when null), `compareInDay`, `reorderDay` server action, `ReorderDayRequest`, History grouped by day with drag (`_DayList`), "Recently added" removed, `position` column added to `Google_Sheet_Sync_Plan.md`.
+- [x] Tests: `entry_order_test.dart` (day order, groups, old `recentlyAdded` name), repo "order of a day" group (7 + access list), view model "order of a day" group (3), app flow "hold and drag an entry within its day".
+- [x] Web build.
+
+Total: 170 tests, `flutter analyze` clean.
+
 ## Section 4 checks (round 5 plan)
 
 | Check | Covered by |
@@ -99,6 +108,7 @@ Total: 148 tests, `flutter analyze` clean.
 | Sign out → clears, back to sign-in | app_flow_test, view model test |
 | Totals, quick add, search, reports, Google Sheet page (round 8) | app_flow_test, repo test, view model test |
 | One name, one person (add, quick add, rename, restore); lost reply then Cancel; removed person in search/reports (round 9) | app_flow_test, repo test, view model test |
+| Hold and drag inside a day: stops at the day's edge, saved, new entry on top; wrong ID lists refused (round 10) | app_flow_test, repo test, view model test |
 
 ## Browser check tools (scratchpad, may be gone)
 

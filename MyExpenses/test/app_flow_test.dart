@@ -1,6 +1,7 @@
 // Walks the checks of Local_First_Plan.md section 4 through the real screens,
 // with the local repositories and an in-memory shared_preferences.
 
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_expenses/app.dart';
@@ -597,6 +598,78 @@ void main() {
     expect(find.text('You sent Rina'), findsOneWidget);
   });
 
+  testWidgets('hold and drag an entry within its day', (tester) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+
+    // Two entries for today. Mom also has 100,000 on 15 Nov.
+    for (final amount in ['30', '40']) {
+      await tester.tap(find.byKey(const Key('send')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('amount')), amount);
+      await tester.tap(find.byKey(const Key('save')));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Full history'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reorder-tip')), findsOneWidget);
+    // Each entry still shows its date, under the day's own header.
+    // The day header, and the date line of each of the two entries.
+    expect(find.text(_todayLabel()), findsNWidgets(3));
+    final order = ['40', '30', '100,000'];
+    // The newest is on top.
+    expect(_topToBottom(tester, order), ['40', '30', '100,000']);
+
+    Future<void> holdAndDrag(String text, double dy) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text(text)),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(Offset(0, dy / 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    // A drag without the hold scrolls; it does not move the entry.
+    await tester.drag(find.text('40'), const Offset(0, 80));
+    await tester.pumpAndSettle();
+    expect(_topToBottom(tester, order), ['40', '30', '100,000']);
+
+    // Far down: it stops at the end of today, above 15 Nov.
+    await holdAndDrag('40', 600);
+    expect(_topToBottom(tester, order), ['30', '40', '100,000']);
+
+    // The order is saved: it is the same after leaving and coming back.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Full history'));
+    await tester.pumpAndSettle();
+    expect(_topToBottom(tester, order), ['30', '40', '100,000']);
+
+    // A new entry today goes on top of the day.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '50');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Full history'));
+    await tester.pumpAndSettle();
+    expect(_topToBottom(tester, ['50', ...order]), [
+      '50',
+      '30',
+      '40',
+      '100,000',
+    ]);
+  });
+
   testWidgets('sort the entries and pick a date range', (tester) async {
     _tallScreen(tester);
     await _startApp(tester);
@@ -625,12 +698,6 @@ void main() {
       '100,000',
       '500,000',
       '20',
-    ]);
-    await sortBy('recentlyAdded');
-    expect(_topToBottom(tester, ['20', '500,000', '100,000']), [
-      '20',
-      '100,000',
-      '500,000',
     ]);
     await sortBy('oldestDate');
     expect(_topToBottom(tester, ['20', '500,000', '100,000']), [
@@ -753,7 +820,7 @@ void main() {
     expect(find.text('Entries from 1 Jan 2000 to 31 Dec 2030'), findsOneWidget);
     await tester.tap(find.byKey(const Key('sort')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('sort-recentlyAdded')));
+    await tester.tap(find.byKey(const Key('sort-oldestDate')));
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -1467,6 +1534,26 @@ List<String> _topToBottom(WidgetTester tester, List<String> texts) =>
           .dy
           .compareTo(tester.getTopLeft(find.text(b)).dy),
     );
+
+/// Today as the app writes dates in English, such as "7 Dec 2026".
+String _todayLabel() {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  final now = DateTime.now();
+  return '${now.day} ${months[now.month - 1]} ${now.year}';
+}
 
 /// Opens a page from the settings dialog on the main screen.
 Future<void> _openSettingsPage(WidgetTester tester, String key) async {

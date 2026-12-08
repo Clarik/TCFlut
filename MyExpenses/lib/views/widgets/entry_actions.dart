@@ -168,19 +168,20 @@ Future<bool> confirmDialog(
 
 /// Runs [action] and says how it went. On a lost reply, offers Retry with
 /// the same request ([retry], by default `ledger.retry`). [undo], when
-/// set, is offered after a success.
+/// set, is offered after a success. With no [done], a success shows nothing.
 Future<void> runWithFeedback(
   ScaffoldMessengerState messenger,
   AppLocalizations l10n,
   LedgerViewModel ledger,
   Future<bool> Function() action, {
-  required String done,
+  required String? done,
   Future<bool> Function()? retry,
   VoidCallback? undo,
 }) async {
   final succeeded = await action();
   messenger.hideCurrentSnackBar();
   if (succeeded) {
+    if (done == null) return;
     messenger.showSnackBar(
       SnackBar(
         content: Text(done),
