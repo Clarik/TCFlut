@@ -93,6 +93,16 @@ Total: 170 tests, `flutter analyze` clean.
 
 Total: 171 tests, `flutter analyze` clean.
 
+## Round 12 (2026-12-15): overnight check, 2 fixes, UI polish
+
+- [x] Baseline on the new PC: analyze clean, 171 tests pass.
+- [x] Browser walk of every feature (412 px, English and Indonesian, light/dark/ocean): all work, no JS errors.
+- [x] Fix: note length (and UTF-16 limits on names, categories, search). Tests: `text_limit_test.dart` (6), app flow "a long note stops at what the server takes, and saves".
+- [x] Fix: "Enter a name." in the person and category dialogs. Test: app flow "an empty name says …".
+- [x] UI polish (themes, avatars, day headers, field borders from the theme).
+
+Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`, not merged.
+
 ## Section 4 checks (round 5 plan)
 
 | Check | Covered by |

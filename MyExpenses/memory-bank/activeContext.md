@@ -1,6 +1,6 @@
 # Active context
 
-Last update: 2026-12-14.
+Last update: 2026-12-15.
 
 ## Now
 
@@ -14,9 +14,23 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
 - Round 10 (2026-12-08, commit `080f7b4`): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests.
+- Round 12 (2026-12-15, overnight, branch `overnight-review-2026-12-15`, not merged): full check on a new PC, 2 bug fixes, UI polish. 179 tests. See "Round 12" below.
 - Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 12: overnight check, fixes, UI polish (built, on a branch)
+
+The user's words: "please analyze and test all the function of the app is working or not, if there's something wrong, please make a fix, also if there's nothing to do please do something to improve the app … you could also improve the UI by using /unslop"; "put it in a commit each step". The user was asleep: no questions asked.
+
+- New PC: the project is at `/home/clarik/workspace/TCFlut` (not `~/MiniProject/PJ`), Flutter 3.50.1 from snap. WSL uses NAT networking here (not mirrored). `git config core.fileMode false` was set in this repo: copying made every file 755, which showed every file as changed.
+- Work is on the branch `overnight-review-2026-12-15`, one commit per step, not pushed and not merged. `main` is untouched.
+- Left alone (not the session's): the uncommitted `cupertino_icons` 1.0.9 → 2.0.0 change in `pubspec.yaml`/`pubspec.lock`, and the untracked `Google_Sheet_Sync_Plan.md`, `Google_Sheet_Prep_Checklist.md`.
+- Browser walk (release build, Windows Chrome headless driven from Windows Node with puppeteer-core, in `C:\Users\Clarik\AppData\Local\Temp\myexpenses-check`, served on port 8099): sign-in (wrong and right password), person screen, add, edit, remove + Undo, Settle + Undo, month and range filter, quick add with a new person, taken name, rename, remove + restore person, search (words and amount digits), reports, settings (themes, cents, language), categories, Google Sheet page, test tools, sign out, non-owner. All worked, no JavaScript errors.
+- Fix 1 (`179f503`): the note field had no limit, the server refuses over 500 and the user saw only "The server did not accept this". New `maxNoteLength` (500) in `ledger_repository.dart`; new formatter `Utf16LengthLimit` (`widgets/text_limit.dart`) counts UTF-16 units like the server, keeps the text around the cursor, never cuts an emoji. On note, person name, category name, search. Closes the round 9 emoji note.
+- Fix 2 (`452ae77`): Add/Save with an empty name in the person and category dialogs did nothing. Now "Enter a name." (`nameRequired`, id "Masukkan nama."). The button stays enabled on purpose (a disabled one does not say why; also many tests tap in the same frame as typing).
+- UI polish (`d360584`, unslop skill, polish mode): neutral graphite surfaces in Light and Dark (the seed had tinted everything green); green only for the main action, the selection, links and charts; neutral avatars, Settle, entry icons, info box; day headers grey; "New entry" FAB solid primary; tabular figures in all text; balance weight 500; corners: buttons/fields 10, chips 8, cards 12 flat with hairline, dialogs 20. Field borders come from the theme (`inputDecorationTheme`), not each view. Ocean keeps its blue surfaces. Open question for the user: do they like it, or go back (revert `d360584`)?
+- Suggested, not done (ask the user): accept "1.500.000" (several thousands groups) in the amount field, which Indonesian users type; it is refused now, by the round 4 rule.
 
 ## Round 11: one person screen, Full history removed (built)
 
