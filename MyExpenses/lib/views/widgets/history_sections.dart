@@ -206,7 +206,7 @@ class DayHeader extends StatelessWidget {
       child: Text(
         date,
         style: theme.textTheme.labelLarge?.copyWith(
-          color: theme.colorScheme.primary,
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );

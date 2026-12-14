@@ -102,7 +102,6 @@ class _GoogleSheetViewState extends State<GoogleSheetView> {
                           helperText: l10n.googleSheetLinkHint,
                           helperMaxLines: 2,
                           errorMaxLines: 3,
-                          border: const OutlineInputBorder(),
                         ),
                         validator: (text) => isSheetLink(text ?? '')
                             ? null
@@ -115,7 +114,6 @@ class _GoogleSheetViewState extends State<GoogleSheetView> {
                         obscureText: !_showKey,
                         decoration: InputDecoration(
                           labelText: l10n.googleSheetKeyLabel,
-                          border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
                             tooltip: _showKey
                                 ? l10n.hideSecretKey

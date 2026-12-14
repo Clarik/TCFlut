@@ -14,8 +14,15 @@ class PersonAvatar extends StatelessWidget {
     final initial = trimmed.isEmpty
         ? '?'
         : trimmed.characters.first.toUpperCase();
+    final colors = Theme.of(context).colorScheme;
     return ExcludeSemantics(
-      child: CircleAvatar(radius: radius, child: Text(initial)),
+      // Quiet grey: the name and the balance next to it carry the meaning.
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: colors.surfaceContainerHighest,
+        foregroundColor: colors.onSurfaceVariant,
+        child: Text(initial),
+      ),
     );
   }
 }

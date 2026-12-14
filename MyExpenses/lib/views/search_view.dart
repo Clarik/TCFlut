@@ -255,7 +255,6 @@ class _SearchViewState extends State<SearchView> {
                         decoration: InputDecoration(
                           hintText: l10n.searchHint,
                           prefixIcon: const Icon(Icons.search),
-                          border: const OutlineInputBorder(),
                           suffixIcon: search.text.isEmpty
                               ? null
                               : IconButton(

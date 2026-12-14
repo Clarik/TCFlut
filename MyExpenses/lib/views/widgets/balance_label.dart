@@ -42,7 +42,7 @@ class BalanceLabel extends StatelessWidget {
       balanceText(context.l10n, context.amounts, balanceMinor),
       style: (style ?? Theme.of(context).textTheme.bodyMedium)?.copyWith(
         color: color,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
     );
   }

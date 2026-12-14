@@ -254,7 +254,6 @@ class _EntryFormViewState extends State<EntryFormView> {
       decoration: InputDecoration(
         labelText: l10n.personLabel,
         errorText: _personMissing && value == null ? l10n.personRequired : null,
-        border: const OutlineInputBorder(),
         contentPadding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
       ),
       child: Row(
@@ -392,7 +391,6 @@ class _EntryFormViewState extends State<EntryFormView> {
                                   : l10n.amountPreview(
                                       context.amounts.formatTyped(typed),
                                     ),
-                              border: const OutlineInputBorder(),
                             ),
                             validator: (text) {
                               final value = AmountFormat.parse(text ?? '');
@@ -413,7 +411,6 @@ class _EntryFormViewState extends State<EntryFormView> {
                       InputDecorator(
                         decoration: InputDecoration(
                           labelText: l10n.dateOptional,
-                          border: const OutlineInputBorder(),
                         ),
                         child: Row(
                           children: [
@@ -447,7 +444,6 @@ class _EntryFormViewState extends State<EntryFormView> {
                       InputDecorator(
                         decoration: InputDecoration(
                           labelText: l10n.categoryLabel,
-                          border: const OutlineInputBorder(),
                           contentPadding: const EdgeInsets.fromLTRB(
                             12,
                             4,
@@ -518,7 +514,6 @@ class _EntryFormViewState extends State<EntryFormView> {
                         ],
                         decoration: InputDecoration(
                           labelText: l10n.noteOptional,
-                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 16),

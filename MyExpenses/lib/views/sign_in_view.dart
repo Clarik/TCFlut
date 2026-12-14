@@ -95,7 +95,6 @@ class _SignInViewState extends State<SignInView> {
                             onSubmitted: (_) => _passwordFocus.requestFocus(),
                             decoration: InputDecoration(
                               labelText: l10n.emailLabel,
-                              border: const OutlineInputBorder(),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -111,7 +110,6 @@ class _SignInViewState extends State<SignInView> {
                             onSubmitted: (_) => _submit(),
                             decoration: InputDecoration(
                               labelText: l10n.passwordLabel,
-                              border: const OutlineInputBorder(),
                               suffixIcon: IconButton(
                                 key: const Key('show-password'),
                                 tooltip: _showPassword

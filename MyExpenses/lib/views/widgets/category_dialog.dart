@@ -127,7 +127,6 @@ class _CategoryDialogState extends State<_CategoryDialog> {
                       : l10n.newCategoryHint,
                   helperMaxLines: 3,
                   errorText: _empty ? l10n.nameRequired : null,
-                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (_) {
                   if (_taken != null || _empty) {

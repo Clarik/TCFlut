@@ -139,7 +139,6 @@ class _PersonNameDialogState extends State<_PersonNameDialog> {
                   ],
                   decoration: InputDecoration(
                     labelText: l10n.personNameLabel,
-                    border: const OutlineInputBorder(),
                     errorText: _empty
                         ? l10n.nameRequired
                         : _taken == null
