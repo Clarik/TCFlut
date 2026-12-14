@@ -47,6 +47,9 @@ class _CategoryDialogState extends State<_CategoryDialog> {
   /// Another category already has the typed name.
   String? _taken;
 
+  /// Add or Save was pressed with no name.
+  bool _empty = false;
+
   @override
   void dispose() {
     _name.dispose();
@@ -55,7 +58,10 @@ class _CategoryDialogState extends State<_CategoryDialog> {
 
   Future<void> _save() async {
     final name = _name.text.trim();
-    if (name.isEmpty) return;
+    if (name.isEmpty) {
+      setState(() => _empty = true);
+      return;
+    }
     final original = widget.original;
     if (original == null) {
       final added = await widget.ledger.addCategory(name);
@@ -120,10 +126,16 @@ class _CategoryDialogState extends State<_CategoryDialog> {
                       ? l10n.renameCategoryHint
                       : l10n.newCategoryHint,
                   helperMaxLines: 3,
+                  errorText: _empty ? l10n.nameRequired : null,
                   border: const OutlineInputBorder(),
                 ),
                 onChanged: (_) {
-                  if (_taken != null) setState(() => _taken = null);
+                  if (_taken != null || _empty) {
+                    setState(() {
+                      _taken = null;
+                      _empty = false;
+                    });
+                  }
                 },
                 onSubmitted: (_) => _save(),
               ),

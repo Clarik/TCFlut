@@ -61,6 +61,7 @@
   "addPerson": "Add person",
   "addPersonHint": "Someone you send money to or get money from, such as Mom.",
   "personNameLabel": "Name",
+  "nameRequired": "Enter a name.",
   "addPersonRetryNote": "Retry sends the same request. The person is added only once.",
 
   "testToolsTooltip": "Local test tools",

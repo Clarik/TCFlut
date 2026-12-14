@@ -1442,6 +1442,40 @@ void main() {
     expect(_onLine('Budi', 'Owes you 700'), findsOneWidget);
   });
 
+  testWidgets('an empty name says "Enter a name." in both name dialogs', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    // Add person: only spaces is no name. Typing takes the message away.
+    await tester.tap(find.byKey(const Key('add-person')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('account-name')), '   ');
+    await tester.tap(find.byKey(const Key('save-person')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a name.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('account-name')), 'Kim');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a name.'), findsNothing);
+    await tester.tap(find.byKey(const Key('save-person')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kim'), findsOneWidget);
+
+    // New category: the same.
+    await _openSettingsPage(tester, 'open-categories');
+    await tester.tap(find.byKey(const Key('new-category')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-category')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a name.'), findsOneWidget);
+    expect(find.byKey(const Key('category-name')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('category-name')), 'Gifts');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a name.'), findsNothing);
+  });
+
   testWidgets('a long note stops at what the server takes, and saves', (
     tester,
   ) async {

@@ -154,6 +154,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get personNameLabel => 'Nama';
 
   @override
+  String get nameRequired => 'Masukkan nama.';
+
+  @override
   String get addPersonRetryNote =>
       'Coba lagi mengirim permintaan yang sama. Orang ini hanya ditambahkan sekali.';
 

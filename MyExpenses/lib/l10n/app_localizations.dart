@@ -368,6 +368,12 @@ abstract class AppLocalizations {
   /// **'Name'**
   String get personNameLabel;
 
+  /// No description provided for @nameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get nameRequired;
+
   /// No description provided for @addPersonRetryNote.
   ///
   /// In en, this message translates to:

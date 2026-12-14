@@ -54,6 +54,9 @@ class _PersonNameDialogState extends State<_PersonNameDialog> {
   /// The name of the person who already has the typed name, if any.
   String? _taken;
 
+  /// Add or Save was pressed with no name.
+  bool _empty = false;
+
   bool get _renaming => widget.account != null;
 
   @override
@@ -73,7 +76,10 @@ class _PersonNameDialogState extends State<_PersonNameDialog> {
 
   Future<void> _save() async {
     final name = _name.text.trim();
-    if (name.isEmpty) return;
+    if (name.isEmpty) {
+      setState(() => _empty = true);
+      return;
+    }
     final account = widget.account;
     if (account != null && name == account.displayName) {
       Navigator.of(context).pop();
@@ -134,13 +140,20 @@ class _PersonNameDialogState extends State<_PersonNameDialog> {
                   decoration: InputDecoration(
                     labelText: l10n.personNameLabel,
                     border: const OutlineInputBorder(),
-                    errorText: _taken == null
+                    errorText: _empty
+                        ? l10n.nameRequired
+                        : _taken == null
                         ? null
                         : l10n.personNameTaken(_taken!),
                     errorMaxLines: 3,
                   ),
                   onChanged: (_) {
-                    if (_taken != null) setState(() => _taken = null);
+                    if (_taken != null || _empty) {
+                      setState(() {
+                        _taken = null;
+                        _empty = false;
+                      });
+                    }
                   },
                   onSubmitted: (_) => _save(),
                 ),

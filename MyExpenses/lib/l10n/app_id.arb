@@ -50,6 +50,7 @@
   "addPerson": "Tambah orang",
   "addPersonHint": "Orang yang Anda kirimi uang atau yang mengirimi Anda uang, misalnya Ibu.",
   "personNameLabel": "Nama",
+  "nameRequired": "Masukkan nama.",
   "addPersonRetryNote": "Coba lagi mengirim permintaan yang sama. Orang ini hanya ditambahkan sekali.",
 
   "testToolsTooltip": "Alat uji lokal",
