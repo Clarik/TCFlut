@@ -61,7 +61,6 @@
   "testResetConfirm": "Atur ulang",
   "testResetDone": "Data contoh sudah dikembalikan.",
 
-  "fullHistory": "Riwayat lengkap",
   "settle": "Lunasi",
   "settleTooltip": "Catat pembayaran agar saldo menjadi 0",
   "settleDoneTheyPaid": "Dicatat: {name} mengirim {amount} kepada Anda. Lunas.",
@@ -119,7 +118,6 @@
   "deleteCategoryConfirm": "Hapus",
   "categoryDeleted": "Kategori dihapus.",
 
-  "historyTitle": "Riwayat · {name}",
   "historyShow": "Tampilkan",
   "allMonths": "Semua bulan",
   "byCategory": "Per kategori",

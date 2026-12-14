@@ -184,9 +184,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get testResetDone => 'Data contoh sudah dikembalikan.';
 
   @override
-  String get fullHistory => 'Riwayat lengkap';
-
-  @override
   String get settle => 'Lunasi';
 
   @override
@@ -338,11 +335,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get categoryDeleted => 'Kategori dihapus.';
-
-  @override
-  String historyTitle(String name) {
-    return 'Riwayat · $name';
-  }
 
   @override
   String get historyShow => 'Tampilkan';

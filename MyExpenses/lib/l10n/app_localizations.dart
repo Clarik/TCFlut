@@ -422,12 +422,6 @@ abstract class AppLocalizations {
   /// **'Sample data restored.'**
   String get testResetDone;
 
-  /// No description provided for @fullHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'Full history'**
-  String get fullHistory;
-
   /// No description provided for @settle.
   ///
   /// In en, this message translates to:
@@ -673,12 +667,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Category deleted.'**
   String get categoryDeleted;
-
-  /// No description provided for @historyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'History · {name}'**
-  String historyTitle(String name);
 
   /// No description provided for @historyShow.
   ///

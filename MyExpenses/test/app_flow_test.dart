@@ -1,6 +1,8 @@
 // Walks the checks of Local_First_Plan.md section 4 through the real screens,
 // with the local repositories and an in-memory shared_preferences.
 
+import 'dart:convert';
+
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +13,8 @@ import 'package:my_expenses/repositories/local/local_auth_repository.dart';
 import 'package:my_expenses/repositories/local/local_ledger_repository.dart';
 import 'package:my_expenses/repositories/local/local_store.dart';
 import 'package:my_expenses/repositories/local/local_test_tools.dart';
+import 'package:my_expenses/repositories/local/sample_data.dart';
+import 'package:my_expenses/views/widgets/formatting.dart' show toIsoDate;
 import 'package:my_expenses/repositories/settings_store.dart';
 import 'package:my_expenses/view_models/auth_view_model.dart';
 import 'package:my_expenses/view_models/ledger_view_model.dart';
@@ -83,9 +87,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('You owe 100'), findsOneWidget);
 
-    // History shows Date not recorded for it.
-    await tester.tap(find.text('Full history'));
-    await tester.pumpAndSettle();
+    // The entries show Date not recorded for it.
     final undatedTile = find.ancestor(
       of: find.text('400'),
       matching: find.byType(ListTile),
@@ -101,8 +103,6 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.pageBack();
-    await tester.pumpAndSettle();
 
     // I sent Kim 150: Kim owes you 50.
     await _addEntry(tester, button: 'send', amount: '150');
@@ -199,14 +199,10 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // History: totals by category, you and Rina apart.
-    await tester.tap(find.text('Full history'));
-    await tester.pumpAndSettle();
+    // Totals by category, you and Rina apart.
     expect(find.text('By category'), findsOneWidget);
     expect(_totalText(tester, 'Food'), 'You sent 300');
     expect(_totalText(tester, 'Groceries'), 'Rina sent 300,000');
-    await tester.pageBack();
-    await tester.pumpAndSettle();
 
     // Delete Food in Settings > Categories.
     await tester.pageBack();
@@ -613,10 +609,7 @@ void main() {
       await tester.tap(find.byKey(const Key('save')));
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('Full history'));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('reorder-tip')), findsOneWidget);
-    // Each entry still shows its date, under the day's own header.
     // The day header, and the date line of each of the two entries.
     expect(find.text(_todayLabel()), findsNWidgets(3));
     final order = ['40', '30', '100,000'];
@@ -644,23 +637,20 @@ void main() {
     // Far down: it stops at the end of today, above 15 Nov.
     await holdAndDrag('40', 600);
     expect(_topToBottom(tester, order), ['30', '40', '100,000']);
+    expect(find.byType(SnackBar), findsNothing);
 
     // The order is saved: it is the same after leaving and coming back.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Full history'));
+    await tester.tap(find.text('Mom'));
     await tester.pumpAndSettle();
     expect(_topToBottom(tester, order), ['30', '40', '100,000']);
 
     // A new entry today goes on top of the day.
-    await tester.pageBack();
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('amount')), '50');
     await tester.tap(find.byKey(const Key('save')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Full history'));
     await tester.pumpAndSettle();
     expect(_topToBottom(tester, ['50', ...order]), [
       '50',
@@ -668,6 +658,53 @@ void main() {
       '40',
       '100,000',
     ]);
+  });
+
+  testWidgets('entries: whole days fill the page, more show on scroll', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // Mom gets 40 more entries, one a day from 1 Sep to 10 Oct 2026.
+    final prefs = await SharedPreferences.getInstance();
+    // Without the data version, the first start replaces the data.
+    await prefs.setString('local.schema', '2');
+    await prefs.setString(
+      'local.transactions',
+      jsonEncode([
+        ...sampleTransactions,
+        for (var i = 1; i <= 40; i++)
+          {
+            'id': 'extra-$i',
+            'account_id': 'acc-mom',
+            'kind': 'sent',
+            'amount_minor': (1000 + i) * 100,
+            'balance_delta_minor': (1000 + i) * 100,
+            'occurred_on': toIsoDate(DateTime(2026, 9, i)),
+            'recorded_at': '2026-10-11T08:00:00.000Z',
+            'recorded_by': ownerUserId,
+          },
+      ]),
+    );
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+
+    // The page is filled: more than one day shows, but not all 42.
+    expect(find.text('100,000'), findsOneWidget);
+    expect(find.text('500,000'), findsOneWidget);
+    expect(find.text('1,040'), findsOneWidget);
+    expect(find.text('1,001'), findsNothing);
+
+    // Scrolling down adds the older days, down to the oldest.
+    await tester.scrollUntilVisible(
+      find.text('1,001'),
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('1,001'), findsOneWidget);
   });
 
   testWidgets('sort the entries and pick a date range', (tester) async {
@@ -706,9 +743,7 @@ void main() {
       '20',
     ]);
 
-    // The history uses the same order.
-    await tester.tap(find.text('Full history'));
-    await tester.pumpAndSettle();
+    // The dated entries keep that order.
     expect(_topToBottom(tester, ['500,000', '100,000']), [
       '500,000',
       '100,000',
@@ -737,8 +772,8 @@ void main() {
     expect(find.text('100,000'), findsNothing);
     expect(_totalText(tester, 'Bills'), 'You sent 500,000');
     expect(find.byKey(const ValueKey('total-named-Pay back')), findsNothing);
-    // The undated entry is still listed apart.
-    expect(find.text('20'), findsOneWidget);
+    // An undated entry is in no period, so it is hidden.
+    expect(find.text('20'), findsNothing);
 
     // Back to all months.
     await tester.tap(find.byKey(const Key('month')));
@@ -782,7 +817,8 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await _addEntry(tester, button: 'send', amount: '999999999999.99');
     }
-    expect(find.textContaining('1,999,999,999,999.98'), findsOneWidget);
+    // The balance, and the total in By category.
+    expect(find.textContaining('1,999,999,999,999.98'), findsNWidgets(2));
 
     // Settle cannot record more than one entry may have: the server says
     // no, and nothing changes.
@@ -796,11 +832,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.textContaining('1,999,999,999,999.98'), findsOneWidget);
+    // The balance, and the total in By category.
+    expect(find.textContaining('1,999,999,999,999.98'), findsNWidgets(2));
 
-    // The history with a date range, and the sort menu.
-    await tester.tap(find.byTooltip('Full history'));
-    await tester.pumpAndSettle();
+    // A date range, and the sort menu.
     await tester.tap(find.byKey(const Key('month')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Date range…').last);
@@ -818,11 +853,19 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.text('Entries from 1 Jan 2000 to 31 Dec 2030'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('sort')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sort')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sort-oldestDate')));
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    // Back to all months. The same person keeps the period, and the test
+    // font is too wide for a picker header with two years in it.
+    await tester.ensureVisible(find.byKey(const Key('month')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('month')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All months').last);
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -869,7 +912,7 @@ void main() {
     expect(find.textContaining('Belum lunas: '), findsOneWidget);
     await tester.tap(find.text('Batal'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Riwayat lengkap'));
+    await tester.ensureVisible(find.byKey(const Key('month')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('month')));
     await tester.pumpAndSettle();
@@ -877,13 +920,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(CloseButton));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('sort')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sort')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sort-oldestDate')));
     await tester.pumpAndSettle();
     expect(find.text('Tanggal terlama dulu'), findsNothing);
-    await tester.tap(find.byTooltip('Kembali'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings')));

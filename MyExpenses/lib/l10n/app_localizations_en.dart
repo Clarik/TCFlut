@@ -184,9 +184,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testResetDone => 'Sample data restored.';
 
   @override
-  String get fullHistory => 'Full history';
-
-  @override
   String get settle => 'Settle';
 
   @override
@@ -335,11 +332,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryDeleted => 'Category deleted.';
-
-  @override
-  String historyTitle(String name) {
-    return 'History · $name';
-  }
 
   @override
   String get historyShow => 'Show';

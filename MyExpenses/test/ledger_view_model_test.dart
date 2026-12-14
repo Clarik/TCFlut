@@ -289,7 +289,7 @@ void main() {
       await vm.setMonth('2026-09');
       expect(vm.range, isNull);
 
-      await vm.showAllPeriods();
+      await vm.setMonth(null);
       expect(vm.hasPeriod, isFalse);
       expect(repo.periods.skip(1), [
         '2026-10 null null',

@@ -435,9 +435,6 @@ class LedgerViewModel extends ChangeNotifier {
     await refreshHistory();
   }
 
-  /// Shows every entry again.
-  Future<void> showAllPeriods() => setMonth(null);
-
   Future<void> refreshHistory() async {
     final accountId = _accountId;
     if (accountId == null) return;

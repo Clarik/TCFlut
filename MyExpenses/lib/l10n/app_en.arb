@@ -72,7 +72,6 @@
   "testResetConfirm": "Reset",
   "testResetDone": "Sample data restored.",
 
-  "fullHistory": "Full history",
   "settle": "Settle",
   "settleTooltip": "Record the payment that makes the balance 0",
   "settleDoneTheyPaid": "Recorded: {name} sent you {amount}. Settled.",
@@ -182,12 +181,6 @@
   "deleteCategoryConfirm": "Delete",
   "categoryDeleted": "Category deleted.",
 
-  "historyTitle": "History · {name}",
-  "@historyTitle": {
-    "placeholders": {
-      "name": {"type": "String"}
-    }
-  },
   "historyShow": "Show",
   "allMonths": "All months",
   "byCategory": "By category",

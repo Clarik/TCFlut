@@ -2,16 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/account_summary.dart';
 import '../models/entry_kind.dart';
-import '../repositories/ledger_repository.dart';
 import '../view_models/entry_order.dart';
 import '../view_models/ledger_view_model.dart';
 import 'entry_form_view.dart';
-import 'history_view.dart';
 import 'widgets/balance_label.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/entry_labels.dart';
 import 'widgets/entry_order_button.dart';
 import 'widgets/entry_tile.dart';
+import 'widgets/history_sections.dart';
 import 'widgets/l10n.dart';
 import 'widgets/person_actions.dart';
 import 'widgets/person_avatar.dart';
@@ -19,8 +18,9 @@ import 'widgets/person_dialog.dart';
 import 'widgets/section_header.dart';
 import 'widgets/settings_scope.dart';
 
-/// One person's balance with Settle, the two entry buttons, and the first
-/// entries in the chosen order. The pencil and trash next to the name edit
+/// One person's balance with Settle, the two entry buttons, the period
+/// picker, the totals by category, and the entries by day, in the chosen
+/// order. More days show as you scroll down. The pencil and trash next to the name edit
 /// the name or remove the person.
 class AccountView extends StatefulWidget {
   const AccountView({super.key, required this.ledger, required this.accountId});
@@ -33,6 +33,11 @@ class AccountView extends StatefulWidget {
 }
 
 class _AccountViewState extends State<AccountView> {
+  final _scroll = ScrollController();
+
+  /// How many days of entries are shown. Starts with one.
+  int _shownDays = 1;
+
   @override
   void initState() {
     super.initState();
@@ -53,15 +58,17 @@ class _AccountViewState extends State<AccountView> {
     );
   }
 
-  Future<void> _openHistory() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            HistoryView(ledger: widget.ledger, accountId: widget.accountId),
-      ),
-    );
-    // The history screen may have picked a period. Show everything here.
-    if (widget.ledger.hasPeriod) await widget.ledger.showAllPeriods();
+  /// Shows one more day while the end of the list is in view or close to
+  /// it: the page fills with whole days first, then grows as you scroll.
+  void _showMoreIfNeeded(int dayCount) {
+    if (!mounted || !_scroll.hasClients || _shownDays >= dayCount) return;
+    if (_scroll.position.extentAfter < 400) setState(() => _shownDays++);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   @override
@@ -80,26 +87,29 @@ class _AccountViewState extends State<AccountView> {
             summary == null &&
             ledger.accountList != null &&
             !ledger.loadingAccounts;
-        final latest = history == null
-            ? const <HistoryItem>[]
-            : sortEntries([
-                ...history.entries,
-                ...history.undatedEntries,
-              ], context.entryOrder).take(5).toList();
+        // Undated entries are in no month, so only "All months" shows them.
+        final days = history == null
+            ? const <DayGroup>[]
+            : groupByDay(
+                sortEntries([
+                  ...history.entries,
+                  if (!ledger.hasPeriod) ...history.undatedEntries,
+                ], context.entryOrder),
+              );
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _showMoreIfNeeded(days.length),
+        );
+        final entriesTitle = switch ((ledger.month, ledger.range)) {
+          (final String m, _) => l10n.entriesInMonth(l10n.formatMonth(m)),
+          (_, final DateRange r) => l10n.entriesInRange(
+            l10n.formatDate(r.from),
+            l10n.formatDate(r.to),
+          ),
+          _ => l10n.entries,
+        };
 
         return Scaffold(
-          appBar: AppBar(
-            title: Text(summary?.account.displayName ?? ''),
-            actions: [
-              if (summary != null) ...[
-                IconButton(
-                  tooltip: l10n.fullHistory,
-                  icon: const Icon(Icons.history),
-                  onPressed: _openHistory,
-                ),
-              ],
-            ],
-          ),
+          appBar: AppBar(title: Text(summary?.account.displayName ?? '')),
           body: summary == null
               ? Center(
                   child: gone
@@ -114,80 +124,119 @@ class _AccountViewState extends State<AccountView> {
                 )
               : RefreshIndicator(
                   onRefresh: ledger.refreshHistory,
-                  child: ListView(
-                    padding: const EdgeInsets.only(bottom: 32),
-                    children: [
-                      PageWidth(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _SummaryCard(summary: summary, ledger: ledger),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              child: Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: _actions(l10n, summary),
-                              ),
-                            ),
-                            if (ledger.historyError != null)
-                              ListTile(
-                                title: Text(
-                                  l10n.ledgerProblem(ledger.historyError!),
-                                  style: TextStyle(
-                                    color: Theme.of(context).colorScheme.error,
-                                  ),
-                                ),
-                                trailing: TextButton(
-                                  onPressed: ledger.refreshHistory,
-                                  child: Text(l10n.tryAgain),
-                                ),
-                              ),
-                            SectionHeader(
-                              l10n.entries,
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const EntryOrderButton(),
-                                  TextButton(
-                                    onPressed: _openHistory,
-                                    child: Text(l10n.fullHistory),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (history == null)
-                              const Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              )
-                            else if (latest.isEmpty)
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (_) {
+                      _showMoreIfNeeded(days.length);
+                      return false;
+                    },
+                    child: ListView(
+                      controller: _scroll,
+                      padding: const EdgeInsets.only(bottom: 32),
+                      children: [
+                        PageWidth(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _SummaryCard(summary: summary, ledger: ledger),
                               Padding(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,
                                 ),
-                                child: Text(l10n.noEntries),
-                              ),
-                            for (final item in latest)
-                              EntryTile(
-                                item: item,
-                                personName: summary.account.displayName,
-                                onEdit: () =>
-                                    openEditForm(context, ledger, item.entry),
-                                onRemove: () => confirmAndRemove(
-                                  context,
-                                  ledger,
-                                  item.entry,
+                                child: Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: _actions(l10n, summary),
                                 ),
                               ),
-                          ],
+                              if (ledger.historyError != null)
+                                ListTile(
+                                  title: Text(
+                                    l10n.ledgerProblem(ledger.historyError!),
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
+                                  ),
+                                  trailing: TextButton(
+                                    onPressed: ledger.refreshHistory,
+                                    child: Text(l10n.tryAgain),
+                                  ),
+                                ),
+                              PeriodPicker(ledger: ledger),
+                              if (history != null)
+                                CategoryTotals(
+                                  totals: history.categoryTotals,
+                                  personName: summary.account.displayName,
+                                ),
+                              SectionHeader(
+                                entriesTitle,
+                                trailing: const EntryOrderButton(),
+                              ),
+                              if (history == null)
+                                const Padding(
+                                  padding: EdgeInsets.all(24),
+                                  child: Center(
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                )
+                              else if (days.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  child: Text(l10n.noEntries),
+                                )
+                              else
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    4,
+                                  ),
+                                  child: Text(
+                                    l10n.reorderTip,
+                                    key: const Key('reorder-tip'),
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                ),
+                              for (final group in days.take(_shownDays)) ...[
+                                DayHeader(
+                                  group.date == null
+                                      ? l10n.dateNotRecorded
+                                      : l10n.formatDate(group.date!),
+                                ),
+                                DayList(
+                                  group: group,
+                                  ledger: ledger,
+                                  accountId: widget.accountId,
+                                  tile: (item) => EntryTile(
+                                    item: item,
+                                    personName: summary.account.displayName,
+                                    onEdit: () => openEditForm(
+                                      context,
+                                      ledger,
+                                      item.entry,
+                                    ),
+                                    onRemove: () => confirmAndRemove(
+                                      context,
+                                      ledger,
+                                      item.entry,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
         );
