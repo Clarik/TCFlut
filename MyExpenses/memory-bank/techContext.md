@@ -28,11 +28,13 @@
 
 ## Commands (run in `PJ/MyExpenses`)
 
+The agent's shell may not load `~/.bashrc` (seen 2026-12-14: `flutter: command not found`). Then run `export PATH=$HOME/development/flutter/bin:$PATH` first.
+
 ```
 flutter analyze
 flutter test
 flutter build web
-flutter build apk --release --target-platform android-arm64   # build/app/outputs/flutter-apk/app-release.apk
+flutter build apk --release --target-platform android-arm64   # build/app/outputs/flutter-apk/app-release.apk (none now: deleted 2026-12-14 at the user's request)
 flutter run -d web-server --web-port 8080   # then open http://localhost:8080 in the Windows browser
 ```
 

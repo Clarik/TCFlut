@@ -1,6 +1,6 @@
 # Active context
 
-Last update: 2026-12-08.
+Last update: 2026-12-14.
 
 ## Now
 
@@ -13,9 +13,22 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 7 (commit `bde5f39`, 2026-11-27): rename and remove a person, rename a category, short balance text. 121 tests.
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
-- Round 10 (2026-12-08): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests pass, analyzer clean. APK not rebuilt.
+- Round 10 (2026-12-08, commit `080f7b4`): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests.
+- Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 11: one person screen, Full history removed (built)
+
+The user's words: "Why the drag and drop only on full history, why dont on entries too? … on entries you could make similar to full history like there's a section break each day"; then "just put at first the last history entire day or until the page is fulled, but when user drag to down, the entries will be added again … load when needed"; then "I think we can remove the full history then move it to entries instead". Answers: move the **month / date-range filter** and the **By category totals** (not the separate "Date not recorded" section); paging: "gives a full day at first, then if the page is not full, add the other days until the page its full".
+
+What was built:
+- Person screen, top to bottom: card, the two entry buttons, `PeriodPicker` ("Show"), `CategoryTotals`, Entries header (title follows the period, sort button), the tip, then the days (`DayHeader` + `DayList`, same drag as round 10).
+- Paging: `_shownDays` starts at 1. After each frame and on each scroll, one more day is added while `extentAfter < 400` (`_showMoreIfNeeded`), so whole days fill the page first, then more come as you scroll. Days are never cut, so every shown day can be dragged. All entries are loaded already; this only limits what is built.
+- Undated entries: the last group (header "Date not recorded"), only for "All months"; a month or range hides them (they are in no period).
+- The period stays when you leave and open the same person again (old rule `the same person keeps the period`); before, leaving Full history reset it. Not asked; ask the user if they want a reset.
+- `history_view.dart` deleted; its parts are in `widgets/history_sections.dart`. Removed: strings `fullHistory`, `historyTitle`; `LedgerViewModel.showAllPeriods`.
+- Test notes: the 360 px flow test goes back to "All months" before leaving, because the test font draws every letter as a full square and the range picker header with two years ("1 Jan 2000 – 31 Des 2030") overflows only in tests. The largest amount shows twice on the person screen (balance + By category).
 
 ## Round 10: hold and drag inside one day (built)
 
@@ -23,7 +36,7 @@ The user's words: "rather than using priority, why dont make it as hold then dra
 
 What was built:
 - History groups entries by day: a small date header per day (each entry keeps its own date line), and the tip "Hold an entry to move it within its day." (key `reorder-tip`) always under the Entries header when there are dated entries. "Date not recorded" is one more group.
-- Long-press, then drag (`ReorderableDelayedDragStartListener`). One `ReorderableListView` per day inside a `DragBoundary`, so the drag stops at the day's first and last place. Vibration only at the start of the drag (Flutter has no simple "hit the edge" signal). Drag is off while a write saves. Only on the History screen; the person screen's 5 latest use the same order without drag.
+- Long-press, then drag (`ReorderableDelayedDragStartListener`). One `ReorderableListView` per day inside a `DragBoundary`, so the drag stops at the day's first and last place. Vibration only at the start of the drag (Flutter has no simple "hit the edge" signal). Drag is off while a write saves. (Round 11 moved all of this to the person screen.)
 - Order inside a day (`compareInDay` in `ledger_entry.dart`): entries without `position` first, newest recorded first (so a new entry is on top and old data looks as before), then by `position`. "Oldest date" flips only the days. Search uses the same rule.
 - `reorderDay` sets positions 0..n-1 for the whole day in one save; refuses a list that is not exactly that day's entries of that person. A date change and a restore clear `position` (top of the day). Moving is not an edit (`updated_at` stays).
 - View model `reorderDay` shows the new order at once, saves through `_write` (Retry works); on failure it reloads the history. Success shows no snackbar (`runWithFeedback(done: null)`).
@@ -82,7 +95,7 @@ What was built:
 - Kinds: only `sent` (+amount) and `received` (-amount). Labels use the person's name: "I sent Rina" / "Rina sent me", "Rina owes you" / "You owe Rina". The 7 old kinds, `void`, `linked_id`, the Personal account, members, and the access map are gone.
 - Owner only: any other login gets access denied (local: `other@test.local`).
 - Main screen = the report: one line per person with the balance. "Add person". Categories and Recently deleted open from the settings gear.
-- Person screen: balance, "I sent X" / "X sent me", Settle up (replaced by Settle in round 6), latest 5 entries with ⋮ Edit / Remove, Full history.
+- Person screen: balance, "I sent X" / "X sent me", Settle up (replaced by Settle in round 6), latest 5 entries with ⋮ Edit / Remove, Full history (round 11: replaced by the full list on the person screen).
 - Edit in place (`updateTransaction`): keeps the ID, sets `updated_at`/`updated_by`. Same form as a new entry, title "Edit entry".
 - Categories: name only, trimmed, case-insensitive match, max 50 characters; entries store the name; optional ("No category"); no rename; sorted by `last_used_at` (set on add and on save with it). Settings → Categories page, and "New category" in the form. An edit may keep a deleted category, a new entry cannot pick one.
 - History: month picker; "By category" totals with You sent / X sent apart (named by size, then No category, then Deleted category); undated entries apart.
@@ -90,7 +103,7 @@ What was built:
 
 ## Next steps (wait for the user)
 
-1. The user checks round 10 (drag inside a day) in the browser (Ctrl+Shift+R once). The APK is from round 9; rebuild it if the user wants to try drag on the phone. Open questions: round 6 list above; merge on a taken category name.
+1. The user checks round 11 (one person screen with drag and paging) in the browser (Ctrl+Shift+R once). There is no APK now (deleted 2026-12-14); build one only when the user asks. Open questions: round 6 list above; merge on a taken category name.
 2. Google Sheet sync for real: needs the user's Apps Script. Plan: mirror every change, and restore on a new device. The user's "fourth step" from the round 8 list is for later.
 3. Dropped for now (the user may ask again): repeating entries, share a summary.
 4. Later phases: remote mode (Supabase), `server/` with the `ledger` function.

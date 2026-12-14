@@ -85,6 +85,14 @@ Total: 148 tests, `flutter analyze` clean.
 
 Total: 170 tests, `flutter analyze` clean.
 
+## Round 11 (2026-12-14): Full history merged into the person screen
+
+- [x] Person screen: period filter, totals by category, entries by day with drag, more days on scroll. `history_view.dart` → `widgets/history_sections.dart`.
+- [x] Tests: app flow "entries: whole days fill the page, more show on scroll" (40 extra days for Mom, seeded through `local.transactions` + `local.schema`); flow tests no longer open Full history.
+- [x] Web build. Old APK deleted (user's request).
+
+Total: 171 tests, `flutter analyze` clean.
+
 ## Section 4 checks (round 5 plan)
 
 | Check | Covered by |
@@ -109,6 +117,7 @@ Total: 170 tests, `flutter analyze` clean.
 | Totals, quick add, search, reports, Google Sheet page (round 8) | app_flow_test, repo test, view model test |
 | One name, one person (add, quick add, rename, restore); lost reply then Cancel; removed person in search/reports (round 9) | app_flow_test, repo test, view model test |
 | Hold and drag inside a day: stops at the day's edge, saved, new entry on top; wrong ID lists refused (round 10) | app_flow_test, repo test, view model test |
+| Person screen: whole days fill the page, more days on scroll (round 11) | app_flow_test |
 
 ## Browser check tools (scratchpad, may be gone)
 
