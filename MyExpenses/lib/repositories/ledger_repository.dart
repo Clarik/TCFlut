@@ -157,6 +157,9 @@ const maxCategoryLength = 50;
 /// The longest name of a person.
 const maxPersonNameLength = 100;
 
+/// The longest note, and the longest search text.
+const maxNoteLength = 500;
+
 /// Two people may not share a name. Names match without spaces at the ends
 /// and without upper or lower case: "Mom" and " mom" are the same name.
 String personNameKey(String name) => name.trim().toLowerCase();

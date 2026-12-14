@@ -4,6 +4,7 @@ import '../../models/category.dart';
 import '../../repositories/ledger_repository.dart';
 import '../../view_models/ledger_view_model.dart';
 import 'l10n.dart';
+import 'text_limit.dart';
 
 /// Asks for a category name and adds it to the list. Returns the category
 /// with the list's spelling, or null when the user cancelled.
@@ -111,6 +112,7 @@ class _CategoryDialogState extends State<_CategoryDialog> {
                 enabled: !busy,
                 autofocus: true,
                 maxLength: maxCategoryLength,
+                inputFormatters: const [Utf16LengthLimit(maxCategoryLength)],
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
                   labelText: l10n.categoryNameLabel,

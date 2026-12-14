@@ -5,13 +5,15 @@ import '../models/category.dart';
 import '../models/entry_kind.dart';
 import '../models/ledger_entry.dart';
 import '../models/tracked_account.dart';
-import '../repositories/ledger_repository.dart' show maxAmountMinor;
+import '../repositories/ledger_repository.dart'
+    show maxAmountMinor, maxNoteLength;
 import '../view_models/ledger_view_model.dart';
 import 'widgets/category_dialog.dart';
 import 'widgets/entry_labels.dart';
 import 'widgets/l10n.dart';
 import 'widgets/person_dialog.dart';
 import 'widgets/section_header.dart';
+import 'widgets/text_limit.dart';
 
 /// Opens the form filled with [entry]. Saving changes it in place.
 void openEditForm(
@@ -510,6 +512,10 @@ class _EntryFormViewState extends State<EntryFormView> {
                         enabled: !locked,
                         minLines: 1,
                         maxLines: 3,
+                        // The server refuses a longer note.
+                        inputFormatters: const [
+                          Utf16LengthLimit(maxNoteLength),
+                        ],
                         decoration: InputDecoration(
                           labelText: l10n.noteOptional,
                           border: const OutlineInputBorder(),

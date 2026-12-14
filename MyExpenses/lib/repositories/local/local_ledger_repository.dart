@@ -28,7 +28,7 @@ class LocalLedgerRepository implements LedgerRepository {
   /// Fixed namespace for record IDs made from (user ID, request ID).
   /// The server must use the same one.
   static const idNamespace = '2f6b1c9e-6a7d-4f0e-9b8a-3c5d7e1f4a62';
-  static const maxTextLength = 500;
+  static const maxTextLength = maxNoteLength;
 
   final LocalStore _store;
   final String? Function() _currentUserId;

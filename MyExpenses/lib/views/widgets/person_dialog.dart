@@ -1,10 +1,10 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/tracked_account.dart';
 import '../../repositories/ledger_repository.dart';
 import '../../view_models/ledger_view_model.dart';
 import 'l10n.dart';
+import 'text_limit.dart';
 
 /// Asks for a name and adds the person.
 Future<void> showAddPersonDialog(
@@ -128,8 +128,8 @@ class _PersonNameDialogState extends State<_PersonNameDialog> {
                   enabled: !saving && !canRetry,
                   autofocus: true,
                   textCapitalization: TextCapitalization.sentences,
-                  inputFormatters: [
-                    LengthLimitingTextInputFormatter(maxPersonNameLength),
+                  inputFormatters: const [
+                    Utf16LengthLimit(maxPersonNameLength),
                   ],
                   decoration: InputDecoration(
                     labelText: l10n.personNameLabel,

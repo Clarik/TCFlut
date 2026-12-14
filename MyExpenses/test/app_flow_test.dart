@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:my_expenses/app.dart';
 import 'package:my_expenses/app_themes.dart';
 import 'package:my_expenses/models/entry_kind.dart';
+import 'package:my_expenses/repositories/ledger_repository.dart' show maxNoteLength;
 import 'package:my_expenses/repositories/local/local_auth_repository.dart';
 import 'package:my_expenses/repositories/local/local_ledger_repository.dart';
 import 'package:my_expenses/repositories/local/local_store.dart';
@@ -1439,6 +1440,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Saved: You sent Budi, 700.'), findsOneWidget);
     expect(_onLine('Budi', 'Owes you 700'), findsOneWidget);
+  });
+
+  testWidgets('a long note stops at what the server takes, and saves', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '10');
+    // A pasted text longer than the limit is cut to it.
+    await tester.enterText(find.byKey(const Key('note')), 'x' * 600);
+    await tester.pump();
+    final note = tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(const Key('note')),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(note.controller!.text.length, maxNoteLength);
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+
+    // Saved, not refused: the form closed and the balance moved.
+    expect(find.byKey(const Key('save')), findsNothing);
+    expect(find.text('Owes you 400,010'), findsOneWidget);
   });
 }
 

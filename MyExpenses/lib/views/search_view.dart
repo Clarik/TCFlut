@@ -9,6 +9,7 @@ import 'widgets/entry_actions.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
 import 'widgets/section_header.dart';
+import 'widgets/text_limit.dart';
 
 /// Finds entries of every person by words and filters, with the totals of
 /// what it found.
@@ -247,12 +248,13 @@ class _SearchViewState extends State<SearchView> {
                       TextField(
                         key: const Key('search-text'),
                         controller: _text,
-                        maxLength: 500,
+                        inputFormatters: const [
+                          Utf16LengthLimit(maxNoteLength),
+                        ],
                         textInputAction: TextInputAction.search,
                         decoration: InputDecoration(
                           hintText: l10n.searchHint,
                           prefixIcon: const Icon(Icons.search),
-                          counterText: '',
                           border: const OutlineInputBorder(),
                           suffixIcon: search.text.isEmpty
                               ? null
