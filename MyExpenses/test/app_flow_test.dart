@@ -1142,8 +1142,8 @@ void main() {
     Finder inCard(String card, String text) =>
         find.descendant(of: find.byKey(Key(card)), matching: find.text(text));
     expect(inCard('report-totals', 'Everyone'), findsOneWidget);
-    expect(inCard('report-totals', 'You sent 925,000'), findsOneWidget);
-    expect(inCard('report-totals', 'You received 475,000'), findsOneWidget);
+    expect(_figure(tester, 'report-sent'), 'You sent 925,000');
+    expect(_figure(tester, 'report-received'), 'You received 475,000');
 
     // By month: the newest month with entries is shown first; a tap shows
     // another month.
@@ -1195,7 +1195,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(MenuItemButton, 'Last year'));
     await tester.pumpAndSettle();
-    expect(inCard('report-totals', 'You sent 0'), findsOneWidget);
+    expect(_figure(tester, 'report-sent'), 'You sent 0');
     // Months, categories, and balance: all empty.
     expect(find.text('No entries in this period.'), findsNWidgets(3));
     expect(find.byKey(const Key('month-detail')), findsNothing);
@@ -1878,6 +1878,14 @@ String _accountId(WidgetTester tester, String name) {
 }
 
 /// The color of the text [text].
+/// A reports figure as one line: its label, then its amount.
+String _figure(WidgetTester tester, String key) => tester
+    .widgetList<Text>(
+      find.descendant(of: find.byKey(Key(key)), matching: find.byType(Text)),
+    )
+    .map((t) => t.data)
+    .join(' ');
+
 Color? _textColor(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style?.color;
 

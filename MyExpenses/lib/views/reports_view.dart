@@ -180,13 +180,24 @@ class _ReportsViewState extends State<ReportsView> {
           key: const Key('report-totals'),
           title: personName ?? l10n.filterEveryone,
           children: [
-            Text(
-              l10n.youSentAmount(amounts.format(report.sentMinor)),
-              style: theme.textTheme.titleMedium,
-            ),
-            Text(
-              l10n.receivedAmount(amounts.format(report.receivedMinor)),
-              style: theme.textTheme.titleMedium,
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Figure(
+                  key: const Key('report-sent'),
+                  label: l10n.filterSentOnly,
+                  color: chartColors(context).sent,
+                  amount: amounts.format(report.sentMinor),
+                ),
+                const SizedBox(width: 16),
+                _Figure(
+                  key: const Key('report-received'),
+                  label: l10n.filterReceivedOnly,
+                  color: chartColors(context).received,
+                  amount: amounts.format(report.receivedMinor),
+                ),
+              ],
             ),
             if (undatedNote != null) ...[
               const SizedBox(height: 8),
@@ -280,6 +291,60 @@ class _ChartCard extends StatelessWidget {
             ...children,
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// One total of the period: a label with the chart's colour mark, and the
+/// figure set large, the way the main screen shows its totals.
+class _Figure extends StatelessWidget {
+  const _Figure({
+    super.key,
+    required this.label,
+    required this.color,
+    required this.amount,
+  });
+
+  final String label;
+  final Color color;
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(amount, style: theme.textTheme.headlineSmall),
+          ),
+        ],
       ),
     );
   }
