@@ -1736,7 +1736,69 @@ void main() {
     expect(find.byKey(const Key('save')), findsNothing);
     expect(find.text('Owes you 400,010'), findsOneWidget);
   });
+
+  testWidgets('entry form: the amount is ready to type, Enter saves', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    // From the person screen the person is known: the amount has the
+    // keyboard at once, and Done (Enter) saves.
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(_amountHasFocus(tester), isTrue);
+    tester.testTextInput.enterText('25');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('save')), findsNothing);
+    expect(find.text('Owes you 400,025'), findsOneWidget);
+
+    // Enter with no amount saves nothing and says why.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('save')), findsOneWidget);
+    expect(find.text('Owes you 400,025'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('close-form')));
+    await tester.pumpAndSettle();
+
+    // An edit does not open the keyboard: the person may change any field.
+    await tester.tap(find.text('25'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit entry'), findsOneWidget);
+    expect(_amountHasFocus(tester), isFalse);
+    await tester.tap(find.byKey(const Key('close-form')));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // A quick add asks who first; once picked, the amount is next.
+    await tester.tap(find.byKey(const Key('quick-add')));
+    await tester.pumpAndSettle();
+    expect(_amountHasFocus(tester), isFalse);
+    await tester.tap(find.byKey(const Key('person')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Dad'));
+    await tester.pumpAndSettle();
+    expect(_amountHasFocus(tester), isTrue);
+  });
 }
+
+/// Whether the entry form's amount field has the keyboard focus.
+bool _amountHasFocus(WidgetTester tester) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('amount')),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .focusNode
+    .hasFocus;
 
 /// Picks [from] to [to] in the date range popup, as a user would: the
 /// year, then the month, then the day, for each end. Then saves.
