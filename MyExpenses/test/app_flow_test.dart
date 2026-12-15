@@ -1062,7 +1062,7 @@ void main() {
     // Quick add: the form asks who the entry is with.
     await tester.tap(find.byKey(const Key('quick-add')));
     await tester.pumpAndSettle();
-    expect(find.text('Choose who this entry is with.'), findsOneWidget);
+    expect(find.text('Choose who this entry is with'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('amount')), '50000');
     await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();

@@ -198,11 +198,23 @@ class _TotalsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: theme.textTheme.bodySmall),
           Text(
-            amounts.format(amount),
-            key: key,
-            style: theme.textTheme.titleLarge?.copyWith(color: color),
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          // The two figures that matter most in the app, set large: the
+          // head of the ledger.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              amounts.format(amount),
+              key: key,
+              style: theme.textTheme.headlineMedium?.copyWith(color: color),
+            ),
           ),
         ],
       ),

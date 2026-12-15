@@ -23,7 +23,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsShowCentsHint =>
-      'Jika mati, nominal dibulatkan ke bawah ke angka bulat.';
+      'Jika mati, nominal dibulatkan ke bawah ke angka bulat';
 
   @override
   String get settingsData => 'Data Anda';
@@ -74,7 +74,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get signOut => 'Keluar';
 
   @override
-  String get signInSubtitle => 'Masuk untuk melihat catatan Anda.';
+  String get signInSubtitle => 'Masuk untuk melihat catatan Anda';
 
   @override
   String get emailLabel => 'Email';
@@ -148,7 +148,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get addPersonHint =>
-      'Orang yang Anda kirimi uang atau yang mengirimi Anda uang, misalnya Ibu.';
+      'Orang yang Anda kirimi uang atau yang mengirimi Anda uang, misalnya Ibu';
 
   @override
   String get personNameLabel => 'Nama';
@@ -322,8 +322,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get newCategory => 'Kategori baru';
 
   @override
-  String get newCategoryHint =>
-      'Misalnya Belanja, Tagihan, atau Bayar kembali.';
+  String get newCategoryHint => 'Misalnya Belanja, Tagihan, atau Bayar kembali';
 
   @override
   String get categoryNameLabel => 'Nama';
@@ -404,7 +403,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get reorderTip =>
-      'Tahan transaksi untuk memindahkannya di hari yang sama.';
+      'Tahan transaksi untuk memindahkannya di hari yang sama';
 
   @override
   String get dateRange => 'Rentang tanggal…';
@@ -633,7 +632,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get kindReceivedGeneric => 'Mereka kirim ke saya';
 
   @override
-  String get choosePersonFirst => 'Pilih dengan siapa transaksi ini.';
+  String get choosePersonFirst => 'Pilih dengan siapa transaksi ini';
 
   @override
   String entrySaved(String title, String amount) {
@@ -690,16 +689,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get chartNetBalanceHint =>
-      'Utang orang kepada Anda dikurangi utang Anda.';
+      'Utang orang kepada Anda dikurangi utang Anda';
 
   @override
   String get chartNoData => 'Tidak ada transaksi pada periode ini.';
 
   @override
-  String get chartTapBars => 'Ketuk bulan untuk melihat jumlahnya.';
+  String get chartTapBars => 'Ketuk bulan untuk melihat jumlahnya';
 
   @override
-  String get chartTapLine => 'Ketuk grafik untuk melihat saldo pada hari itu.';
+  String get chartTapLine => 'Ketuk grafik untuk melihat saldo pada hari itu';
 
   @override
   String netOwedToYou(String amount) {

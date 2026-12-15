@@ -23,7 +23,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsShowCentsHint =>
-      'When off, amounts are rounded down to whole numbers.';
+      'When off, amounts are rounded down to whole numbers';
 
   @override
   String get settingsData => 'Your data';
@@ -74,7 +74,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
-  String get signInSubtitle => 'Sign in to see your records.';
+  String get signInSubtitle => 'Sign in to see your records';
 
   @override
   String get emailLabel => 'Email';
@@ -148,7 +148,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addPersonHint =>
-      'Someone you send money to or get money from, such as Mom.';
+      'Someone you send money to or get money from, such as Mom';
 
   @override
   String get personNameLabel => 'Name';
@@ -321,7 +321,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newCategory => 'New category';
 
   @override
-  String get newCategoryHint => 'Such as Groceries, Bills, or Pay back.';
+  String get newCategoryHint => 'Such as Groceries, Bills, or Pay back';
 
   @override
   String get categoryNameLabel => 'Name';
@@ -400,7 +400,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortOldestDate => 'Oldest date first';
 
   @override
-  String get reorderTip => 'Hold an entry to move it within its day.';
+  String get reorderTip => 'Hold an entry to move it within its day';
 
   @override
   String get dateRange => 'Date range…';
@@ -635,7 +635,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kindReceivedGeneric => 'They sent me';
 
   @override
-  String get choosePersonFirst => 'Choose who this entry is with.';
+  String get choosePersonFirst => 'Choose who this entry is with';
 
   @override
   String entrySaved(String title, String amount) {
@@ -693,16 +693,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chartNetBalance => 'Net balance over time';
 
   @override
-  String get chartNetBalanceHint => 'What people owe you minus what you owe.';
+  String get chartNetBalanceHint => 'What people owe you minus what you owe';
 
   @override
   String get chartNoData => 'No entries in this period.';
 
   @override
-  String get chartTapBars => 'Tap a month to see its amounts.';
+  String get chartTapBars => 'Tap a month to see its amounts';
 
   @override
-  String get chartTapLine => 'Tap the chart to see the balance on a day.';
+  String get chartTapLine => 'Tap the chart to see the balance on a day';
 
   @override
   String netOwedToYou(String amount) {

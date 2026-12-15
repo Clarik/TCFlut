@@ -125,7 +125,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsShowCentsHint.
   ///
   /// In en, this message translates to:
-  /// **'When off, amounts are rounded down to whole numbers.'**
+  /// **'When off, amounts are rounded down to whole numbers'**
   String get settingsShowCentsHint;
 
   /// No description provided for @settingsData.
@@ -227,7 +227,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to see your records.'**
+  /// **'Sign in to see your records'**
   String get signInSubtitle;
 
   /// No description provided for @emailLabel.
@@ -359,7 +359,7 @@ abstract class AppLocalizations {
   /// No description provided for @addPersonHint.
   ///
   /// In en, this message translates to:
-  /// **'Someone you send money to or get money from, such as Mom.'**
+  /// **'Someone you send money to or get money from, such as Mom'**
   String get addPersonHint;
 
   /// No description provided for @personNameLabel.
@@ -653,7 +653,7 @@ abstract class AppLocalizations {
   /// No description provided for @newCategoryHint.
   ///
   /// In en, this message translates to:
-  /// **'Such as Groceries, Bills, or Pay back.'**
+  /// **'Such as Groceries, Bills, or Pay back'**
   String get newCategoryHint;
 
   /// No description provided for @categoryNameLabel.
@@ -791,7 +791,7 @@ abstract class AppLocalizations {
   /// No description provided for @reorderTip.
   ///
   /// In en, this message translates to:
-  /// **'Hold an entry to move it within its day.'**
+  /// **'Hold an entry to move it within its day'**
   String get reorderTip;
 
   /// No description provided for @dateRange.
@@ -1163,7 +1163,7 @@ abstract class AppLocalizations {
   /// No description provided for @choosePersonFirst.
   ///
   /// In en, this message translates to:
-  /// **'Choose who this entry is with.'**
+  /// **'Choose who this entry is with'**
   String get choosePersonFirst;
 
   /// No description provided for @entrySaved.
@@ -1241,7 +1241,7 @@ abstract class AppLocalizations {
   /// No description provided for @chartNetBalanceHint.
   ///
   /// In en, this message translates to:
-  /// **'What people owe you minus what you owe.'**
+  /// **'What people owe you minus what you owe'**
   String get chartNetBalanceHint;
 
   /// No description provided for @chartNoData.
@@ -1253,13 +1253,13 @@ abstract class AppLocalizations {
   /// No description provided for @chartTapBars.
   ///
   /// In en, this message translates to:
-  /// **'Tap a month to see its amounts.'**
+  /// **'Tap a month to see its amounts'**
   String get chartTapBars;
 
   /// No description provided for @chartTapLine.
   ///
   /// In en, this message translates to:
-  /// **'Tap the chart to see the balance on a day.'**
+  /// **'Tap the chart to see the balance on a day'**
   String get chartTapLine;
 
   /// No description provided for @netOwedToYou.
