@@ -157,6 +157,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get nameRequired => 'Masukkan nama.';
 
   @override
+  String get rangeTitle => 'Pilih tanggal';
+
+  @override
+  String get rangeTapLastDay => 'Sekarang ketuk hari terakhir';
+
+  @override
+  String get rangeChooseMonth => 'Pilih bulan';
+
+  @override
+  String get rangeChooseYear => 'Pilih tahun';
+
+  @override
   String get addPersonRetryNote =>
       'Coba lagi mengirim permintaan yang sama. Orang ini hanya ditambahkan sekali.';
 

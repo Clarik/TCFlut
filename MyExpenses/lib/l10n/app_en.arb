@@ -62,6 +62,10 @@
   "addPersonHint": "Someone you send money to or get money from, such as Mom.",
   "personNameLabel": "Name",
   "nameRequired": "Enter a name.",
+  "rangeTitle": "Choose dates",
+  "rangeTapLastDay": "Now tap the last day",
+  "rangeChooseMonth": "Choose the month",
+  "rangeChooseYear": "Choose the year",
   "addPersonRetryNote": "Retry sends the same request. The person is added only once.",
 
   "testToolsTooltip": "Local test tools",

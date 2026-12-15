@@ -51,6 +51,10 @@
   "addPersonHint": "Orang yang Anda kirimi uang atau yang mengirimi Anda uang, misalnya Ibu.",
   "personNameLabel": "Nama",
   "nameRequired": "Masukkan nama.",
+  "rangeTitle": "Pilih tanggal",
+  "rangeTapLastDay": "Sekarang ketuk hari terakhir",
+  "rangeChooseMonth": "Pilih bulan",
+  "rangeChooseYear": "Pilih tahun",
   "addPersonRetryNote": "Coba lagi mengirim permintaan yang sama. Orang ini hanya ditambahkan sekali.",
 
   "testToolsTooltip": "Alat uji lokal",

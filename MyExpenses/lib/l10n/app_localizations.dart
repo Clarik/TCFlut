@@ -374,6 +374,30 @@ abstract class AppLocalizations {
   /// **'Enter a name.'**
   String get nameRequired;
 
+  /// No description provided for @rangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get rangeTitle;
+
+  /// No description provided for @rangeTapLastDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Now tap the last day'**
+  String get rangeTapLastDay;
+
+  /// No description provided for @rangeChooseMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the month'**
+  String get rangeChooseMonth;
+
+  /// No description provided for @rangeChooseYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the year'**
+  String get rangeChooseYear;
+
   /// No description provided for @addPersonRetryNote.
   ///
   /// In en, this message translates to:

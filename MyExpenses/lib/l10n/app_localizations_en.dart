@@ -157,6 +157,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nameRequired => 'Enter a name.';
 
   @override
+  String get rangeTitle => 'Choose dates';
+
+  @override
+  String get rangeTapLastDay => 'Now tap the last day';
+
+  @override
+  String get rangeChooseMonth => 'Choose the month';
+
+  @override
+  String get rangeChooseYear => 'Choose the year';
+
+  @override
   String get addPersonRetryNote =>
       'Retry sends the same request. The person is added only once.';
 

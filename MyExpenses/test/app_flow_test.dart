@@ -9,7 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:my_expenses/app.dart';
 import 'package:my_expenses/app_themes.dart';
 import 'package:my_expenses/models/entry_kind.dart';
-import 'package:my_expenses/repositories/ledger_repository.dart' show maxNoteLength;
+import 'package:my_expenses/repositories/ledger_repository.dart'
+    show maxNoteLength;
 import 'package:my_expenses/repositories/local/local_auth_repository.dart';
 import 'package:my_expenses/repositories/local/local_ledger_repository.dart';
 import 'package:my_expenses/repositories/local/local_store.dart';
@@ -756,18 +757,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Date range…').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Switch to input'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Start Date'),
-      '11/1/2026',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'End Date'),
-      '11/10/2026',
-    );
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await _pickRange(tester, DateTime(2026, 11, 1), DateTime(2026, 11, 10));
     expect(find.text('Entries from 1 Nov 2026 to 10 Nov 2026'), findsOneWidget);
     expect(find.text('1 Nov 2026 – 10 Nov 2026'), findsOneWidget);
     expect(find.text('500,000'), findsOneWidget);
@@ -842,18 +832,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Date range…').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Switch to input'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Start Date'),
-      '1/1/2000',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'End Date'),
-      '12/31/2030',
-    );
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await _pickRange(tester, DateTime(2000), DateTime(2030, 12, 31));
     expect(find.text('Entries from 1 Jan 2000 to 31 Dec 2030'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('sort')));
     await tester.pumpAndSettle();
@@ -920,7 +899,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rentang tanggal…').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(CloseButton));
+    // The popup fits the phone in Indonesian, then Batal closes it.
+    expect(find.text('Pilih tanggal'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('range-cancel')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('sort')));
     await tester.pumpAndSettle();
@@ -1550,15 +1531,48 @@ void main() {
     await tester.tap(find.text('Date range…').last);
     await tester.pumpAndSettle();
     // Card size, not the whole screen (1000 x 2400 here).
-    final picker = tester.getSize(find.byType(DateRangePickerDialog));
-    expect(picker.width, lessThanOrEqualTo(400));
-    expect(picker.height, lessThanOrEqualTo(600));
+    final popup = find.byKey(const Key('range-popup'));
+    expect(tester.getSize(popup).width, lessThanOrEqualTo(400));
+    expect(tester.getSize(popup).height, lessThanOrEqualTo(600));
 
     // A tap outside closes it; the period stays "All months".
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
-    expect(find.byType(DateRangePickerDialog), findsNothing);
+    expect(find.byKey(const Key('range-save')), findsNothing);
     expect(find.text('Entries'), findsOneWidget);
+
+    // The year opens the years, a year opens its months, a month its days.
+    await tester.tap(find.byKey(const Key('month')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Date range…').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('range-year')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('year-2025')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('year-2025')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('month-1')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('month-3')));
+    await tester.pumpAndSettle();
+    expect(find.text('March'), findsOneWidget);
+    expect(find.text('2025'), findsOneWidget);
+
+    // First tap the 12th, then the 3rd: the earlier day becomes the start.
+    await tester.tap(find.byKey(const Key('day-2025-03-12')));
+    await tester.pumpAndSettle();
+    expect(find.text('Now tap the last day'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('day-2025-03-03')));
+    await tester.pumpAndSettle();
+    expect(_keyText(tester, 'range-chosen'), '3 Mar 2025 – 12 Mar 2025');
+
+    // The arrows move one month.
+    await tester.tap(find.byKey(const Key('range-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('April'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('range-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Entries from 3 Mar 2025 to 12 Mar 2025'), findsOneWidget);
   });
 
   testWidgets('entries: money out is red with "−", money in green with "+"', (
@@ -1579,10 +1593,9 @@ void main() {
     String signOf(String amount) => tester
         .widgetList<Text>(
           find.descendant(
-            of: find.ancestor(
-              of: find.text(amount),
-              matching: find.byType(Row),
-            ).first,
+            of: find
+                .ancestor(of: find.text(amount), matching: find.byType(Row))
+                .first,
             matching: find.byType(Text),
           ),
         )
@@ -1620,6 +1633,25 @@ void main() {
     expect(find.byKey(const Key('save')), findsNothing);
     expect(find.text('Owes you 400,010'), findsOneWidget);
   });
+}
+
+/// Picks [from] to [to] in the date range popup, as a user would: the
+/// year, then the month, then the day, for each end. Then saves.
+Future<void> _pickRange(WidgetTester tester, DateTime from, DateTime to) async {
+  for (final day in [from, to]) {
+    await tester.tap(find.byKey(const Key('range-year')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(Key('year-${day.year}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('year-${day.year}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('month-${day.month}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('day-${toIsoDate(day)}')));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byKey(const Key('range-save')));
+  await tester.pumpAndSettle();
 }
 
 /// The text of the [Text] widget with the key [key].
