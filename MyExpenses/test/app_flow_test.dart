@@ -136,7 +136,17 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Settled'), findsNWidgets(2));
-    await tester.tap(find.byTooltip('Sign out'));
+    // Sign out is in Settings (not next to the gear), with the account
+    // shown, and asks first: Cancel keeps you signed in.
+    expect(find.byTooltip('Sign out'), findsNothing);
+    await _openSignOut(tester);
+    expect(find.text('owner@test.local'), findsNothing); // settings closed
+    expect(find.text('Sign out?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kim'), findsOneWidget);
+    await _openSignOut(tester);
+    await tester.tap(find.byKey(const Key('confirm-sign-out')));
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Kim'), findsNothing);
@@ -236,7 +246,10 @@ void main() {
     await tester.tap(find.text('Rina'));
     await tester.pumpAndSettle();
     expect(find.text('You sent Rina · Deleted category'), findsOneWidget);
-    await _openMenu(tester, '300', 'Edit this entry');
+    // A tap on the entry itself opens it for editing (no menu needed).
+    await tester.tap(find.text('You sent Rina · Deleted category'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit entry'), findsOneWidget);
     expect(_category(tester), 'Food');
     expect(
       find.descendant(
@@ -1265,9 +1278,22 @@ void main() {
     expect(_keyText(tester, 'total-owed-to-you'), '700,000');
     expect(_onLine('Dad', 'Owes you 300,000'), findsOneWidget);
 
-    // Search: with no words or filters, every entry of every person.
+    // Search: with no words or filters, every entry of every person. The
+    // search box has the keyboard at once.
     await tester.tap(find.byKey(const Key('open-search')));
     await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(const Key('search-text')),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .focusNode
+          .hasFocus,
+      isTrue,
+    );
     expect(
       _keyText(tester, 'search-summary'),
       '8 entries · You sent 975,000 · You received 475,000',
@@ -1915,7 +1941,81 @@ void main() {
     expect(find.byKey(const Key('save')), findsNothing);
     expect(find.text('Owes you 400,010'), findsOneWidget);
   });
+
+  testWidgets('entry form: the amount is ready to type, Enter saves', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    // From the person screen the person is known: the amount has the
+    // keyboard at once, and Done (Enter) saves.
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(_amountHasFocus(tester), isTrue);
+    tester.testTextInput.enterText('25');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('save')), findsNothing);
+    expect(find.text('Owes you 400,025'), findsOneWidget);
+
+    // Enter with no amount saves nothing and says why.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('save')), findsOneWidget);
+    expect(find.text('Owes you 400,025'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('close-form')));
+    await tester.pumpAndSettle();
+
+    // An edit does not open the keyboard: the person may change any field.
+    await tester.tap(find.text('25'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit entry'), findsOneWidget);
+    expect(_amountHasFocus(tester), isFalse);
+    await tester.tap(find.byKey(const Key('close-form')));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // A quick add asks who first; once picked, the amount is next.
+    await tester.tap(find.byKey(const Key('quick-add')));
+    await tester.pumpAndSettle();
+    expect(_amountHasFocus(tester), isFalse);
+    await tester.tap(find.byKey(const Key('person')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Dad'));
+    await tester.pumpAndSettle();
+    expect(_amountHasFocus(tester), isTrue);
+  });
 }
+
+/// Opens Settings, checks the signed-in account shows, and taps Sign out:
+/// the question shows.
+Future<void> _openSignOut(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('settings')));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(const Key('sign-out')));
+  await tester.pumpAndSettle();
+  expect(find.text('owner@test.local'), findsOneWidget);
+  await tester.tap(find.byKey(const Key('sign-out')));
+  await tester.pumpAndSettle();
+}
+
+/// Whether the entry form's amount field has the keyboard focus.
+bool _amountHasFocus(WidgetTester tester) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('amount')),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .focusNode
+    .hasFocus;
 
 /// Picks [from] to [to] in the date range popup, as a user would: the
 /// year, then the month, then the day, for each end. Then saves.

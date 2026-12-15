@@ -224,6 +224,24 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get signOut;
 
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @signOutQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get signOutQuestion;
+
+  /// No description provided for @signOutNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your records stay saved. Sign in again to see them.'**
+  String get signOutNote;
+
   /// No description provided for @signInSubtitle.
   ///
   /// In en, this message translates to:

@@ -53,11 +53,13 @@ class DashboardView extends StatelessWidget {
                 icon: const Icon(Icons.search),
                 onPressed: () => _push(context, SearchView(ledger: ledger)),
               ),
-              SettingsButton(settings: settings, ledger: ledger),
-              IconButton(
-                tooltip: l10n.signOut,
-                icon: const Icon(Icons.logout),
-                onPressed: auth.signOut,
+              // Sign out is inside Settings, with a question first: here,
+              // next to the gear, one slip of the thumb signed you out.
+              SettingsButton(
+                settings: settings,
+                ledger: ledger,
+                signedInAs: auth.user?.email,
+                onSignOut: auth.signOut,
               ),
             ],
           ),

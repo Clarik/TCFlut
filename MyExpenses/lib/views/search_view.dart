@@ -266,6 +266,8 @@ class _SearchViewState extends State<SearchView> {
                       TextField(
                         key: const Key('search-text'),
                         controller: _text,
+                        // You open Search to type: the keyboard is ready.
+                        autofocus: true,
                         inputFormatters: const [
                           Utf16LengthLimit(maxNoteLength),
                         ],

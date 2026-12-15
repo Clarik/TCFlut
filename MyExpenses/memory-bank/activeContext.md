@@ -1,6 +1,6 @@
 # Active context
 
-Last update: 2026-12-16 (round 17).
+Last update: 2026-12-16 (round 19).
 
 ## Now
 
@@ -14,6 +14,7 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
 - Round 10 (2026-12-08, commit `080f7b4`): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests.
+- Round 18 (2026-12-16, branch `overnight-review-2026-12-15`): UX pass, 4 commits (`b871ce9`..`8335ed5`): tap an entry to edit, entry form ready to type + Enter saves, Sign out in Settings with a question, Search box focused. 185 tests. See below.
 - Round 17 (2026-12-16, QA review, branch `qa-review-2026-12-16` from `f4ee2e7`, in its own worktree `/home/clarik/workspace/TCFlut-qa`, not merged): `PJ/QA_Test_Suite.md`, 4 fixes. 190 tests. See "Round 17" below.
 - Round 16 (2026-12-16, same branch): second unslop pass, 5 commits (`3c5ffdf`..`0978724`). 184 tests. See below.
 - Round 13–15 (2026-12-16, same branch): popups, entry colors, Show menu, year/month calendar, Settled mark, one menu field for all dropdowns, settings panels as popups. 184 tests. See below.
@@ -21,6 +22,17 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 18: UX pass (built, on `overnight-review-2026-12-15`)
+
+The user's words: "I want to improve the ui ux of TCFlut for the best user experience, since I dont have time to setup the google sheet sync"; then "I think there're already branch for it, please use that branch instead" (the UI branch `overnight-review-2026-12-15` in the main folder, not a new branch or worktree). The look (rounds 12–16) was kept; this pass fixed flow and friction. The QA branch `qa-review-2026-12-16` (round 17) is not merged into this one.
+
+- `b871ce9`: a tap on an entry opens Edit (person screen, Search); ⋮ stays. `EntryTile` uses `onTap: onEdit`, so Recently deleted (no `onEdit`) stays untappable. Hold and drag still work.
+- `63ee7df`: entry form: Amount has `autofocus` for a new entry with a known person; a quick add focuses Amount after a person is picked (post-frame, so the closing menu does not take the focus back; not if an amount is typed). `TextInputAction.done` + `onFieldSubmitted` saves. An edit focuses nothing. Test "entry form: the amount is ready to type, Enter saves", helper `_amountHasFocus`.
+- `ebf57f4`: Sign out left the top bar (it sat next to the gear, one tap, no question). `SettingsButton` takes `signedInAs` and `onSignOut`; Settings ends with "Account" / "Akun": the email, then Sign out (key `sign-out`) → "Sign out?" with Cancel / Sign out (`confirm-sign-out`). Only the main screen passes them; sign-in and no-access are unchanged. Test helper `_openSignOut`.
+- `8335ed5`: Search box `autofocus`.
+- Checked in Chrome at 412 (release build, port 8097): Settings bottom, the question, tap-to-edit, type then Enter saves.
+- Suggested, not done (ask the user): the date field's ✕ makes an entry undated with one tap, next to Change (undated entries hide under any month filter): maybe a "Today / Yesterday" choice and the clear in the date popup instead; a one-tap Settle on every main row (has Undo for 8 s) could ask first or move to the person screen only.
 
 ## Round 17: QA review and fixes (built, own branch)
 

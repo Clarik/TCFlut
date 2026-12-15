@@ -69,6 +69,7 @@ class _EntryFormViewState extends State<EntryFormView> {
 
   final _formKey = GlobalKey<FormState>();
   late final _amount = TextEditingController();
+  final _amountFocus = FocusNode();
   late final _detail = TextEditingController(
     text: widget.editing?.detail ?? '',
   );
@@ -125,6 +126,7 @@ class _EntryFormViewState extends State<EntryFormView> {
   @override
   void dispose() {
     _amount.dispose();
+    _amountFocus.dispose();
     _detail.dispose();
     super.dispose();
   }
@@ -154,7 +156,18 @@ class _EntryFormViewState extends State<EntryFormView> {
         _accountId = added.single;
         _personMissing = false;
       });
+      _focusAmount();
     }
+  }
+
+  /// After the person is chosen, the amount is next: the keyboard opens
+  /// there, unless an amount is typed already.
+  void _focusAmount() {
+    // After the frame: the person menu is closing and must not take the
+    // focus back.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _amount.text.isEmpty) _amountFocus.requestFocus();
+    });
   }
 
   /// The chosen category as the list spells it now. A name that is not in
@@ -269,10 +282,13 @@ class _EntryFormViewState extends State<EntryFormView> {
       ],
       onSelected: locked
           ? null
-          : (id) => setState(() {
-              _accountId = id;
-              _personMissing = false;
-            }),
+          : (id) {
+              setState(() {
+                _accountId = id;
+                _personMissing = false;
+              });
+              _focusAmount();
+            },
       trailing: TextButton.icon(
         key: const Key('new-person'),
         onPressed: locked ? null : _newPerson,
@@ -397,7 +413,20 @@ class _EntryFormViewState extends State<EntryFormView> {
                                 return TextFormField(
                                   key: const Key('amount'),
                                   controller: _amount,
+                                  focusNode: _amountFocus,
+                                  // A new entry for a known person starts
+                                  // here: the amount is the one thing left
+                                  // to type. An edit and a quick add with no
+                                  // person yet do not open the keyboard.
+                                  autofocus:
+                                      widget.editing == null &&
+                                      _accountId != null,
                                   enabled: !locked,
+                                  // Enter (or Done on the phone) saves.
+                                  textInputAction: TextInputAction.done,
+                                  onFieldSubmitted: (_) {
+                                    if (!locked) _save();
+                                  },
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
                                         decimal: true,

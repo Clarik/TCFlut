@@ -22,6 +22,9 @@
   "discard": "Discard",
   "add": "Add",
   "signOut": "Sign out",
+  "settingsAccount": "Account",
+  "signOutQuestion": "Sign out?",
+  "signOutNote": "Your records stay saved. Sign in again to see them.",
 
   "signInSubtitle": "Sign in to see your records",
   "emailLabel": "Email",
