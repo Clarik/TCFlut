@@ -17,13 +17,26 @@ class SettleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
     return Tooltip(
       message: l10n.settleTooltip,
-      child: FilledButton.tonalIcon(
+      // Quiet: a hairline and the text colour. It sits on every row with
+      // a balance, so a filled button there outshouts the amounts.
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.onSurface,
+          side: BorderSide(color: colors.outlineVariant),
+          minimumSize: const Size(48, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+        ),
         onPressed: ledger.saving
             ? null
             : () => settleBalance(context, ledger, summary),
-        icon: const Icon(Icons.handshake_outlined),
+        icon: Icon(
+          Icons.handshake_outlined,
+          size: 18,
+          color: colors.onSurfaceVariant,
+        ),
         label: Text(l10n.settle),
       ),
     );

@@ -849,6 +849,10 @@ void main() {
 
     // A 100-letter name, the longest allowed.
     final longName = 'Bartholomew ' * 8 + 'Kim';
+    // Add person is the last line of the people card: scroll it out from
+    // under the New entry button.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('add-person')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('account-name')), longName);
@@ -1122,7 +1126,7 @@ void main() {
     // Quick add: the form asks who the entry is with.
     await tester.tap(find.byKey(const Key('quick-add')));
     await tester.pumpAndSettle();
-    expect(find.text('Choose who this entry is with.'), findsOneWidget);
+    expect(find.text('Choose who this entry is with'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('amount')), '50000');
     await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();
@@ -1198,8 +1202,8 @@ void main() {
     Finder inCard(String card, String text) =>
         find.descendant(of: find.byKey(Key(card)), matching: find.text(text));
     expect(inCard('report-totals', 'Everyone'), findsOneWidget);
-    expect(inCard('report-totals', 'You sent 925,000'), findsOneWidget);
-    expect(inCard('report-totals', 'You received 475,000'), findsOneWidget);
+    expect(_figure(tester, 'report-sent'), 'You sent 925,000');
+    expect(_figure(tester, 'report-received'), 'You received 475,000');
 
     // By month: the newest month with entries is shown first; a tap shows
     // another month.
@@ -1251,7 +1255,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(MenuItemButton, 'Last year'));
     await tester.pumpAndSettle();
-    expect(inCard('report-totals', 'You sent 0'), findsOneWidget);
+    expect(_figure(tester, 'report-sent'), 'You sent 0');
     // Months, categories, and balance: all empty.
     expect(find.text('No entries in this period.'), findsNWidgets(3));
     expect(find.byKey(const Key('month-detail')), findsNothing);
@@ -1934,6 +1938,14 @@ String _accountId(WidgetTester tester, String name) {
 }
 
 /// The color of the text [text].
+/// A reports figure as one line: its label, then its amount.
+String _figure(WidgetTester tester, String key) => tester
+    .widgetList<Text>(
+      find.descendant(of: find.byKey(Key(key)), matching: find.byType(Text)),
+    )
+    .map((t) => t.data)
+    .join(' ');
+
 Color? _textColor(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style?.color;
 

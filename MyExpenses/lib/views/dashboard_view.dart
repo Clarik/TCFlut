@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/account_summary.dart';
 import '../repositories/local/local_test_tools.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/ledger_view_model.dart';
@@ -60,40 +61,23 @@ class DashboardView extends StatelessWidget {
               ),
             ],
           ),
-          floatingActionButton: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              FloatingActionButton.extended(
-                key: const Key('add-person'),
-                heroTag: 'add-person',
-                backgroundColor: Theme.of(context)
-                    .colorScheme
-                    .secondaryContainer,
-                foregroundColor: Theme.of(context)
-                    .colorScheme
-                    .onSecondaryContainer,
-                onPressed: () => showAddPersonDialog(context, ledger),
-                icon: const Icon(Icons.person_add_alt),
-                label: Text(l10n.addPerson),
-              ),
-              const SizedBox(height: 12),
-              FloatingActionButton.extended(
-                key: const Key('quick-add'),
-                heroTag: 'quick-add',
-                onPressed: () => openQuickAdd(context, ledger),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.newEntryTitle),
-              ),
-            ],
+          // One floating button: the main action. Add person is the last
+          // line of the people card.
+          floatingActionButton: FloatingActionButton.extended(
+            key: const Key('quick-add'),
+            heroTag: 'quick-add',
+            onPressed: () => openQuickAdd(context, ledger),
+            icon: const Icon(Icons.add),
+            label: Text(l10n.newEntryTitle),
           ),
+          floatingActionButtonLocation: const _PageEndFloat(),
           body: list == null
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
                   onRefresh: ledger.loadAccounts,
                   child: ListView(
-                    // Room for the two buttons at the bottom.
-                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 168),
+                    // Room for the button at the bottom.
+                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 96),
                     children: [
                       PageWidth(
                         child: Column(
@@ -120,39 +104,7 @@ class DashboardView extends StatelessWidget {
                                 padding: const EdgeInsets.all(16),
                                 child: Text(l10n.noPeople),
                               ),
-                            for (final s in list.accounts)
-                              Card(
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 4,
-                                ),
-                                child: ListTile(
-                                  key: ValueKey('account-${s.account.id}'),
-                                  leading: PersonAvatar(
-                                    name: s.account.displayName,
-                                  ),
-                                  title: Text(s.account.displayName),
-                                  // The name is the title, so the
-                                  // balance does not repeat it.
-                                  subtitle: BalanceLabel(
-                                    balanceMinor: s.balanceMinor,
-                                  ),
-                                  trailing: s.balanceMinor == 0
-                                      ? const Icon(Icons.chevron_right)
-                                      : SettleButton(
-                                          key: ValueKey(
-                                            'settle-${s.account.id}',
-                                          ),
-                                          ledger: ledger,
-                                          summary: s,
-                                        ),
-                                  onTap: () => openAccount(
-                                    context,
-                                    ledger,
-                                    s.account.id,
-                                  ),
-                                ),
-                              ),
+                            _PeopleCard(ledger: ledger, people: list.accounts),
                           ],
                         ),
                       ),
@@ -180,6 +132,84 @@ void openAccount(
   );
 }
 
+/// The usual bottom-right place, but on a wide screen it stays at the right
+/// edge of the page column (720 wide, cards inset 16) instead of the far
+/// corner of the window.
+class _PageEndFloat extends FloatingActionButtonLocation {
+  const _PageEndFloat();
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry geometry) {
+    final corner = FloatingActionButtonLocation.endFloat.getOffset(geometry);
+    final width = geometry.scaffoldSize.width;
+    if (width <= 720) return corner;
+    final pageRight = (width + 720) / 2 - 16;
+    return Offset(
+      pageRight - geometry.floatingActionButtonSize.width,
+      corner.dy,
+    );
+  }
+}
+
+/// Everyone, one line each, on one card like a page of a ledger. The last
+/// line adds a person.
+class _PeopleCard extends StatelessWidget {
+  const _PeopleCard({required this.ledger, required this.people});
+
+  final LedgerViewModel ledger;
+  final List<AccountSummary> people;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    // A hairline between people, from the start of the names: 16 padding,
+    // the 40 avatar, a 12 gap.
+    final rule = Divider(height: 1, indent: 68, color: colors.outlineVariant);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final s in people) ...[
+            ListTile(
+              key: ValueKey('account-${s.account.id}'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              horizontalTitleGap: 12,
+              leading: PersonAvatar(name: s.account.displayName),
+              title: Text(s.account.displayName),
+              // The name is the title, so the balance does not repeat it.
+              subtitle: BalanceLabel(balanceMinor: s.balanceMinor),
+              trailing: s.balanceMinor == 0
+                  ? Icon(Icons.chevron_right, color: colors.onSurfaceVariant)
+                  : SettleButton(
+                      key: ValueKey('settle-${s.account.id}'),
+                      ledger: ledger,
+                      summary: s,
+                    ),
+              onTap: () => openAccount(context, ledger, s.account.id),
+            ),
+            rule,
+          ],
+          ListTile(
+            key: const Key('add-person'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            horizontalTitleGap: 12,
+            leading: SizedBox(
+              width: 40,
+              child: Icon(Icons.person_add_alt, color: colors.primary),
+            ),
+            title: Text(
+              context.l10n.addPerson,
+              style: TextStyle(color: colors.primary),
+            ),
+            onTap: () => showAddPersonDialog(context, ledger),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// "People owe you …" and "You owe …" for everyone together, with the
 /// way to the reports.
 class _TotalsCard extends StatelessWidget {
@@ -198,24 +228,36 @@ class _TotalsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: theme.textTheme.bodySmall),
           Text(
-            amounts.format(amount),
-            key: key,
-            style: theme.textTheme.titleLarge?.copyWith(color: color),
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          // The two figures that matter most in the app, set large: the
+          // head of the ledger.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              amounts.format(amount),
+              key: key,
+              style: theme.textTheme.headlineMedium?.copyWith(color: color),
+            ),
           ),
         ],
       ),
     );
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      color: colors.surfaceContainerHigh,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 total(
@@ -226,7 +268,7 @@ class _TotalsCard extends StatelessWidget {
                       : colors.onSurface,
                   const Key('total-owed-to-you'),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 16),
                 total(
                   l10n.totalsYouOwe,
                   list.youOweMinor,
@@ -237,17 +279,40 @@ class _TotalsCard extends StatelessWidget {
                 ),
               ],
             ),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                key: const Key('open-reports'),
-                onPressed: onReports,
-                icon: const Icon(Icons.bar_chart),
-                label: Text(l10n.openReports),
+          ),
+          // The way to the reports is the card's last line, like the foot
+          // of a ledger page.
+          Divider(height: 1, color: colors.outlineVariant),
+          InkWell(
+            key: const Key('open-reports'),
+            onTap: onReports,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  children: [
+                    Icon(Icons.bar_chart, size: 18, color: colors.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.openReports,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

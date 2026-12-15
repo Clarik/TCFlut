@@ -79,12 +79,17 @@ const _controlShape = WidgetStatePropertyAll<OutlinedBorder>(
   RoundedRectangleBorder(borderRadius: _controlRadius),
 );
 
+/// Buttons are 48 tall, one step under the 56 of a text field, so a form's
+/// Save sits in proportion with its fields. A button squeezed by its
+/// parent, like a day in the calendar, keeps the parent's size.
+const _controlSize = WidgetStatePropertyAll<Size>(Size(48, 48));
+
 /// Figures of equal width, so amounts line up in columns.
 const _tabular = [FontFeature.tabularFigures()];
 
 ThemeData _ledgerTheme(ColorScheme scheme) {
   final base = ThemeData(colorScheme: scheme);
-  const buttons = ButtonStyle(shape: _controlShape);
+  const buttons = ButtonStyle(shape: _controlShape, minimumSize: _controlSize);
   return base.copyWith(
     textTheme: _withTabularFigures(base.textTheme),
     primaryTextTheme: _withTabularFigures(base.primaryTextTheme),
@@ -100,19 +105,20 @@ ThemeData _ledgerTheme(ColorScheme scheme) {
     filledButtonTheme: const FilledButtonThemeData(style: buttons),
     outlinedButtonTheme: const OutlinedButtonThemeData(style: buttons),
     textButtonTheme: const TextButtonThemeData(style: buttons),
-    // The chosen segment is the selection, so it gets the light green.
+    // The chosen segment is the selection: a faint green wash with green
+    // text, clear but quieter than the Save button under it.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         shape: _controlShape,
+        minimumSize: _controlSize,
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? scheme.primaryContainer
+              ? scheme.primary.withValues(alpha: 0.10)
               : null,
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? scheme.onPrimaryContainer
-              : null,
+          (states) =>
+              states.contains(WidgetState.selected) ? scheme.primary : null,
         ),
       ),
     ),

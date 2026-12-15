@@ -61,7 +61,8 @@ class MonthBarChart extends StatefulWidget {
 }
 
 class _MonthBarChartState extends State<MonthBarChart> {
-  static const _barAreaHeight = 150.0;
+  // The main chart of the reports, so the tallest.
+  static const _barAreaHeight = 200.0;
   static const _minGroupWidth = 44.0;
 
   int? _selected;

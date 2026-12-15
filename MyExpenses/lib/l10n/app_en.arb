@@ -5,7 +5,7 @@
   "settingsLanguage": "Language",
   "settingsAmounts": "Amounts",
   "settingsShowCents": "Show cents",
-  "settingsShowCentsHint": "When off, amounts are rounded down to whole numbers.",
+  "settingsShowCentsHint": "When off, amounts are rounded down to whole numbers",
   "settingsData": "Your data",
   "settingsTheme": "Theme",
   "themeSystem": "Same as device",
@@ -23,7 +23,7 @@
   "add": "Add",
   "signOut": "Sign out",
 
-  "signInSubtitle": "Sign in to see your records.",
+  "signInSubtitle": "Sign in to see your records",
   "emailLabel": "Email",
   "passwordLabel": "Password",
   "showPassword": "Show password",
@@ -60,7 +60,7 @@
   "noPeople": "No people yet. Use Add person to track money with someone.",
   "noEntries": "No entries yet.",
   "addPerson": "Add person",
-  "addPersonHint": "Someone you send money to or get money from, such as Mom.",
+  "addPersonHint": "Someone you send money to or get money from, such as Mom",
   "personNameLabel": "Name",
   "nameRequired": "Enter a name.",
   "rangeTitle": "Choose dates",
@@ -176,7 +176,7 @@
   "noCategory": "No category",
   "deletedCategory": "Deleted category",
   "newCategory": "New category",
-  "newCategoryHint": "Such as Groceries, Bills, or Pay back.",
+  "newCategoryHint": "Such as Groceries, Bills, or Pay back",
   "categoryNameLabel": "Name",
   "categoriesTitle": "Categories",
   "categoriesHint": "One list for every person. The most recently used one is first.",
@@ -221,7 +221,7 @@
   "sortTooltip": "Sort",
   "sortNewestDate": "Newest date first",
   "sortOldestDate": "Oldest date first",
-  "reorderTip": "Hold an entry to move it within its day.",
+  "reorderTip": "Hold an entry to move it within its day",
   "dateRange": "Date range…",
   "entriesInRange": "Entries from {from} to {to}",
   "@entriesInRange": {
@@ -351,7 +351,7 @@
   "newPerson": "New person",
   "kindSentGeneric": "I sent",
   "kindReceivedGeneric": "They sent me",
-  "choosePersonFirst": "Choose who this entry is with.",
+  "choosePersonFirst": "Choose who this entry is with",
   "entrySaved": "Saved: {title}, {amount}.",
   "@entrySaved": {
     "placeholders": {
@@ -380,10 +380,10 @@
   "chartByPerson": "By person",
   "chartBalance": "Balance over time",
   "chartNetBalance": "Net balance over time",
-  "chartNetBalanceHint": "What people owe you minus what you owe.",
+  "chartNetBalanceHint": "What people owe you minus what you owe",
   "chartNoData": "No entries in this period.",
-  "chartTapBars": "Tap a month to see its amounts.",
-  "chartTapLine": "Tap the chart to see the balance on a day.",
+  "chartTapBars": "Tap a month to see its amounts",
+  "chartTapLine": "Tap the chart to see the balance on a day",
   "netOwedToYou": "Net: owed to you {amount}",
   "@netOwedToYou": {
     "placeholders": {
