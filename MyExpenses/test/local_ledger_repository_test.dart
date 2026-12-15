@@ -1690,6 +1690,19 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey('local.amount_unit'), isFalse);
     });
+
+    test('data from a newer version is kept, not replaced', () async {
+      // An old build (for example one the browser kept in its cache) opens
+      // data saved by a newer one. It must not wipe the user's records.
+      final kim = await addKim();
+      final saved = {for (final key in prefs.getKeys()) key: prefs.get(key)!}
+        ..['local.schema'] = '3';
+      SharedPreferences.setMockInitialValues(saved);
+      final opened = await LocalStore.open();
+      expect(opened.loadAccounts().map((a) => a.id), contains(kim));
+      final again = await SharedPreferences.getInstance();
+      expect(again.getString('local.schema'), '3');
+    });
   });
 }
 

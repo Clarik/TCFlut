@@ -31,7 +31,7 @@ class LocalStore {
   /// The shape of the saved data. Version 2 has only `sent` and `received`
   /// entries and one row per person.
   static const _schemaKey = 'local.schema';
-  static const _schema = '2';
+  static const _schema = 2;
 
   /// Only data from before version 2 has this key.
   static const _oldAmountUnitKey = 'local.amount_unit';
@@ -78,11 +78,15 @@ class LocalStore {
 
   /// Data from before version 2 used other entry kinds. It was only test
   /// data, so it is replaced by the sample data, once. The session stays.
+  ///
+  /// Data from a newer version is never replaced: an old copy of the app
+  /// (for example a build the browser kept in its cache) must not wipe it.
   Future<void> upgrade() async {
-    if (_prefs.getString(_schemaKey) == _schema) return;
+    final saved = int.tryParse(_prefs.getString(_schemaKey) ?? '');
+    if (saved != null && saved >= _schema) return;
     await resetData();
     await _prefs.remove(_oldAmountUnitKey);
-    await _prefs.setString(_schemaKey, _schema);
+    await _prefs.setString(_schemaKey, '$_schema');
   }
 
   /// Reads the saved data again, for changes made in another browser tab.
