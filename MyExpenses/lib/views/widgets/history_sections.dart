@@ -179,11 +179,32 @@ class _TotalTile extends StatelessWidget {
       if (total.receivedMinor > 0)
         l10n.theySentAmount(personName, amounts.format(total.receivedMinor)),
     ];
-    return ListTile(
+    final theme = Theme.of(context);
+    final figure = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    // The category on the left, its totals in a right-aligned column, so
+    // the figures of all categories line up like a ledger.
+    return Padding(
       key: ValueKey('total-${total.group.name}-${total.name ?? ''}'),
-      leading: const Icon(Icons.label_outline),
-      title: Text(title),
-      subtitle: Text(parts.join(' · ')),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(title, style: theme.textTheme.bodyLarge)),
+          const SizedBox(width: 16),
+          // Half the row at most, so a long amount wraps on a phone.
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final part in parts)
+                  Text(part, style: figure, textAlign: TextAlign.end),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

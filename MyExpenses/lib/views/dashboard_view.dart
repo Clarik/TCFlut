@@ -208,14 +208,15 @@ class _TotalsCard extends StatelessWidget {
       ),
     );
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       color: colors.surfaceContainerHigh,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 total(
@@ -226,7 +227,7 @@ class _TotalsCard extends StatelessWidget {
                       : colors.onSurface,
                   const Key('total-owed-to-you'),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 16),
                 total(
                   l10n.totalsYouOwe,
                   list.youOweMinor,
@@ -237,17 +238,40 @@ class _TotalsCard extends StatelessWidget {
                 ),
               ],
             ),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                key: const Key('open-reports'),
-                onPressed: onReports,
-                icon: const Icon(Icons.bar_chart),
-                label: Text(l10n.openReports),
+          ),
+          // The way to the reports is the card's last line, like the foot
+          // of a ledger page.
+          Divider(height: 1, color: colors.outlineVariant),
+          InkWell(
+            key: const Key('open-reports'),
+            onTap: onReports,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  children: [
+                    Icon(Icons.bar_chart, size: 18, color: colors.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.openReports,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
