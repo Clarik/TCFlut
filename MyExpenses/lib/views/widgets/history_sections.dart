@@ -5,6 +5,7 @@ import '../../models/category.dart';
 import '../../repositories/ledger_repository.dart';
 import '../../view_models/entry_order.dart';
 import '../../view_models/ledger_view_model.dart';
+import 'date_range_popup.dart';
 import 'entry_actions.dart';
 import 'l10n.dart';
 import 'section_header.dart';
@@ -26,16 +27,9 @@ class PeriodPicker extends StatelessWidget {
     await ledger.setMonth(value == _allMonths ? null : value);
   }
 
-  /// Opens the date range picker. Cancel keeps the period as it was.
+  /// Opens the date range popup. Cancel keeps the period as it was.
   Future<void> _pickRange(BuildContext context) async {
-    final initial = _initialRange();
-    final limits = pickerLimits([initial.start, initial.end]);
-    final picked = await showDateRangePicker(
-      context: context,
-      firstDate: limits.first,
-      lastDate: limits.last,
-      initialDateRange: initial,
-    );
+    final picked = await showDateRangePopup(context, initial: _initialRange());
     if (picked == null) return;
     await ledger.setRange((
       from: toIsoDate(picked.start),
@@ -86,36 +80,56 @@ class PeriodPicker extends StatelessWidget {
       ...?history?.months,
       if (month != null && !(history?.months.contains(month) ?? false)) month,
     ]..sort((a, b) => b.compareTo(a));
+    final colors = Theme.of(context).colorScheme;
+    // Looks like the form fields: an outlined box with the label "Show"
+    // and a calendar icon, so it reads as something to tap.
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Row(
         children: [
-          Text(l10n.historyShow),
-          const SizedBox(width: 12),
-          Flexible(
-            child: DropdownButton<String>(
-              key: const Key('month'),
-              isExpanded: true,
-              value: range != null ? _dateRange : month ?? _allMonths,
-              items: [
-                DropdownMenuItem(
-                  value: _allMonths,
-                  child: Text(l10n.allMonths),
+          Expanded(
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: l10n.historyShow,
+                prefixIcon: Icon(
+                  Icons.calendar_month_outlined,
+                  size: 20,
+                  color: colors.onSurfaceVariant,
                 ),
-                for (final m in months)
-                  DropdownMenuItem(value: m, child: Text(l10n.formatMonth(m))),
-                DropdownMenuItem(
-                  key: const Key('date-range'),
-                  value: _dateRange,
-                  child: Text(
-                    rangeText ?? l10n.dateRange,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                contentPadding: const EdgeInsets.fromLTRB(0, 4, 8, 4),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  key: const Key('month'),
+                  isExpanded: true,
+                  // No grey box left behind after a choice.
+                  focusColor: Colors.transparent,
+                  borderRadius: const BorderRadius.all(Radius.circular(12)),
+                  value: range != null ? _dateRange : month ?? _allMonths,
+                  items: [
+                    DropdownMenuItem(
+                      value: _allMonths,
+                      child: Text(l10n.allMonths),
+                    ),
+                    for (final m in months)
+                      DropdownMenuItem(
+                        value: m,
+                        child: Text(l10n.formatMonth(m)),
+                      ),
+                    DropdownMenuItem(
+                      key: const Key('date-range'),
+                      value: _dateRange,
+                      child: Text(
+                        rangeText ?? l10n.dateRange,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                  // Also called when the range is picked again, so it can be
+                  // changed.
+                  onChanged: (value) => _onPeriodPicked(context, value),
                 ),
-              ],
-              // Also called when the range is picked again, so it can be
-              // changed.
-              onChanged: (value) => _onPeriodPicked(context, value),
+              ),
             ),
           ),
           if (range != null)

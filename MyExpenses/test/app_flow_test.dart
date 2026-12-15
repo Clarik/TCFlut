@@ -1507,6 +1507,38 @@ void main() {
     expect(find.byKey(const Key('amount')), findsNothing);
   });
 
+  testWidgets('the date range calendar is a popup; a tap outside closes it', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+
+    // The month field has its label "Show" and no grey focus box.
+    final month = tester.widget<DropdownButton<String>>(
+      find.byKey(const Key('month')),
+    );
+    expect(month.focusColor, Colors.transparent);
+    expect(find.text('Show'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('month')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Date range…').last);
+    await tester.pumpAndSettle();
+    // Card size, not the whole screen (1000 x 2400 here).
+    final picker = tester.getSize(find.byType(DateRangePickerDialog));
+    expect(picker.width, lessThanOrEqualTo(400));
+    expect(picker.height, lessThanOrEqualTo(600));
+
+    // A tap outside closes it; the period stays "All months".
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.byType(DateRangePickerDialog), findsNothing);
+    expect(find.text('Entries'), findsOneWidget);
+  });
+
   testWidgets('a long note stops at what the server takes, and saves', (
     tester,
   ) async {

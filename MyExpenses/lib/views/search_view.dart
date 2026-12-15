@@ -5,6 +5,7 @@ import '../models/entry_kind.dart';
 import '../repositories/ledger_repository.dart';
 import '../view_models/ledger_view_model.dart';
 import 'entry_form_view.dart';
+import 'widgets/date_range_popup.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
@@ -96,13 +97,7 @@ class _SearchViewState extends State<SearchView> {
             start: DateTime.parse(now.from!),
             end: DateTime.parse(now.to!),
           );
-    final limits = pickerLimits([initial.start, initial.end]);
-    final picked = await showDateRangePicker(
-      context: context,
-      firstDate: limits.first,
-      lastDate: limits.last,
-      initialDateRange: initial,
-    );
+    final picked = await showDateRangePopup(context, initial: initial);
     if (picked == null) return;
     _change(range: (from: toIsoDate(picked.start), to: toIsoDate(picked.end)));
   }
