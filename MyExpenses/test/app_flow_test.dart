@@ -234,7 +234,10 @@ void main() {
     await tester.tap(find.text('Rina'));
     await tester.pumpAndSettle();
     expect(find.text('You sent Rina · Deleted category'), findsOneWidget);
-    await _openMenu(tester, '300', 'Edit this entry');
+    // A tap on the entry itself opens it for editing (no menu needed).
+    await tester.tap(find.text('You sent Rina · Deleted category'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit entry'), findsOneWidget);
     expect(_category(tester), 'Food');
     expect(
       find.descendant(

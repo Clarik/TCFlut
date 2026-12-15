@@ -20,7 +20,7 @@ class EntryTile extends StatelessWidget {
   /// The name of the entry's person.
   final String personName;
 
-  /// Menu actions, shown when set.
+  /// Menu actions, shown when set. A tap on the entry also edits it.
   final VoidCallback? onEdit;
   final VoidCallback? onRemove;
 
@@ -51,6 +51,9 @@ class EntryTile extends StatelessWidget {
 
     return ListTile(
       key: ValueKey('entry-${entry.id}'),
+      // A tap opens the entry, as people expect of a row. On the person
+      // screen, hold still starts a drag (the tap ends before that).
+      onTap: onEdit,
       leading: CircleAvatar(
         backgroundColor: highlight,
         foregroundColor: tone,
