@@ -14,11 +14,25 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
 - Round 10 (2026-12-08, commit `080f7b4`): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests.
+- Round 16 (2026-12-16, same branch): second unslop pass, 5 commits (`3c5ffdf`..`0978724`). 184 tests. See below.
 - Round 13–15 (2026-12-16, same branch): popups, entry colors, Show menu, year/month calendar, Settled mark, one menu field for all dropdowns, settings panels as popups. 184 tests. See below.
 - Round 12 (2026-12-15, overnight, branch `overnight-review-2026-12-15`, not merged): full check on a new PC, 2 bug fixes, UI polish. 179 tests. See "Round 12" below.
 - Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 16: second unslop pass (built, same branch)
+
+The user asked for /design-taste-frontend on the app; that skill only builds HTML marketing sites, so the user chose an app UI pass with the unslop skill instead. Direction they approved: a paper cash book (calm, exact, a little warm); the totals are the head of the ledger; amounts line up in columns. Extras they chose: one floating button, reports hierarchy.
+
+- `3c5ffdf` spacing: buttons (filled, outlined, text, segmented) at least 48 tall via the theme (a button squeezed by its parent, like a calendar day, keeps the parent's size). Totals card: 20 padding, Reports link as the card's last line (48 row, hairline, chevron, key `open-reports` on an InkWell). By category: dense rows, name left, totals right in a column (still keyed `total-<group>-<name>`), no tag icon.
+- `8f7952f` colour: Settle is an outlined hairline button (40 tall), segmented selection is primary at 10% with primary text, totals card white.
+- `54b183d` type and copy: totals at headlineMedium (28) with 14 muted labels, FittedBox for long amounts. No period on short hints in en and id: signInSubtitle, reorderTip, chartTapBars, chartTapLine, chartNetBalanceHint, settingsShowCentsHint, newCategoryHint, addPersonHint, choosePersonFirst. Messages and errors keep periods.
+- `ea95b68` layout: one FAB (New entry, `quick-add`); Add person is the last ListTile of the people card (key `add-person`); people on one card with hairlines (indent 68); `_PageEndFloat` keeps the FAB at the right edge of the 720 page column on wide screens. List bottom padding 96. The 360 px test scrolls before tapping Add person (it starts under the FAB there).
+- `0978724` reports: first card shows "You sent" / "You received" figures (keys `report-sent`, `report-received`, test helper `_figure`), month bars 200 tall (were 150).
+- Kept on purpose: the "Owes you 400,000" sentence on the main rows (tests and both languages build on it), green, Roboto, Ocean, entry pills, all keys.
+- Once, a full run failed "categories: add, sort by use" at a pageBack; it passed alone 3 times and in 2 more full runs. A QA session was running tests in another worktree at the same time.
+- Suggested, not done: a chosen typeface instead of default Roboto (needs bundled font files).
 
 ## Round 15: all dropdowns, settings panels as popups (built, same branch)
 
