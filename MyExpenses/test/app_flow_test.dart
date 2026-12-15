@@ -84,8 +84,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_kind(tester), EntryKind.received);
     expect(find.text('Date not recorded'), findsNothing);
-    await tester.tap(find.byKey(const Key('clear-date')));
-    await tester.pump();
+    await _noDate(tester);
     expect(find.text('Date not recorded'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('amount')), '400');
     await tester.tap(find.byKey(const Key('save')));
@@ -768,7 +767,7 @@ void main() {
     // 500,000 on 3 Nov.
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('clear-date')));
+    await _noDate(tester);
     await tester.enterText(find.byKey(const Key('amount')), '20');
     await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();
@@ -1810,6 +1809,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(_amountHasFocus(tester), isTrue);
   });
+
+  testWidgets('entry form: Today, Yesterday, Other date, No date', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    final now = DateTime.now();
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
+    bool chosen(String key) =>
+        tester.widget<ChoiceChip>(find.byKey(Key(key))).selected;
+
+    // A new entry starts at Today, written out below the chips.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(chosen('date-today'), isTrue);
+    expect(find.text(_day(now)), findsOneWidget);
+    expect(find.byKey(const Key('clear-date')), findsNothing);
+
+    // Yesterday in one tap.
+    await tester.tap(find.byKey(const Key('date-yesterday')));
+    await tester.pump();
+    expect(chosen('date-yesterday'), isTrue);
+    expect(chosen('date-today'), isFalse);
+    expect(find.text(_day(yesterday)), findsOneWidget);
+
+    // Other date: Cancel changes nothing; OK keeps the calendar's day.
+    await tester.tap(find.byKey(const Key('date-other')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('date-chosen')), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(chosen('date-yesterday'), isTrue);
+
+    // No date is only in the calendar. The chip then says so.
+    await _noDate(tester);
+    expect(chosen('date-other'), isTrue);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('date-other')),
+        matching: find.text('No date'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Date not recorded'), findsOneWidget);
+
+    // Back to a day: Today again.
+    await tester.tap(find.byKey(const Key('date-today')));
+    await tester.pump();
+    expect(chosen('date-today'), isTrue);
+    await tester.enterText(find.byKey(const Key('amount')), '7');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Owes you 400,007'), findsOneWidget);
+
+    // An older entry's day shows on the Other date chip.
+    await tester.tap(find.text('You sent Mom · Bills'));
+    await tester.pumpAndSettle();
+    expect(chosen('date-other'), isTrue);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('date-other')),
+        matching: find.text('3 Nov 2026'),
+      ),
+      findsOneWidget,
+    );
+  });
 }
 
 /// Opens Settings, checks the signed-in account shows, and taps Sign out:
@@ -1821,6 +1889,33 @@ Future<void> _openSignOut(WidgetTester tester) async {
   await tester.pumpAndSettle();
   expect(find.text('owner@test.local'), findsOneWidget);
   await tester.tap(find.byKey(const Key('sign-out')));
+  await tester.pumpAndSettle();
+}
+
+/// [day] as the English app writes it: "16 Dec 2026".
+String _day(DateTime day) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${day.day} ${months[day.month - 1]} ${day.year}';
+}
+
+/// In the entry form: Other date, then the calendar's "No date".
+Future<void> _noDate(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('date-other')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('date-none')));
   await tester.pumpAndSettle();
 }
 

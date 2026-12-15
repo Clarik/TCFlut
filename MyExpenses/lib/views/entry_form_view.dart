@@ -176,17 +176,89 @@ class _EntryFormViewState extends State<EntryFormView> {
     return _category;
   }
 
+  /// Opens the calendar. Its "No date" button is the only way to leave the
+  /// date out: it was a one-tap ✕ next to Change, easy to hit by mistake,
+  /// and an undated entry hides under every month filter.
   Future<void> _pickDate() async {
-    final initial = _date == null ? DateTime.now() : DateTime.parse(_date!);
-    final limits = pickerLimits([initial]);
-    final picked = await showDatePicker(
+    final picked = await showDialog<_DatePick>(
       context: context,
-      initialDate: initial,
-      firstDate: limits.first,
-      lastDate: limits.last,
+      builder: (_) => _DateDialog(
+        initial: _date == null ? DateTime.now() : DateTime.parse(_date!),
+      ),
     );
-    if (picked == null) return;
-    setState(() => _date = toIsoDate(picked));
+    if (picked == null || !mounted) return;
+    setState(
+      () => _date = picked.date == null ? null : toIsoDate(picked.date!),
+    );
+  }
+
+  /// Today, Yesterday, or Other date (the calendar). The chosen day is
+  /// written out under the chips.
+  Widget _dateField(BuildContext context, bool locked) {
+    final l10n = context.l10n;
+    final now = DateTime.now();
+    final today = toIsoDate(now);
+    final yesterday = toIsoDate(DateTime(now.year, now.month, now.day - 1));
+    final date = _date;
+    final other = date != today && date != yesterday;
+    final primary = Theme.of(context).colorScheme.primary;
+    // Selected looks like the "I sent / sent me" choice above: a light
+    // tint of the main color, with text in that color.
+    Widget chip(
+      String key,
+      String label,
+      bool selected,
+      VoidCallback onTap, {
+      IconData? icon,
+    }) => ChoiceChip(
+      key: Key(key),
+      avatar: icon == null
+          ? null
+          : Icon(icon, size: 18, color: selected ? primary : null),
+      label: Text(label),
+      labelStyle: selected ? TextStyle(color: primary) : null,
+      selectedColor: primary.withValues(alpha: 0.10),
+      side: selected ? BorderSide(color: primary) : null,
+      selected: selected,
+      showCheckmark: false,
+      onSelected: locked ? null : (_) => onTap(),
+    );
+    return InputDecorator(
+      decoration: InputDecoration(
+        labelText: l10n.dateLabel,
+        helperText: date == null ? l10n.dateNotRecorded : l10n.formatDate(date),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          chip(
+            'date-today',
+            l10n.dateToday,
+            date == today,
+            () => setState(() => _date = today),
+          ),
+          chip(
+            'date-yesterday',
+            l10n.dateYesterday,
+            date == yesterday,
+            () => setState(() => _date = yesterday),
+          ),
+          // An older day shows itself here; so does a missing one.
+          chip(
+            'date-other',
+            switch (date) {
+              _ when !other => l10n.dateOther,
+              null => l10n.dateNone,
+              final iso => l10n.formatDate(iso),
+            },
+            other,
+            _pickDate,
+            icon: Icons.calendar_today_outlined,
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _newCategory() async {
@@ -458,40 +530,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                               },
                             ),
                             const SizedBox(height: 16),
-                            InputDecorator(
-                              decoration: InputDecoration(
-                                labelText: l10n.dateOptional,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      _date == null
-                                          ? l10n.dateNotRecorded
-                                          : l10n.formatDate(_date!),
-                                      key: const Key('date'),
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: locked ? null : _pickDate,
-                                    child: Text(
-                                      _date == null
-                                          ? l10n.setDate
-                                          : l10n.changeDate,
-                                    ),
-                                  ),
-                                  if (_date != null)
-                                    IconButton(
-                                      key: const Key('clear-date'),
-                                      tooltip: l10n.clearDate,
-                                      icon: const Icon(Icons.clear),
-                                      onPressed: locked
-                                          ? null
-                                          : () => setState(() => _date = null),
-                                    ),
-                                ],
-                              ),
-                            ),
+                            _dateField(context, locked),
                             const SizedBox(height: 16),
                             MenuField<String>(
                               key: const Key('category'),
@@ -640,6 +679,81 @@ class _NoteBox extends StatelessWidget {
             child: Text(text, style: TextStyle(color: foreground)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// What the calendar returned: a day, or no date ([date] null).
+class _DatePick {
+  const _DatePick(this.date);
+  final DateTime? date;
+}
+
+/// A calendar with OK, Cancel, and "No date" (leave the date out).
+class _DateDialog extends StatefulWidget {
+  const _DateDialog({required this.initial});
+
+  final DateTime initial;
+
+  @override
+  State<_DateDialog> createState() => _DateDialogState();
+}
+
+class _DateDialogState extends State<_DateDialog> {
+  late DateTime _day = widget.initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final limits = pickerLimits([widget.initial]);
+    return Dialog(
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+              child: Text(
+                l10n.formatDate(toIsoDate(_day)),
+                key: const Key('date-chosen'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            CalendarDatePicker(
+              initialDate: _day,
+              firstDate: limits.first,
+              lastDate: limits.last,
+              onDateChanged: (day) => setState(() => _day = day),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Row(
+                children: [
+                  TextButton(
+                    key: const Key('date-none'),
+                    onPressed: () =>
+                        Navigator.of(context).pop(const _DatePick(null)),
+                    child: Text(l10n.dateNone),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l10n.cancel),
+                  ),
+                  TextButton(
+                    key: const Key('date-ok'),
+                    onPressed: () => Navigator.of(context).pop(_DatePick(_day)),
+                    child: Text(l10n.ok),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

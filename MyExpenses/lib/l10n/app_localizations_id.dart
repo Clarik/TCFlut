@@ -298,19 +298,25 @@ class AppLocalizationsId extends AppLocalizations {
       'Masukkan jumlah di atas nol, seperti 1500 atau 12,50.';
 
   @override
-  String get dateOptional => 'Tanggal (opsional)';
+  String get dateLabel => 'Tanggal';
+
+  @override
+  String get dateToday => 'Hari ini';
+
+  @override
+  String get dateYesterday => 'Kemarin';
+
+  @override
+  String get dateOther => 'Tanggal lain';
+
+  @override
+  String get dateNone => 'Tanpa tanggal';
+
+  @override
+  String get ok => 'OK';
 
   @override
   String get dateNotRecorded => 'Tanggal tidak dicatat';
-
-  @override
-  String get setDate => 'Pilih tanggal';
-
-  @override
-  String get changeDate => 'Ubah';
-
-  @override
-  String get clearDate => 'Hapus tanggal';
 
   @override
   String get noteOptional => 'Catatan (opsional)';

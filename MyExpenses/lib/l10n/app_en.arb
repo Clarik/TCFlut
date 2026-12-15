@@ -166,11 +166,13 @@
     }
   },
   "amountInvalid": "Enter an amount above zero, like 1500 or 12.50.",
-  "dateOptional": "Date (optional)",
+  "dateLabel": "Date",
+  "dateToday": "Today",
+  "dateYesterday": "Yesterday",
+  "dateOther": "Other date",
+  "dateNone": "No date",
+  "ok": "OK",
   "dateNotRecorded": "Date not recorded",
-  "setDate": "Set date",
-  "changeDate": "Change",
-  "clearDate": "Clear date",
   "noteOptional": "Note (optional)",
   "entryRetryNote": "Retry sends the same entry. It is counted only once.",
 

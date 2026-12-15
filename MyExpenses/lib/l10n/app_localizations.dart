@@ -602,35 +602,47 @@ abstract class AppLocalizations {
   /// **'Enter an amount above zero, like 1500 or 12.50.'**
   String get amountInvalid;
 
-  /// No description provided for @dateOptional.
+  /// No description provided for @dateLabel.
   ///
   /// In en, this message translates to:
-  /// **'Date (optional)'**
-  String get dateOptional;
+  /// **'Date'**
+  String get dateLabel;
+
+  /// No description provided for @dateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dateToday;
+
+  /// No description provided for @dateYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get dateYesterday;
+
+  /// No description provided for @dateOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other date'**
+  String get dateOther;
+
+  /// No description provided for @dateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get dateNone;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
 
   /// No description provided for @dateNotRecorded.
   ///
   /// In en, this message translates to:
   /// **'Date not recorded'**
   String get dateNotRecorded;
-
-  /// No description provided for @setDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Set date'**
-  String get setDate;
-
-  /// No description provided for @changeDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Change'**
-  String get changeDate;
-
-  /// No description provided for @clearDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear date'**
-  String get clearDate;
 
   /// No description provided for @noteOptional.
   ///

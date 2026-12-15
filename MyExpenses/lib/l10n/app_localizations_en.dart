@@ -297,19 +297,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amountInvalid => 'Enter an amount above zero, like 1500 or 12.50.';
 
   @override
-  String get dateOptional => 'Date (optional)';
+  String get dateLabel => 'Date';
+
+  @override
+  String get dateToday => 'Today';
+
+  @override
+  String get dateYesterday => 'Yesterday';
+
+  @override
+  String get dateOther => 'Other date';
+
+  @override
+  String get dateNone => 'No date';
+
+  @override
+  String get ok => 'OK';
 
   @override
   String get dateNotRecorded => 'Date not recorded';
-
-  @override
-  String get setDate => 'Set date';
-
-  @override
-  String get changeDate => 'Change';
-
-  @override
-  String get clearDate => 'Clear date';
 
   @override
   String get noteOptional => 'Note (optional)';
