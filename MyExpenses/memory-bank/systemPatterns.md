@@ -11,6 +11,7 @@
 - `app_themes.dart`: `lightTheme`, `darkTheme` (error = `0xFFFF6B6B`, a clear red), `oceanTheme` (light, seed `0xFF0277BD`, blue surfaces), `themesFor(AppTheme)` → theme, darkTheme, mode. All three go through `_ledgerTheme(scheme)` (round 12): neutral surfaces in light/dark (`secondaryContainer` is a neutral grey, so tonal buttons are quiet), tabular figures in every text style, radius 10 for buttons/fields/segments, 8 chips, 12 cards (flat, hairline `outlineVariant`), 20 dialogs, FAB = `primary`, outlined field border from `inputDecorationTheme` (views do not set `border:`).
 - Text limits: `Utf16LengthLimit(max)` (`widgets/text_limit.dart`) on every free text field, with the shared constants `maxPersonNameLength`, `maxCategoryLength`, `maxNoteLength` from `ledger_repository.dart`.
 - `views/`: sign-in, access denied, dashboard (the report, Add person dialog, local test menu), account (one person), entry form (new and edit), history, categories, recently deleted; `views/widgets/`.
+- Choices use `MenuField` (never `DropdownButton`). The entry form, the date range and the Settings panels (categories, recently deleted, Google Sheet via `showPanel`) are popups, not pages.
 - `app.dart`: root widget. Signed-in → `ledger.loadAccounts()`. Signed-out → `ledger.clear()` and pop to the first route.
 - `main.dart`: picks local or remote by `AppConfig.mode` (`--dart-define=MODE=remote`; remote shows "not built yet").
 - `Category` name clash: `package:flutter/foundation.dart` also exports `Category`. Import it with `hide Category`.

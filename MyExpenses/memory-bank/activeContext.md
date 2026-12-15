@@ -14,11 +14,20 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
 - Round 10 (2026-12-08, commit `080f7b4`): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests.
-- Round 13–14 (2026-12-16, same branch): popups, entry colors, Show menu, year/month calendar, Settled mark. 183 tests. See below.
+- Round 13–15 (2026-12-16, same branch): popups, entry colors, Show menu, year/month calendar, Settled mark, one menu field for all dropdowns, settings panels as popups. 184 tests. See below.
 - Round 12 (2026-12-15, overnight, branch `overnight-review-2026-12-15`, not merged): full check on a new PC, 2 bug fixes, UI polish. 179 tests. See "Round 12" below.
 - Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 15: all dropdowns, settings panels as popups (built, same branch)
+
+The user's words: "Please check the other drop down too, also the pop up for categories, recently deleted, google sheet".
+
+- `4fc4204`: `MenuField<T>` (`widgets/menu_field.dart`): outlined field, label on the border, menu right under it at exactly the field's width (`visualDensity: standard` on the items, or desktop takes 8 px off), check on the current choice, optional button inside the field (`trailing`). Used for: form Person and Category, Search filters (Person, Category, Direction, Dates; 2 × 2 grid; the date chip became a field), Reports (Show, Person), and the person page's "Show" (`PeriodPicker`). Tests tap menu choices as `find.widgetWithText(MenuItemButton, …)`: `.last` can hit chart text, because the menu sits in the tree before later page content.
+- `7c73670`: Categories, Recently deleted and Google Sheet open from Settings as popups: `showPanel` + `PanelDialog` (`widgets/panel_dialog.dart`, `close-panel`, max 560 wide, as tall as its content: it measures header, body and action). Categories' "New category" is a button at the bottom. No pull-to-refresh there.
+- `e105207`: `showPanel` wraps the view in its own ScaffoldMessenger (`_PanelMessenger`), so messages land in the popup; while one shows, the popup grows by 64 px so the message does not cover the buttons. A see-through Scaffold laid over the content was tried first: Material absorbs taps, so nothing under it worked.
+- 184 tests pass. Checked in Chrome at 1280 and 412.
 
 ## Round 14: Show menu, year/month calendar, Settled mark (built, same branch)
 

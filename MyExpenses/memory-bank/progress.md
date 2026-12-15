@@ -130,6 +130,7 @@ Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`,
 | Person screen: whole days fill the page, more days on scroll (round 11) | app_flow_test |
 | Entry form popup, red/green amounts, Show menu width, range calendar year → month → day (rounds 13–14) | app_flow_test |
 | Settled mark: stored, kept on edit, remove and restore; shown on the person page and in Recently deleted (round 14) | app_flow_test, repo test |
+| Menus as wide as their field; Categories / Recently deleted / Google Sheet as popups, messages inside them (round 15) | app_flow_test |
 
 ## Browser check tools (scratchpad, may be gone)
 
