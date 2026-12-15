@@ -54,7 +54,8 @@ class MenuField<T> extends StatelessWidget {
   /// For tests: the key of the text in the field.
   final Key? shownKey;
 
-  /// A lower field, for filters.
+  /// A lower field, for filters. Still at least 48 tall, the smallest
+  /// touch target on Android.
   final bool dense;
 
   @override
@@ -116,6 +117,8 @@ class MenuField<T> extends StatelessWidget {
               decoration: InputDecoration(
                 enabled: enabled,
                 isDense: dense,
+                // A dense field stays a full touch target on a phone.
+                constraints: dense ? const BoxConstraints(minHeight: 48) : null,
                 labelText: label,
                 // Only while empty: a faded hint stays in the tree.
                 hintText: shown == null ? hint : null,

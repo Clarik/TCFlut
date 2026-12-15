@@ -212,6 +212,8 @@ class _SearchViewState extends State<SearchView> {
             child: InputDecorator(
               decoration: InputDecoration(
                 isDense: true,
+                // As tall as the menu fields: a full touch target.
+                constraints: const BoxConstraints(minHeight: 48),
                 labelText: l10n.filterDateLabel,
                 suffixIconConstraints: const BoxConstraints(
                   minWidth: 40,
@@ -221,7 +223,6 @@ class _SearchViewState extends State<SearchView> {
                     ? Icon(Icons.date_range, size: 20, color: muted)
                     : IconButton(
                         tooltip: l10n.filterClearDate,
-                        visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.clear, size: 20),
                         onPressed: () => _change(range: null),
                       ),
