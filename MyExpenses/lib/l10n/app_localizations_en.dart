@@ -241,6 +241,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settleUndone => 'Settle undone.';
 
   @override
+  String settleTooLarge(String amount) {
+    return 'This balance is too large to settle in one entry. The largest entry is $amount. Record the payment in parts.';
+  }
+
+  @override
   String get settledTag => 'Settled';
 
   @override

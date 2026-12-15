@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/account_summary.dart';
 import '../../models/entry_kind.dart';
 import '../../models/ledger_entry.dart';
+import '../../repositories/ledger_repository.dart' show maxAmountMinor;
 import '../../view_models/ledger_view_model.dart';
 import 'l10n.dart';
 
@@ -55,6 +56,21 @@ Future<void> settleBalance(
   final balance = summary.balanceMinor;
   if (balance == 0 || ledger.saving) return;
   final l10n = context.l10n;
+  // One entry holds at most maxAmountMinor. Say so, instead of a refusal
+  // from the server that does not say why.
+  if (balance.abs() > maxAmountMinor) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          l10n.settleTooLarge(context.amounts.formatTyped(maxAmountMinor)),
+        ),
+        duration: const Duration(seconds: 8),
+      ),
+    );
+    return;
+  }
   final name = summary.account.displayName;
   // The exact amount, cents too, because that is what is saved.
   final amount = context.amounts.formatTyped(balance.abs());

@@ -242,6 +242,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get settleUndone => 'Pelunasan dibatalkan.';
 
   @override
+  String settleTooLarge(String amount) {
+    return 'Saldo ini terlalu besar untuk dilunasi dalam satu transaksi. Transaksi terbesar adalah $amount. Catat pembayarannya dalam beberapa bagian.';
+  }
+
+  @override
   String get settledTag => 'Lunas';
 
   @override

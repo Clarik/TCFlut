@@ -10,7 +10,7 @@ import 'package:my_expenses/app.dart';
 import 'package:my_expenses/app_themes.dart';
 import 'package:my_expenses/models/entry_kind.dart';
 import 'package:my_expenses/repositories/ledger_repository.dart'
-    show maxNoteLength;
+    show maxAmountMinor, maxNoteLength;
 import 'package:my_expenses/repositories/local/local_auth_repository.dart';
 import 'package:my_expenses/repositories/local/local_ledger_repository.dart';
 import 'package:my_expenses/repositories/local/local_store.dart';
@@ -656,6 +656,49 @@ void main() {
     expect(find.text('Owes you 500'), findsOneWidget);
   });
 
+  testWidgets('settle a balance above the largest entry: a clear message', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    // Sam gets two entries of the largest amount: the balance is twice it.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('local.schema', '2');
+    await prefs.setString(
+      'local.transactions',
+      jsonEncode([
+        ...sampleTransactions,
+        for (final id in ['big-1', 'big-2'])
+          {
+            'id': id,
+            'account_id': 'acc-sam',
+            'kind': 'sent',
+            'amount_minor': maxAmountMinor,
+            'balance_delta_minor': maxAmountMinor,
+            'occurred_on': '2026-11-20',
+            'recorded_at': '2026-11-20T08:00:00.000Z',
+            'recorded_by': ownerUserId,
+          },
+      ]),
+    );
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Sam'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('settle')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'This balance is too large to settle in one entry. The largest '
+        'entry is 999,999,999,999.99. Record the payment in parts.',
+      ),
+      findsOneWidget,
+    );
+    // Nothing was recorded: the balance is the same, no Settled entry.
+    expect(find.text('Owes you 1,999,999,999,999'), findsOneWidget);
+    expect(find.text('Sam sent you'), findsNothing);
+  });
+
   testWidgets('settle from the main screen: colors, lost reply, undo', (
     tester,
   ) async {
@@ -954,20 +997,24 @@ void main() {
     // The balance, and the total in By category.
     expect(find.textContaining('1,999,999,999,999.98'), findsNWidgets(2));
 
-    // Settle cannot record more than one entry may have: the server says
-    // no, and nothing changes.
+    // Settle cannot record more than one entry may have: it says why, and
+    // nothing changes. The message fits the narrow phone.
     await tester.ensureVisible(find.byKey(const Key('settle')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('settle')));
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'The server did not accept this. Check the values and try again.',
+        'This balance is too large to settle in one entry. The largest '
+        'entry is 999,999,999,999.99. Record the payment in parts.',
       ),
       findsOneWidget,
     );
     // The balance, and the total in By category.
     expect(find.textContaining('1,999,999,999,999.98'), findsNWidgets(2));
+    // The long message covers the bottom of this narrow page for 8 s.
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
 
     // A date range, and the sort menu.
     await tester.tap(find.byKey(const Key('month')));

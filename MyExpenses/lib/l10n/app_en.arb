@@ -101,6 +101,12 @@
     }
   },
   "settleUndone": "Settle undone.",
+  "settleTooLarge": "This balance is too large to settle in one entry. The largest entry is {amount}. Record the payment in parts.",
+  "@settleTooLarge": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
   "settledTag": "Settled",
   "@settledTag": {
     "description": "Small mark on an entry recorded with the Settle button."

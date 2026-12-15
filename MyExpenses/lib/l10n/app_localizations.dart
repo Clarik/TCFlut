@@ -524,6 +524,12 @@ abstract class AppLocalizations {
   /// **'Settle undone.'**
   String get settleUndone;
 
+  /// No description provided for @settleTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This balance is too large to settle in one entry. The largest entry is {amount}. Record the payment in parts.'**
+  String settleTooLarge(String amount);
+
   /// Small mark on an entry recorded with the Settle button.
   ///
   /// In en, this message translates to:

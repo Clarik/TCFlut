@@ -90,6 +90,7 @@
     }
   },
   "settleUndone": "Pelunasan dibatalkan.",
+  "settleTooLarge": "Saldo ini terlalu besar untuk dilunasi dalam satu transaksi. Transaksi terbesar adalah {amount}. Catat pembayarannya dalam beberapa bagian.",
   "settledTag": "Lunas",
   "settledTagTooltip": "Dicatat dengan Lunasi",
   "balanceSettled": "Lunas",
