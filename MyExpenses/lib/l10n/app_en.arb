@@ -162,7 +162,8 @@
   "newEntryTitle": "New entry",
   "editEntryTitle": "Edit entry",
   "amountLabel": "Amount",
-  "amountHelper": "Whole number, or with cents like 12.50",
+  "amountHelper": "Like 50000, 12.50, 50k or 1.5jt",
+  "addThreeZeros": "Add three zeros",
   "amountPreview": "You entered {amount}",
   "@amountPreview": {
     "placeholders": {

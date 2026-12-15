@@ -298,7 +298,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get amountLabel => 'Jumlah';
 
   @override
-  String get amountHelper => 'Bilangan bulat, atau dengan sen seperti 12,50';
+  String get amountHelper => 'Contoh 50000, 12,50, 50rb atau 1,5jt';
+
+  @override
+  String get addThreeZeros => 'Tambah tiga nol';
 
   @override
   String amountPreview(String amount) {

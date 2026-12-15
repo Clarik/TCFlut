@@ -298,7 +298,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amountLabel => 'Amount';
 
   @override
-  String get amountHelper => 'Whole number, or with cents like 12.50';
+  String get amountHelper => 'Like 50000, 12.50, 50k or 1.5jt';
+
+  @override
+  String get addThreeZeros => 'Add three zeros';
 
   @override
   String amountPreview(String amount) {

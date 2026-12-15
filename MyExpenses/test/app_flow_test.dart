@@ -1866,6 +1866,61 @@ void main() {
     expect(find.text('3 Nov 2026 · Electricity'), findsOneWidget);
   });
 
+  testWidgets('amount: 000 button and typed shortcuts', (tester) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    bool zerosOn() =>
+        tester
+            .widget<TextButton>(find.byKey(const Key('amount-000')))
+            .onPressed !=
+        null;
+
+    // Empty: nothing to add zeros to.
+    expect(zerosOn(), isFalse);
+    // 2, 000, 000 is 2,000,000.
+    await tester.enterText(find.byKey(const Key('amount')), '2');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('amount-000')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('amount-000')));
+    await tester.pump();
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(const Key('amount')),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .controller
+          .text,
+      '2000000',
+    );
+    // The field keeps the focus: the number pad stays open.
+    expect(_amountHasFocus(tester), isTrue);
+    expect(find.text('You entered 2,000,000'), findsOneWidget);
+    // After cents, zeros would break the amount: the button is off.
+    await tester.enterText(find.byKey(const Key('amount')), '1,5');
+    await tester.pump();
+    expect(zerosOn(), isFalse);
+
+    // Typed shortcuts, with the preview showing the full amount.
+    await tester.enterText(find.byKey(const Key('amount')), '1,5jt');
+    await tester.pump();
+    expect(find.text('You entered 1,500,000'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('amount')), '50k');
+    await tester.pump();
+    expect(find.text('You entered 50,000'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Owes you 450,000'), findsOneWidget);
+  });
+
   testWidgets('an edit can be undone from its message', (tester) async {
     _tallScreen(tester);
     await _startApp(tester);

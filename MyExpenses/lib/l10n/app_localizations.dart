@@ -611,8 +611,14 @@ abstract class AppLocalizations {
   /// No description provided for @amountHelper.
   ///
   /// In en, this message translates to:
-  /// **'Whole number, or with cents like 12.50'**
+  /// **'Like 50000, 12.50, 50k or 1.5jt'**
   String get amountHelper;
+
+  /// No description provided for @addThreeZeros.
+  ///
+  /// In en, this message translates to:
+  /// **'Add three zeros'**
+  String get addThreeZeros;
 
   /// No description provided for @amountPreview.
   ///

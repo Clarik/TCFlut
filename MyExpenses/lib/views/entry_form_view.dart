@@ -8,6 +8,7 @@ import '../models/tracked_account.dart';
 import '../repositories/ledger_repository.dart'
     show maxAmountMinor, maxNoteLength;
 import '../view_models/ledger_view_model.dart';
+import 'widgets/amount_shortcuts.dart';
 import 'widgets/category_dialog.dart';
 import 'widgets/entry_actions.dart' show runWithFeedback;
 import 'widgets/entry_labels.dart';
@@ -322,7 +323,7 @@ class _EntryFormViewState extends State<EntryFormView> {
     final draft = EntryDraft(
       accountId: accountId,
       kind: _kind,
-      amountMinor: AmountFormat.parse(_amount.text)!,
+      amountMinor: parseAmountInput(_amount.text)!,
       occurredOn: _date,
       category: category == _none ? null : category,
       detail: _detail.text.trim().isEmpty ? null : _detail.text.trim(),
@@ -564,7 +565,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                             ListenableBuilder(
                               listenable: _amount,
                               builder: (context, _) {
-                                final typed = AmountFormat.parse(_amount.text);
+                                final typed = parseAmountInput(_amount.text);
                                 return TextFormField(
                                   key: const Key('amount'),
                                   controller: _amount,
@@ -588,12 +589,19 @@ class _EntryFormViewState extends State<EntryFormView> {
                                       ),
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
-                                      RegExp('[0-9.,]'),
+                                      amountInputCharacters,
                                     ),
                                     LengthLimitingTextInputFormatter(16),
                                   ],
                                   decoration: InputDecoration(
                                     labelText: l10n.amountLabel,
+                                    // The phone's number pad has no letters
+                                    // for "50k": this adds the zeros.
+                                    suffixIcon: _ThousandsButton(
+                                      controller: _amount,
+                                      focusNode: _amountFocus,
+                                      enabled: !locked,
+                                    ),
                                     // Shows "1,500,000", so a missing or extra
                                     // zero is easy to see.
                                     helperText: typed == null || typed <= 0
@@ -603,9 +611,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                                           ),
                                   ),
                                   validator: (text) {
-                                    final value = AmountFormat.parse(
-                                      text ?? '',
-                                    );
+                                    final value = parseAmountInput(text ?? '');
                                     if (value == null || value <= 0) {
                                       return l10n.amountInvalid;
                                     }
@@ -846,6 +852,58 @@ class _DateDialogState extends State<_DateDialog> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "000" at the end of the amount field: adds three zeros, so 2,000,000 is
+/// 2, 000, 000 on the number pad (and 1,500,000 is 1500, 000). Only after whole digits ("1,5" plus
+/// zeros would not be an amount).
+class _ThousandsButton extends StatelessWidget {
+  const _ThousandsButton({
+    required this.controller,
+    required this.focusNode,
+    required this.enabled,
+  });
+
+  final TextEditingController controller;
+
+  /// The amount field's: it keeps the focus, so the number pad stays open
+  /// and the next digit lands after the zeros.
+  final FocusNode focusNode;
+  final bool enabled;
+
+  static final _digits = RegExp(r'^\d{1,10}$');
+
+  @override
+  Widget build(BuildContext context) {
+    final text = controller.text.trim();
+    final usable = enabled && _digits.hasMatch(text);
+    // Part of the field for taps (a tap here is not "outside"), and never
+    // takes the focus itself.
+    return TextFieldTapRegion(
+      child: ExcludeFocus(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 4),
+          child: TextButton(
+            key: const Key('amount-000'),
+            onPressed: usable
+                ? () {
+                    final next = '${text}000';
+                    controller.value = TextEditingValue(
+                      text: next,
+                      selection: TextSelection.collapsed(offset: next.length),
+                    );
+                    focusNode.requestFocus();
+                  }
+                : null,
+            child: Semantics(
+              label: context.l10n.addThreeZeros,
+              child: const ExcludeSemantics(child: Text('000')),
+            ),
+          ),
         ),
       ),
     );
