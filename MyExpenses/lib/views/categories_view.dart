@@ -5,7 +5,7 @@ import '../view_models/ledger_view_model.dart';
 import 'widgets/category_dialog.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/l10n.dart';
-import 'widgets/section_header.dart' show PageWidth;
+import 'widgets/panel_dialog.dart';
 
 /// The one category list, most recently used first. Add, rename, and
 /// delete here.
@@ -74,9 +74,9 @@ class _CategoriesViewState extends State<CategoriesView> {
         final categories = ledger.categories;
         final error = ledger.categoryError;
         final busy = ledger.changingCategories;
-        return Scaffold(
-          appBar: AppBar(title: Text(l10n.categoriesTitle)),
-          floatingActionButton: FloatingActionButton.extended(
+        return PanelDialog(
+          title: l10n.categoriesTitle,
+          action: FilledButton.tonalIcon(
             key: const Key('new-category'),
             onPressed: busy
                 ? null
@@ -84,74 +84,76 @@ class _CategoriesViewState extends State<CategoriesView> {
             icon: const Icon(Icons.add),
             label: Text(l10n.newCategory),
           ),
-          body: RefreshIndicator(
-            onRefresh: ledger.loadCategories,
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 96),
-              children: [
-                PageWidth(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                        child: Text(l10n.categoriesHint),
-                      ),
-                      if (error != null && categories == null)
-                        ListTile(
-                          title: Text(
-                            l10n.ledgerProblem(error),
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                          trailing: TextButton(
-                            onPressed: ledger.loadCategories,
-                            child: Text(l10n.tryAgain),
-                          ),
-                        ),
-                      if (categories == null && error == null)
-                        const Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else if (categories != null && categories.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(l10n.noCategories),
-                        ),
-                      for (final c in categories ?? const <Category>[])
-                        ListTile(
-                          key: ValueKey('category-${c.name}'),
-                          leading: const Icon(Icons.label_outline),
-                          title: Text(c.name),
-                          onTap: busy ? null : () => _rename(c),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                key: ValueKey('rename-category-${c.name}'),
-                                tooltip: l10n.renameCategoryTooltip,
-                                icon: const Icon(Icons.edit_outlined),
-                                onPressed: busy ? null : () => _rename(c),
-                              ),
-                              IconButton(
-                                key: ValueKey('delete-category-${c.name}'),
-                                tooltip: l10n.deleteCategoryTooltip,
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: busy ? null : () => _delete(c),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(l10n.categoriesHint, style: _hint(context)),
                   ),
-                ),
-              ],
+                  if (error != null && categories == null)
+                    ListTile(
+                      title: Text(
+                        l10n.ledgerProblem(error),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                      trailing: TextButton(
+                        onPressed: ledger.loadCategories,
+                        child: Text(l10n.tryAgain),
+                      ),
+                    ),
+                  if (categories == null && error == null)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (categories != null && categories.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(l10n.noCategories),
+                    ),
+                  for (final c in categories ?? const <Category>[])
+                    ListTile(
+                      key: ValueKey('category-${c.name}'),
+                      leading: const Icon(Icons.label_outline),
+                      title: Text(c.name),
+                      onTap: busy ? null : () => _rename(c),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            key: ValueKey('rename-category-${c.name}'),
+                            tooltip: l10n.renameCategoryTooltip,
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: busy ? null : () => _rename(c),
+                          ),
+                          IconButton(
+                            key: ValueKey('delete-category-${c.name}'),
+                            tooltip: l10n.deleteCategoryTooltip,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: busy ? null : () => _delete(c),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
+          ],
         );
       },
     );
   }
+}
+
+TextStyle? _hint(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.textTheme.bodyMedium?.copyWith(
+    color: theme.colorScheme.onSurfaceVariant,
+  );
 }

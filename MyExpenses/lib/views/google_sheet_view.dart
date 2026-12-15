@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../view_models/settings_view_model.dart';
 import 'widgets/l10n.dart';
-import 'widgets/section_header.dart';
+import 'widgets/panel_dialog.dart';
 
 /// The Google Sheet link (an Apps Script web app) and the sync buttons.
 ///
@@ -62,120 +62,122 @@ class _GoogleSheetViewState extends State<GoogleSheetView> {
       listenable: widget.settings,
       builder: (context, _) {
         final saved = widget.settings.sheetLink != null;
-        return Scaffold(
-          appBar: AppBar(title: Text(l10n.googleSheetTitle)),
-          body: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                PageWidth(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(l10n.googleSheetIntro),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Icon(
-                            saved ? Icons.link : Icons.link_off,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              saved
-                                  ? l10n.googleSheetStatusSaved
-                                  : l10n.googleSheetStatusNone,
-                              key: const Key('sheet-status'),
-                            ),
-                          ),
-                        ],
+        return PanelDialog(
+          title: l10n.googleSheetTitle,
+          children: [
+            Form(
+              key: _formKey,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.googleSheetIntro,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('sheet-link'),
-                        controller: _link,
-                        keyboardType: TextInputType.url,
-                        decoration: InputDecoration(
-                          labelText: l10n.googleSheetLinkLabel,
-                          helperText: l10n.googleSheetLinkHint,
-                          helperMaxLines: 2,
-                          errorMaxLines: 3,
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Icon(
+                          saved ? Icons.link : Icons.link_off,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                        validator: (text) => isSheetLink(text ?? '')
-                            ? null
-                            : l10n.googleSheetLinkInvalid,
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('sheet-key'),
-                        controller: _key,
-                        obscureText: !_showKey,
-                        decoration: InputDecoration(
-                          labelText: l10n.googleSheetKeyLabel,
-                          suffixIcon: IconButton(
-                            tooltip: _showKey
-                                ? l10n.hideSecretKey
-                                : l10n.showSecretKey,
-                            icon: Icon(
-                              _showKey
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                            ),
-                            onPressed: () =>
-                                setState(() => _showKey = !_showKey),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            saved
+                                ? l10n.googleSheetStatusSaved
+                                : l10n.googleSheetStatusNone,
+                            key: const Key('sheet-status'),
                           ),
                         ),
-                        validator: (text) => (text ?? '').trim().isEmpty
-                            ? l10n.googleSheetKeyRequired
-                            : null,
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const Key('sheet-link'),
+                      controller: _link,
+                      keyboardType: TextInputType.url,
+                      decoration: InputDecoration(
+                        labelText: l10n.googleSheetLinkLabel,
+                        helperText: l10n.googleSheetLinkHint,
+                        helperMaxLines: 2,
+                        errorMaxLines: 3,
                       ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          FilledButton(
-                            key: const Key('sheet-save'),
-                            onPressed: _save,
-                            child: Text(l10n.googleSheetSaveLink),
+                      validator: (text) => isSheetLink(text ?? '')
+                          ? null
+                          : l10n.googleSheetLinkInvalid,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const Key('sheet-key'),
+                      controller: _key,
+                      obscureText: !_showKey,
+                      decoration: InputDecoration(
+                        labelText: l10n.googleSheetKeyLabel,
+                        suffixIcon: IconButton(
+                          tooltip: _showKey
+                              ? l10n.hideSecretKey
+                              : l10n.showSecretKey,
+                          icon: Icon(
+                            _showKey
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
                           ),
-                          if (saved)
-                            TextButton(
-                              key: const Key('sheet-remove'),
-                              onPressed: _remove,
-                              child: Text(l10n.googleSheetRemove),
-                            ),
-                        ],
+                          onPressed: () => setState(() => _showKey = !_showKey),
+                        ),
                       ),
-                      const SizedBox(height: 24),
-                      const Divider(),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          OutlinedButton.icon(
-                            key: const Key('sheet-sync'),
-                            onPressed: () => _say(l10n.googleSheetNotReady),
-                            icon: const Icon(Icons.sync),
-                            label: Text(l10n.googleSheetSyncNow),
+                      validator: (text) => (text ?? '').trim().isEmpty
+                          ? l10n.googleSheetKeyRequired
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton(
+                          key: const Key('sheet-save'),
+                          onPressed: _save,
+                          child: Text(l10n.googleSheetSaveLink),
+                        ),
+                        if (saved)
+                          TextButton(
+                            key: const Key('sheet-remove'),
+                            onPressed: _remove,
+                            child: Text(l10n.googleSheetRemove),
                           ),
-                          OutlinedButton.icon(
-                            key: const Key('sheet-restore'),
-                            onPressed: () => _say(l10n.googleSheetNotReady),
-                            icon: const Icon(Icons.cloud_download_outlined),
-                            label: Text(l10n.googleSheetRestore),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    const Divider(),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          key: const Key('sheet-sync'),
+                          onPressed: () => _say(l10n.googleSheetNotReady),
+                          icon: const Icon(Icons.sync),
+                          label: Text(l10n.googleSheetSyncNow),
+                        ),
+                        OutlinedButton.icon(
+                          key: const Key('sheet-restore'),
+                          onPressed: () => _say(l10n.googleSheetNotReady),
+                          icon: const Icon(Icons.cloud_download_outlined),
+                          label: Text(l10n.googleSheetRestore),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         );
       },
     );

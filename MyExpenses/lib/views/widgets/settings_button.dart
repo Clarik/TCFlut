@@ -6,6 +6,7 @@ import '../categories_view.dart';
 import '../google_sheet_view.dart';
 import '../recently_deleted_view.dart';
 import 'l10n.dart';
+import 'panel_dialog.dart';
 
 /// The gear at the top right. Opens the settings: the app language, the
 /// theme, whether amounts show cents, and, when [ledger] is set, the
@@ -45,11 +46,11 @@ class _SettingsDialog extends StatelessWidget {
   final SettingsViewModel settings;
   final LedgerViewModel? ledger;
 
-  /// Closes the dialog, then opens [page].
-  void _open(BuildContext context, Widget page) {
+  /// Closes the settings, then opens [panel] as a popup in their place.
+  void _open(BuildContext context, Widget panel) {
     final navigator = Navigator.of(context);
     navigator.pop();
-    navigator.push(MaterialPageRoute<void>(builder: (_) => page));
+    showPanel(navigator.context, panel);
   }
 
   @override

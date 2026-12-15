@@ -7,6 +7,7 @@ import 'widgets/entry_actions.dart';
 import 'widgets/entry_labels.dart';
 import 'widgets/l10n.dart';
 import 'widgets/person_actions.dart';
+import 'widgets/panel_dialog.dart';
 import 'widgets/section_header.dart';
 
 /// People and entries removed in the last 24 hours, with Restore.
@@ -46,65 +47,60 @@ class _RecentlyDeletedViewState extends State<RecentlyDeletedView> {
                 .toList() ??
             const <DeletedAccount>[];
         final error = ledger.deletedError;
-        return Scaffold(
-          appBar: AppBar(title: Text(l10n.recentlyDeleted)),
-          body: RefreshIndicator(
-            onRefresh: ledger.loadDeleted,
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 32),
-              children: [
-                PageWidth(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                        child: Text(l10n.recentlyDeletedHint),
+        final theme = Theme.of(context);
+        return PanelDialog(
+          title: l10n.recentlyDeleted,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(
+                      l10n.recentlyDeletedHint,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      if (error != null)
-                        ListTile(
-                          title: Text(
-                            l10n.ledgerProblem(error),
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                          trailing: TextButton(
-                            onPressed: ledger.loadDeleted,
-                            child: Text(l10n.tryAgain),
-                          ),
-                        ),
-                      if (deleted == null && error == null)
-                        const Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else if (deleted != null &&
-                          deleted.isEmpty &&
-                          people.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(l10n.noDeletedEntries),
-                        ),
-                      if (people.isNotEmpty) ...[
-                        SectionHeader(l10n.deletedPeople),
-                        for (final p in people)
-                          _DeletedPersonTile(
-                            removed: p,
-                            ledger: ledger,
-                            now: now,
-                          ),
-                        if (deleted != null && deleted.isNotEmpty)
-                          SectionHeader(l10n.entries),
-                      ],
-                      for (final d in deleted ?? const <DeletedEntry>[])
-                        _DeletedTile(deleted: d, ledger: ledger, now: now),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  if (error != null)
+                    ListTile(
+                      title: Text(
+                        l10n.ledgerProblem(error),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                      trailing: TextButton(
+                        onPressed: ledger.loadDeleted,
+                        child: Text(l10n.tryAgain),
+                      ),
+                    ),
+                  if (deleted == null && error == null)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (deleted != null && deleted.isEmpty && people.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(l10n.noDeletedEntries),
+                    ),
+                  if (people.isNotEmpty) ...[
+                    SectionHeader(l10n.deletedPeople),
+                    for (final p in people)
+                      _DeletedPersonTile(removed: p, ledger: ledger, now: now),
+                    if (deleted != null && deleted.isNotEmpty)
+                      SectionHeader(l10n.entries),
+                  ],
+                  for (final d in deleted ?? const <DeletedEntry>[])
+                    _DeletedTile(deleted: d, ledger: ledger, now: now),
+                ],
+              ),
             ),
-          ),
+          ],
         );
       },
     );

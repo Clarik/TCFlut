@@ -221,7 +221,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Category deleted.'), findsOneWidget);
     expect(find.text('Food'), findsNothing);
-    await tester.pageBack();
+    await tester.tap(find.byKey(const Key('close-panel')));
     await tester.pumpAndSettle();
 
     // The entry shows Deleted category, and an edit can keep it.
@@ -253,7 +253,7 @@ void main() {
     await tester.tap(find.byKey(const Key('add-category')));
     await tester.pumpAndSettle();
     expect(find.text('food'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byKey(const Key('close-panel')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rina'));
     await tester.pumpAndSettle();
@@ -306,7 +306,7 @@ void main() {
     expect(find.text('Rename category'), findsNothing);
 
     // Mom's entry shows the new name.
-    await tester.pageBack();
+    await tester.tap(find.byKey(const Key('close-panel')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mom'));
     await tester.pumpAndSettle();
@@ -416,7 +416,7 @@ void main() {
       find.text('Nothing was removed in the last 24 hours.'),
       findsOneWidget,
     );
-    await tester.pageBack();
+    await tester.tap(find.byKey(const Key('close-panel')));
     await tester.pumpAndSettle();
     expect(_onLine('Mom', 'Owes you 400,000'), findsOneWidget);
   });
@@ -476,7 +476,7 @@ void main() {
     );
 
     // The report has the balance back.
-    await tester.pageBack();
+    await tester.tap(find.byKey(const Key('close-panel')));
     await tester.pumpAndSettle();
     expect(_onLine('Mom', 'Owes you 400,020'), findsOneWidget);
   });
@@ -589,7 +589,7 @@ void main() {
     expect(find.text('You sent Rina'), findsOneWidget);
     // It still says it was a Settle, so it is easy to find again.
     expect(find.byKey(const Key('settled-tag')), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byKey(const Key('close-panel')));
     await tester.pumpAndSettle();
 
     // Rina's own screen: one tap settles it, and the new entry is listed
@@ -1487,12 +1487,30 @@ void main() {
     expect(find.text('Enter a name.'), findsNothing);
   });
 
-  testWidgets('menus open under their field, exactly as wide', (
+  testWidgets('settings panels are popups; menus are as wide as fields', (
     tester,
   ) async {
     _tallScreen(tester);
     await _startApp(tester);
     await _signIn(tester, 'owner@test.local', 'owner123');
+
+    // Each panel opens over the main screen and fits its content: nothing
+    // was removed yet, so Recently deleted is short. A tap outside closes.
+    for (final key in ['open-categories', 'recently-deleted']) {
+      await _openSettingsPage(tester, key);
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('People owe you'), findsOneWidget);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+    }
+    await _openSettingsPage(tester, 'recently-deleted');
+    final panel = tester.getRect(
+      find.descendant(of: find.byType(Dialog), matching: find.byType(Scaffold)),
+    );
+    expect(panel.height, lessThan(300));
+    await tester.tap(find.byKey(const Key('close-panel')));
+    await tester.pumpAndSettle();
 
     // The form's category menu opens under the field, exactly as wide.
     await tester.tap(find.text('Mom'));
