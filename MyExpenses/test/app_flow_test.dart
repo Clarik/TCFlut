@@ -1518,11 +1518,32 @@ void main() {
     await tester.pumpAndSettle();
 
     // The month field has its label "Show" and no grey focus box.
-    final month = tester.widget<DropdownButton<String>>(
-      find.byKey(const Key('month')),
-    );
+    final month = tester.widget<InkWell>(find.byKey(const Key('month')));
     expect(month.focusColor, Colors.transparent);
     expect(find.text('Show'), findsOneWidget);
+
+    // Its menu opens under it, exactly as wide, and marks the choice.
+    await tester.tap(find.byKey(const Key('month')));
+    await tester.pumpAndSettle();
+    final field = tester.getRect(find.byKey(const Key('month')));
+    final menuItem = tester.getRect(
+      find.ancestor(
+        of: find.text('All months').last,
+        matching: find.byType(MenuItemButton),
+      ),
+    );
+    expect(menuItem.left, field.left);
+    expect(menuItem.width, field.width);
+    expect(menuItem.top, greaterThan(field.bottom));
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    await tester.tap(find.text('November 2026').last);
+    await tester.pumpAndSettle();
+    expect(_keyText(tester, 'period-shown'), 'November 2026');
+    await tester.tap(find.byKey(const Key('month')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All months').last);
+    await tester.pumpAndSettle();
+    expect(_keyText(tester, 'period-shown'), 'All months');
 
     await tester.tap(find.byKey(const Key('month')));
     await tester.pumpAndSettle();

@@ -81,55 +81,93 @@ class PeriodPicker extends StatelessWidget {
       if (month != null && !(history?.months.contains(month) ?? false)) month,
     ]..sort((a, b) => b.compareTo(a));
     final colors = Theme.of(context).colorScheme;
+    final current = range != null ? _dateRange : month ?? _allMonths;
+    final shown = switch (current) {
+      _dateRange => rangeText ?? l10n.dateRange,
+      _allMonths => l10n.allMonths,
+      final m => l10n.formatMonth(m),
+    };
     // Looks like the form fields: an outlined box with the label "Show"
-    // and a calendar icon, so it reads as something to tap.
+    // and a calendar icon. Its menu opens right under it, as wide as it.
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Row(
         children: [
           Expanded(
-            child: InputDecorator(
-              decoration: InputDecoration(
-                labelText: l10n.historyShow,
-                prefixIcon: Icon(
-                  Icons.calendar_month_outlined,
-                  size: 20,
-                  color: colors.onSurfaceVariant,
-                ),
-                contentPadding: const EdgeInsets.fromLTRB(0, 4, 8, 4),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  key: const Key('month'),
-                  isExpanded: true,
-                  // No grey box left behind after a choice.
-                  focusColor: Colors.transparent,
-                  borderRadius: const BorderRadius.all(Radius.circular(12)),
-                  value: range != null ? _dateRange : month ?? _allMonths,
-                  items: [
-                    DropdownMenuItem(
-                      value: _allMonths,
-                      child: Text(l10n.allMonths),
-                    ),
-                    for (final m in months)
-                      DropdownMenuItem(
-                        value: m,
-                        child: Text(l10n.formatMonth(m)),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                Widget item(String value, String label, {Key? key}) =>
+                    MenuItemButton(
+                      key: key,
+                      style: MenuItemButton.styleFrom(
+                        minimumSize: Size(box.maxWidth, 48),
+                        maximumSize: Size(box.maxWidth, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                       ),
-                    DropdownMenuItem(
+                      trailingIcon: value == current
+                          ? Icon(Icons.check, size: 20, color: colors.primary)
+                          : null,
+                      // Also when the range is picked again, so it can be
+                      // changed.
+                      onPressed: () => _onPeriodPicked(context, value),
+                      child: Text(label, overflow: TextOverflow.ellipsis),
+                    );
+                return MenuAnchor(
+                  style: const MenuStyle(
+                    padding: WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(vertical: 8),
+                    ),
+                    maximumSize: WidgetStatePropertyAll(
+                      Size(double.infinity, 336),
+                    ),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
+                    ),
+                  ),
+                  alignmentOffset: const Offset(0, 4),
+                  menuChildren: [
+                    item(_allMonths, l10n.allMonths),
+                    for (final m in months) item(m, l10n.formatMonth(m)),
+                    item(
+                      _dateRange,
+                      rangeText ?? l10n.dateRange,
                       key: const Key('date-range'),
-                      value: _dateRange,
+                    ),
+                  ],
+                  builder: (context, menu, _) => InkWell(
+                    key: const Key('month'),
+                    borderRadius: const BorderRadius.all(Radius.circular(10)),
+                    // No grey box left behind after a choice.
+                    focusColor: Colors.transparent,
+                    onTap: () => menu.isOpen ? menu.close() : menu.open(),
+                    child: InputDecorator(
+                      isFocused: menu.isOpen,
+                      decoration: InputDecoration(
+                        labelText: l10n.historyShow,
+                        prefixIcon: Icon(
+                          Icons.calendar_month_outlined,
+                          size: 20,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        suffixIcon: Icon(
+                          menu.isOpen
+                              ? Icons.arrow_drop_up
+                              : Icons.arrow_drop_down,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
                       child: Text(
-                        rangeText ?? l10n.dateRange,
+                        shown,
+                        key: const Key('period-shown'),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ],
-                  // Also called when the range is picked again, so it can be
-                  // changed.
-                  onChanged: (value) => _onPeriodPicked(context, value),
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           ),
           if (range != null)
