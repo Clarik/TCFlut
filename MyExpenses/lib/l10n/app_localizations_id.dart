@@ -159,15 +159,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get problemUnexpected => 'Terjadi kesalahan. Coba lagi.';
 
   @override
-  String get welcomeTitle => 'Selamat datang di MyExpenses';
+  String get welcomeTitle => 'Belum ada orang di buku Anda';
 
   @override
   String get welcomeBody =>
-      'Catat uang antara Anda dan orang-orang di sekitar Anda.';
+      'MyExpenses mencatat saldo dengan setiap orang yang Anda pinjami atau pinjam uangnya.';
 
   @override
-  String get welcomeStep1 =>
-      'Tambahkan orang yang Anda pinjami atau pinjam uangnya';
+  String get welcomeStep1 => 'Tambahkan orang';
 
   @override
   String get welcomeStep2 => 'Catat uang yang Anda kirim dan yang mereka kirim';

@@ -1935,9 +1935,9 @@ void main() {
     await _signIn(tester, 'owner@test.local', 'owner123');
 
     expect(find.byKey(const Key('welcome')), findsOneWidget);
-    expect(find.text('Welcome to MyExpenses'), findsOneWidget);
+    expect(find.text('No one in your book yet'), findsOneWidget);
     expect(
-      find.text('Add a person you lend to or borrow from'),
+      find.text('Add a person'),
       findsOneWidget,
     );
     // No totals and no empty people card yet.
