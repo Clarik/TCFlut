@@ -219,7 +219,13 @@ void main() {
     expect(find.text('Delete Food?'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
-    expect(find.text('Category deleted.'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Category deleted.'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Food'), findsNothing);
     await tester.tap(find.byKey(const Key('close-panel')));
     await tester.pumpAndSettle();
@@ -1238,9 +1244,20 @@ void main() {
     // The buttons are there, but only say that sync is not ready.
     await tester.tap(find.byKey(const Key('sheet-sync')));
     await tester.pumpAndSettle();
+    // The message shows inside the popup, not on the screen behind it.
     expect(
-      find.text('Google Sheet sync is not available yet.'),
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Google Sheet sync is not available yet.'),
+      ),
       findsOneWidget,
+    );
+    // The popup grows for it, so it does not cover the buttons.
+    expect(
+      tester.getRect(find.byType(SnackBar)).top,
+      greaterThanOrEqualTo(
+        tester.getRect(find.byKey(const Key('sheet-restore'))).bottom,
+      ),
     );
 
     // The link stays after reopening the app.
