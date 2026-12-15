@@ -170,6 +170,8 @@
   "noDeletedEntries": "Tidak ada transaksi yang dihapus dalam 24 jam terakhir.",
   "restore": "Pulihkan",
   "restoreDone": "Transaksi dipulihkan.",
+  "editSaved": "Perubahan disimpan.",
+  "editUndone": "Perubahan dibatalkan.",
   "deletedHoursLeft": "Sisa {hours} jam",
   "deletedUnderAnHour": "Sisa kurang dari 1 jam",
 

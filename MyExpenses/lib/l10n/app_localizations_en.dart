@@ -480,6 +480,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreDone => 'Entry restored.';
 
   @override
+  String get editSaved => 'Changes saved.';
+
+  @override
+  String get editUndone => 'Change undone.';
+
+  @override
   String deletedHoursLeft(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,

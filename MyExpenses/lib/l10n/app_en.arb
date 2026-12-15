@@ -252,6 +252,8 @@
   "noDeletedEntries": "Nothing was removed in the last 24 hours.",
   "restore": "Restore",
   "restoreDone": "Entry restored.",
+  "editSaved": "Changes saved.",
+  "editUndone": "Change undone.",
   "deletedHoursLeft": "{hours, plural, =1{1 hour left} other{{hours} hours left}}",
   "@deletedHoursLeft": {
     "placeholders": {

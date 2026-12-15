@@ -938,6 +938,18 @@ abstract class AppLocalizations {
   /// **'Entry restored.'**
   String get restoreDone;
 
+  /// No description provided for @editSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved.'**
+  String get editSaved;
+
+  /// No description provided for @editUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Change undone.'**
+  String get editUndone;
+
   /// No description provided for @deletedHoursLeft.
   ///
   /// In en, this message translates to:

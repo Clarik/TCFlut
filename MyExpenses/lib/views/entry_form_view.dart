@@ -9,6 +9,7 @@ import '../repositories/ledger_repository.dart'
     show maxAmountMinor, maxNoteLength;
 import '../view_models/ledger_view_model.dart';
 import 'widgets/category_dialog.dart';
+import 'widgets/entry_actions.dart' show runWithFeedback;
 import 'widgets/entry_labels.dart';
 import 'widgets/l10n.dart';
 import 'widgets/menu_field.dart';
@@ -336,7 +337,39 @@ class _EntryFormViewState extends State<EntryFormView> {
       Navigator.of(context).pop();
       return;
     }
-    await _finish(() => ledger.editEntry(original, draft));
+    await _finish(
+      () => ledger.editEntry(original, draft),
+      then: _editedMessage(),
+    );
+  }
+
+  /// After an edit is saved: "Changes saved." with Undo for 8 seconds,
+  /// which puts the old values back (the entry keeps its ID). Null for a
+  /// new entry.
+  VoidCallback? _editedMessage() {
+    final original = widget.editing;
+    if (original == null) return null;
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final ledger = widget.ledger;
+    return () => messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.editSaved),
+        persist: false,
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          key: const Key('undo-edit'),
+          label: l10n.undo,
+          onPressed: () => runWithFeedback(
+            messenger,
+            l10n,
+            ledger,
+            () => ledger.editEntry(original, EntryDraft.fromEntry(original)),
+            done: l10n.editUndone,
+          ),
+        ),
+      ),
+    );
   }
 
   /// A quick add says what was saved, on the main screen after the form
@@ -359,9 +392,15 @@ class _EntryFormViewState extends State<EntryFormView> {
     );
   }
 
-  Future<void> _finish(Future<bool> Function() action) async {
+  /// Runs [action]; when it saved, closes the form, then runs [then].
+  Future<void> _finish(
+    Future<bool> Function() action, {
+    VoidCallback? then,
+  }) async {
     final saved = await action();
-    if (saved && mounted) Navigator.of(context).pop();
+    if (!saved) return;
+    if (mounted) Navigator.of(context).pop();
+    then?.call();
   }
 
   /// Leaves without retrying. Everything reloads (see
@@ -655,6 +694,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                                         final onSaved = _savedMessage();
                                         _finish(
                                           () => ledger.retry(onSaved: onSaved),
+                                          then: _editedMessage(),
                                         );
                                       },
                                       child: Text(l10n.retry),

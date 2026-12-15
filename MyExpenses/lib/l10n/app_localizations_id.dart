@@ -485,6 +485,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get restoreDone => 'Transaksi dipulihkan.';
 
   @override
+  String get editSaved => 'Perubahan disimpan.';
+
+  @override
+  String get editUndone => 'Perubahan dibatalkan.';
+
+  @override
   String deletedHoursLeft(int hours) {
     return 'Sisa $hours jam';
   }

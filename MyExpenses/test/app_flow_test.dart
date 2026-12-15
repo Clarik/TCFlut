@@ -1866,6 +1866,33 @@ void main() {
     expect(find.text('3 Nov 2026 · Electricity'), findsOneWidget);
   });
 
+  testWidgets('an edit can be undone from its message', (tester) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+
+    // Change 500,000 (Bills, 3 Nov) to 550,000 with a new note.
+    await tester.tap(find.text('You sent Mom · Bills'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '550000');
+    await tester.enterText(find.byKey(const Key('note')), 'Water too');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Changes saved.'), findsOneWidget);
+    expect(find.text('Owes you 450,000'), findsOneWidget);
+    expect(find.text('3 Nov 2026 · Water too'), findsOneWidget);
+
+    // Undo puts every old value back.
+    await tester.tap(find.byKey(const Key('undo-edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Change undone.'), findsOneWidget);
+    expect(find.text('Owes you 400,000'), findsOneWidget);
+    expect(find.text('3 Nov 2026 · Electricity'), findsOneWidget);
+    expect(find.text('500,000'), findsWidgets);
+  });
+
   testWidgets('entry form: Today, Yesterday, Other date, No date', (
     tester,
   ) async {
