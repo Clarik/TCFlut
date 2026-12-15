@@ -1183,6 +1183,10 @@ void main() {
       'October 2026\nYou sent 250,000 · You received 0',
     );
 
+    // The scale says the full figure, like the other amounts.
+    expect(find.textContaining('Top: '), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Top: [\d,]+$')), findsOneWidget);
+
     // By category and by person, largest first.
     expect(
       find.byKey(const ValueKey('bars-category-named-Groceries')),
