@@ -48,6 +48,7 @@ Use a fixed port. Local data lives in the browser's localStorage for that addres
 
 - Several Claude sessions may work at once (round 17: two UI sessions in the main folder). Work in a separate worktree (`git worktree add -b <branch> /home/clarik/workspace/TCFlut-<name> <commit>`), and run `git config core.fileMode false` there too. Never use a bare `git stash`: the stash is shared.
 - Windows Node is at `/mnt/c/Program Files/nodejs/node.exe` (no Node in WSL); use it to check JavaScript behavior such as a RegExp.
+- Real Chrome check: `C:\Users\Clarik\AppData\Local\Temp\myexpenses-check` (puppeteer-core, `driver.js`, shared with the UI sessions). The QA script is `qa-layout.js`: `node.exe qa-layout.js http://localhost:8093/ [screen-tag]`; shots `shots/qa-<screen>-*.png`. WSL env vars do not reach Windows Node: pass the URL as an argument. Ports in use by other sessions: 8097 (main folder build). The QA build was served on 8093 with a no-cache server. Never run two copies at once (they share browser profile folders).
 
 - Repo root is `PJ/` (the two plan files + `MyExpenses/`; `server/` later).
 - HTTPS remote needs a login. SSH works with `~/.ssh/id_rsa`: use `git@github.sec.samsung.net:c-linadi/TCFlut.git`.

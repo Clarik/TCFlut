@@ -103,6 +103,17 @@ Total: 171 tests, `flutter analyze` clean.
 
 Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`, not merged.
 
+## Round 19 (2026-12-16): three builds and the layout checker
+
+- [x] Storage full message, Retry keeps the request ID. Tests: repo "storage" group (throws, refuses), view model, app flow "a full storage says so".
+- [x] Start empty (flask menu). Tests: repo "start empty", app flow "start empty: every person, entry and category is deleted".
+- [x] Settle above the largest entry: clear message. Test: app flow "settle a balance above the largest entry"; the 360 px test updated.
+- [x] Touch targets 48 dp (dense menu fields, Dates field).
+- [x] Layout checker: 8 screens × 2 languages, every screen and popup, keyboard open on phones.
+- [x] Real Chrome at 7 sizes, no JS errors. Merged round 18.
+
+Total: 214 tests, `flutter analyze` clean.
+
 ## Round 18 (2026-12-16): UX pass
 
 - [x] Tap an entry to edit it (person screen, Search)
@@ -152,6 +163,8 @@ Total: 190 tests, `flutter analyze` clean. Branch `qa-review-2026-12-16`, not me
 | Settled mark: stored, kept on edit, remove and restore; shown on the person page and in Recently deleted (round 14) | app_flow_test, repo test |
 | Menus as wide as their field; Categories / Recently deleted / Google Sheet as popups, messages inside them (round 15) | app_flow_test |
 | Newer saved data kept by an older build; thousands separators in amounts; late list replies dropped; sign-out in another tab (round 17) | app_flow_test, repo test, view model test, amount_format_test |
+| Storage full, Start empty, Settle above the largest entry (round 19) | app_flow_test, repo test, view model test |
+| Every screen fits: QHD full/half at 100/125%, Galaxy A56, vivo V19/V20, 360 dp, both languages, keyboard open, 48 dp targets (round 19) | layout_check_test |
 
 ## Browser check tools (scratchpad, may be gone)
 

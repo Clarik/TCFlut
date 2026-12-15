@@ -121,6 +121,10 @@ To go online, you add `remote/` classes and change one line in `main.dart`.
 | Sign out in one browser tab, then use another open tab. | The other tab returns to sign-in and says **You were signed out. Please sign in again.** |
 | Type **1.500.000** and **1,500,000.50** as amounts; then **1.500**. | Read as 1,500,000 and 1,500,000.50. **1.500** is refused (it could be 1500 or 1.50). |
 | Open data saved by a newer version of the app with an older build. | The data is kept. Only data older than version 2 is replaced by the sample data. |
+| Test tools → **Start empty: delete all data**, then reopen. | No people, entries, or categories; the sample data does not come back. |
+| Save when the browser's storage is full. | "This device could not save the change. Its storage for this app may be full." Retry after freeing space saves it once. |
+| **Settle** a balance above 999,999,999,999.99. | Nothing is saved; the message says to record the payment in parts. |
+| `flutter test test/layout_check_test.dart` | Every screen fits on a QHD monitor (full and half), a Galaxy A56, a vivo V19 / V20, and a 360 dp phone, in both languages. |
 
 ## 5. What local mode cannot test
 

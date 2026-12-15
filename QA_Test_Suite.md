@@ -36,11 +36,11 @@ There is one role with data access: **the owner**. A second, signed-in login tha
 1. **First use:** open app → sign-in → sign in → main screen with sample people and totals.
 2. **Record money:** main screen → person → "I sent" → amount, date, category, note → Save → balance and totals change → entry under its day.
 3. **Quick add:** main screen → New entry → pick a person (or New person) → Save → message "Saved: …".
-4. **Fix a mistake:** person → entry ⋮ → Edit → change → Save. Or ⋮ → Remove → Undo, or restore later from Recently deleted.
+4. **Fix a mistake:** person → tap the entry (or ⋮ → Edit) → change → Save. Or ⋮ → Remove → Undo, or restore later from Recently deleted.
 5. **Settle:** person card or main-screen line → Settle → balance 0, entry marked "Settled" → Undo within 8 seconds.
 6. **Review:** person → Show (month / date range) → totals by category → entries. Or Search, or Reports and charts.
 7. **Housekeeping:** Settings → Categories (rename, delete), Recently deleted (restore), language, theme, cents.
-8. **Leave:** Settings → Sign out → sign-in screen, no data in memory.
+8. **Leave:** Settings → Sign out → confirm → sign-in screen, no data in memory.
 
 ### Journeys for the other roles
 
@@ -64,7 +64,7 @@ There is one role with data access: **the owner**. A second, signed-in login tha
 | AUTH-07 | Password is exact | Signed out | `owner123 ` (space at the end) | Refused; the password is not trimmed | E | – |
 | AUTH-08 | Non-owner login | Signed out | Sign in as `other@test.local` | "No access" screen with the email; no people listed | N | ✓ |
 | AUTH-09 | Session survives a restart | Signed in | Reload the page / restart the app | Main screen opens without sign-in | P | ✓ |
-| AUTH-10 | Sign out clears everything | Signed in, person screen open | Settings → Sign out | Sign-in screen; Back does not return to data; nothing in memory | P | ✓ |
+| AUTH-10 | Sign out clears everything | Signed in | Settings → Sign out → confirm | Sign-in screen; Back does not return to data; nothing in memory | P | ✓ |
 | AUTH-11 | Double tap on Sign in | Signed out | Tap Sign in twice fast | One sign-in; button busy while it runs | E | – |
 | AUTH-12 | Sign-out in another tab | Owner signed in on tab A and tab B | Sign out on tab B, then tap a person on tab A | Tab A goes to sign-in and says "You were signed out. Please sign in again." | E | ★ |
 | AUTH-13 | Other login in another tab | Owner signed in on tab A | On tab B sign out, sign in as `other@test.local`; act on tab A | Tab A is signed out (no owner data is served to it) | E | ★ |
@@ -80,6 +80,8 @@ There is one role with data access: **the owner**. A second, signed-in login tha
 | DASH-04 | Settle from a line | Mom owes 400,000 | Tap Settle on Mom's line | Mom "Settled"; message with Undo; totals change | P | ✓ |
 | DASH-05 | Settle hidden at 0 | Sam at 0 | Look at Sam's line | No Settle button | B | ✓ |
 | DASH-06 | Last line not under the button | Many people | Scroll to the end | Add person (the last row of the people card) is not under the New entry button | E | – |
+| DASH-08 | Start empty | Sample data | Test tools (flask) → Start empty: delete all data → Delete all | No people, no categories, empty bin; "All data deleted. Add a person to start."; still empty after reopening; settings kept | P | ★ |
+| DASH-09 | Start empty, Cancel | Sample data | Test tools → Start empty → Cancel | Nothing changes | N | ★ |
 | DASH-07 | Load error | Make the list call fail | Open the main screen | Error text with Try again; Try again reloads | N | – |
 
 ### M3. People
@@ -152,6 +154,7 @@ There is one role with data access: **the owner**. A second, signed-in login tha
 | ENT-24 | Remove with Undo | Entry | ⋮ → Remove → confirm → Undo | Entry back, balance back | P | ✓ |
 | ENT-25 | Settle with Undo | Mom 400,000 | Settle → Undo | "Settled" then 400,000 again; the entry goes to Recently deleted | P | ✓ |
 | ENT-26 | Settle lost reply, Retry | Lose next reply | Settle → Retry | One payment only | E | ✓ |
+| ENT-31 | Settle above the largest entry | Balance 1,999,999,999,999.98 | Settle | "This balance is too large to settle in one entry. The largest entry is 999,999,999,999.99. Record the payment in parts." Nothing saved | B | ★ |
 | ENT-27 | Settled mark kept | Settle entry | Edit, remove, restore it | "Settled" tag stays each time | E | ✓ |
 | ENT-28 | Form popup closes outside | Form open | Tap outside / Back | Closes, not while saving | P | ✓ |
 | ENT-29 | Date far in the past | Entry dated 1999 | Edit → date picker | Picker opens (limits widen to the date) | B | – |
@@ -234,6 +237,7 @@ There is one role with data access: **the owner**. A second, signed-in login tha
 | SRV-08 | Old data replaced once | Pre-v2 data | Start | Sample data, session kept, once | E | ✓ |
 | SRV-09 | Newer data is never wiped | Data saved by a newer version (schema 3) | Start an older build | Data kept | E | ★ |
 | SRV-10 | Fixture | `balance_cases.json` | Run tests | Deltas, balances, category totals match | P | ✓ |
+| SRV-12 | Storage full | Browser storage full (or Android write refused) | Save an entry | "This device could not save the change. Its storage for this app may be full." Nothing half-saved shows; Retry after space counts it once | N | ★ |
 | SRV-11 | Late reply is dropped | Two list loads; older reply arrives last | — | The newer list stays on screen | E | ★ |
 
 ---
@@ -295,8 +299,10 @@ The app has one data role (the owner). Access control is enforced in the reposit
 | Form state | The error under a field disappears as soon as the value is fixed (after the first failed save). The "You entered" preview shows the exact typed amount. |
 | Popups | Entry form, date range, settings panels: tap outside closes (not while saving); Back closes. |
 | Colors | Money out red with "−", money in green with "+"; "You owe" red; "Settled" grey; same in light, dark, ocean. |
-| Widths | 360 px (safety), 384–412 px (Galaxy A56), 1280 px (half QHD). Long names, largest amounts, Indonesian texts must not overflow. Menus exactly as wide as their field. |
-| Browsers | Chrome and Edge on Windows (web). Android 7+ (minSdk 24) on the Galaxy A56. Keyboard: Enter and Tab on the web; number pad with "." and "," on Android. |
+| Screens | **The layout checker** (`flutter test test/layout_check_test.dart`) opens every screen and popup on 8 screens, in English and Indonesian, with the longest name, the largest amounts, the longest category and note. Browser on a QHD monitor: 2560 and 1280 (half) CSS px wide at Windows 100%, 2048 and 1024 at 125%. Phones: Galaxy A56 412 dp (app and Chrome), vivo V19 / V20 393 dp, a zoomed phone 360 dp (1080 × 2340/2400 screens are 360–412 dp wide, by the phone's display size setting). It fails on an overflow, a text past the screen edge, a covered or off-screen button, and on phones a touch target under 48 × 48 dp; phones are also checked with the keyboard open. |
+| Real browser | The release build in Chrome at the same sizes (script `qa-layout.js`, see the memory bank): no JavaScript errors, screenshots checked. Manual: zoom the browser (Ctrl + / Ctrl −) while the app is open; the app must redraw over the whole window. |
+| Browsers | Chrome and Edge on Windows (web). Android 7+ (minSdk 24) on the Galaxy A56, vivo V19, vivo V20. Keyboard: Enter and Tab on the web; number pad with "." and "," on Android. |
+| Your own phone's size | In Chrome on the phone, open a "what is my viewport" page and note the width × height. If it is not 360, 393 or 412 wide, add it to `profiles` in `test/layout_check_test.dart`. |
 | Cache | After a new build, the browser may keep the old `main.dart.js`: Ctrl+Shift+R. Serve with `Cache-Control: no-store`. |
 | Links | The app has no external links except the Google Sheet link field (checked, not opened). |
 
@@ -321,11 +327,18 @@ The app has one data role (the owner). Access control is enforced in the reposit
 | `7ace2d7` | Two loads of the people, category or bin list could finish out of order; the older reply then showed old balances. | Each list has a ticket; only the newest reply shows. Test SRV-11. |
 | `979c608` | Signing out in one tab left other open tabs with full access. A session that ended showed the sign-in screen with no reason. | The local server serves a user only while the saved session names them. The sign-in screen says "You were signed out. Please sign in again." Tests AUTH-12, AUTH-13. |
 
+Built after the review, at the user's request:
+
+| Commit | What |
+|---|---|
+| `c3fb253` | A full storage says "This device could not save the change. Its storage for this app may be full." instead of "Something went wrong"; Retry keeps the request ID. Test SRV-12. |
+| `6864c6a` | Test tools → "Start empty: delete all data". Tests DASH-08, DASH-09. |
+| `20d2906` | Settle of a balance above the largest entry says to record it in parts. Test ENT-31. |
+| `f63a221` | Touch targets: the dense dropdown fields (Search, Reports) and the Dates filter were 44 dp tall; now 48. Found by the layout checker. |
+| `b71b095` | The layout checker (section 5). |
+
 ## 8. More suggestions (not done, for you to decide)
 
 1. **Backup without the Sheet:** "Export data" and "Import data" as one JSON file (or copy/paste text). This protects real data before the Sheet sync is ready.
-2. **"Start empty" in the test tools:** a new install starts with fake people (Mom, Dad, Rina, Sam). For real use you need a way to start with no data.
-3. **Storage-full message:** catch the browser's quota error and say "Storage is full" instead of "Something went wrong".
-4. **Settle of a very large balance:** a balance above 999,999,999,999.99 cannot be settled in one entry. Today it shows the generic "The server did not accept this". This is very unlikely, so it needs only a clear message.
-5. **Corrupt saved data:** if the stored JSON is ever broken, every action fails. A start-up check could offer "Reset" or "Export what can be read".
-6. **One shared app setup:** `main.dart` and the test app build the repositories in two places. One factory would keep tests and the real app wired the same way.
+2. **Corrupt saved data:** if the stored JSON is ever broken, every action fails. A start-up check could offer "Reset" or "Export what can be read".
+3. **One shared app setup:** `main.dart`, the flow tests and the layout checker build the repositories in three places. One factory would keep tests and the real app wired the same way.

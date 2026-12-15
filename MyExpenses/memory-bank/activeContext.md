@@ -14,6 +14,7 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
 - Round 10 (2026-12-08, commit `080f7b4`): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests.
+- Round 19 (2026-12-16, QA branch `qa-review-2026-12-16`): storage-full message, Start empty, Settle above the largest entry, 48 dp touch targets, the layout checker (8 screens × 2 languages). Round 16 and 18 UI work merged in. 214 tests. See "Round 19" below.
 - Round 18 (2026-12-16, branch `overnight-review-2026-12-15`): UX pass, 4 commits (`b871ce9`..`8335ed5`): tap an entry to edit, entry form ready to type + Enter saves, Sign out in Settings with a question, Search box focused. 185 tests. See below.
 - Round 17 (2026-12-16, QA review, branch `qa-review-2026-12-16` from `f4ee2e7`, in its own worktree `/home/clarik/workspace/TCFlut-qa`, not merged): `PJ/QA_Test_Suite.md`, 4 fixes. 190 tests. See "Round 17" below.
 - Round 16 (2026-12-16, same branch): second unslop pass, 5 commits (`3c5ffdf`..`0978724`). 184 tests. See below.
@@ -22,6 +23,18 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 19: three builds and the layout checker (built, QA branch)
+
+The user's words: "Build these: A "Start empty" option … A "storage full" message instead of "Something went wrong". A clear message when someone tries to Settle a balance above 999,999,999,999.99."; then "I want to the checker to check when the user is on the web app (browser qhd or half of qhd) so the ui wont broke, also please consider if using on the phone a56, or vivo 19 or vivo v20. It'll be the main phone version for that".
+
+- `c3fb253` storage full: `LedgerErrorCode.storageFull` / `LedgerProblem.storageFull` ("This device could not save the change. Its storage for this app may be full." / "Perangkat ini tidak dapat menyimpan perubahan. Penyimpanan untuk aplikasi ini mungkin penuh."). `LocalStore._writeList` turns a throwing write (web QuotaExceededError) or a `false` write (Android) into it, after `reload()` (SharedPreferences keeps the unsaved value in memory). The view model keeps the request ID (like noReply) and reloads everything. Test helper `test/full_storage.dart` (`FullStoragePrefs`, `FullMode.throws/refuses`).
+- `6864c6a` Start empty: flask menu item key `start-empty` ("Start empty: delete all data" / "Mulai kosong: hapus semua data"), red confirm "Delete all". `LocalStore.clearData()` saves empty lists (a missing list = sample data). `LocalTestTools.startEmpty()`. Reset sample data now also uses `confirmDialog`. A new install still starts with the sample data (not asked to change).
+- `20d2906` Settle above `maxAmountMinor`: `settleBalance` saves nothing and shows `settleTooLarge` (8 s). The 360 px flow test expects it and waits 9 s for it to close.
+- `f63a221` touch targets: dense `MenuField` and the Search Dates field have `constraints: BoxConstraints(minHeight: 48)` (were 44); the Dates clear button is a standard 48 dp IconButton.
+- `b71b095` layout checker `test/layout_check_test.dart` (see systemPatterns). Device sizes: web search found no published viewport for the A56, V19 or V20; 1080 x 2340/2400 phones are 360–412 dp by the display size setting, so the checker covers 412 (A56 default), 393 (vivo V19/V20 estimate), 360 (zoomed). Ask the user for their phone's real viewport (a "what is my viewport" page in Chrome) and add it to `profiles`.
+- Real Chrome check (release build on port 8093, `qa-layout.js`): 7 sizes (QHD 100/125, half QHD 100/125, 412, 393, 360), no JS errors, screenshots look right. Puppeteer note: set the device scale factor and then reload; changing it after load drew the app in part of the window (an emulation effect). Not tested: browser zoom (Ctrl +/−) while open: listed as a manual check.
+- Merged the round 18 UX pass (`27dd36d`): only the memory bank conflicted.
 
 ## Round 18: UX pass (built, on `overnight-review-2026-12-15`)
 
@@ -45,7 +58,7 @@ The user's words: "Act as a Senior QA Automation Engineer and Product Analyst �
 - Fix `7ace2d7`: `loadAccounts`, `loadCategories`, `loadDeleted` have tickets like `refreshHistory`, so an older reply that arrives last is dropped.
 - Fix `979c608`: a sign-out in another tab left this tab with full access (the ledger trusted the in-memory user). `LocalAuthRepository.activeUserId` serves a user only while the saved session names them. A server-ended session signs out with `AuthProblem.sessionEnded`: "You were signed out. Please sign in again." / "Anda telah keluar. Silakan masuk lagi."
 - Web release build works. The amount regex was checked in Windows Node (same results as Dart).
-- Suggested, not done (ask the user): JSON export/import backup before the Sheet sync; "Start empty" test tool (a new install starts with fake people); a "storage full" message (web localStorage ~5 MB ≈ 13,000 entries); a clear message for Settle of a balance above the largest amount; a start-up check for corrupt saved data; one shared app setup for `main.dart` and the test app.
+- Suggested, not done (ask the user): JSON export/import backup before the Sheet sync; a start-up check for corrupt saved data; one shared app setup for `main.dart` and the test apps. ("Start empty", the storage-full message and the Settle message were built in round 19.)
 - Merged `overnight-review-2026-12-15` up to `c963fc3` (the round 16 UI pass) into this branch: only this file conflicted (both rounds kept). After the merge: `flutter gen-l10n` gave no change, analyze clean, 190 tests pass. So `qa-review-2026-12-16` = round 16 UI + round 17 fixes; merging it back into `overnight-review-2026-12-15` is a fast-forward while that branch gets no new commits.
 
 ## Round 16: second unslop pass (built, same branch)
@@ -194,7 +207,7 @@ What was built:
 
 ## Decisions
 
-- The user's phone is a Samsung Galaxy A56 (6.7 inch, 1080 x 2340). No small phones to support; check layouts at about 384-412 px wide (the width depends on Samsung's Screen zoom). 360 px checks are only a safety margin.
+- The user's phone is a Samsung Galaxy A56 (6.7 inch, 1080 x 2340). Main phones (2026-12-16): Galaxy A56, vivo V19, vivo V20; web on a QHD monitor at full or half width. `test/layout_check_test.dart` checks all of them (412, 393, 360 dp; 2560/2048/1280/1024 CSS px). Run it after any UI change.
 - Folder renamed from `family_expenses` to `MyExpenses` at the user's request.
 - `memory-bank/` is in git since 2026-11-26 (the user said "Commit the bank it's fine"). Keep it updated and commit it with each change.
 - Android: the first full APK build crashed WSL (out of memory); the user asked to lower build memory. Gradle limits are in `android/gradle.properties`, and APKs are built for arm64 only (see techContext).

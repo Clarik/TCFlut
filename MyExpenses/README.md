@@ -84,10 +84,13 @@ The sign-in screen lists them. Tap one to fill in the form.
 
 Sample people: Mom, Dad, Rina, and Sam, with a few entries. Sample categories: Pay back, Groceries, Bills, Transport.
 
-The flask icon on the main screen has two test tools:
+The flask icon on the main screen has three tools:
 
 - **Lose the next reply**: the next save is stored, but the app gets no answer, as after a timeout. Use **Retry**: it sends the same request ID, so the record is counted once.
 - **Reset sample data**: deletes the local people, entries, categories, and recently deleted people and entries, and puts the sample data back.
+- **Start empty: delete all data**: asks first, then deletes every person, entry, and category and empties Recently deleted. Nothing is put back, also after a restart: use it to start real use without the sample people. Settings and the login stay.
+
+If the device cannot store a change (on the web the browser's storage for the site is full, about 5 MB), the app says "This device could not save the change. Its storage for this app may be full." Retry sends the same request.
 
 Data saved by an older version of the app (with the seven old entry types) is replaced once by the new sample data, when the app starts (`LocalStore.upgrade`, marked by `local.schema` = `2`). The login stays.
 
@@ -106,7 +109,9 @@ flutter test
 - `test/settings_view_model_test.dart`: theme and sort order are saved, unknown saved values fall back to the defaults, and the Google Sheet link is checked, saved, and removed.
 - `test/app_flow_test.dart`: the checks of section 4 through the real screens, plus categories (also rename), people (edit name, remove with Undo, restore), remove with Undo and Recently deleted, cents, Settle with colors, lost reply and Undo, sort and date range, a 360 px wide phone with long names and the largest amounts, the theme and language settings, sign-in with Enter, the main screen totals, quick add, search with filters, reports with the charts, the Google Sheet page, and the new screens on a 360 px phone in Indonesian. The test app uses 30 Nov 2026 as today, so the reports do not depend on the real date.
 - `test/l10n_test.dart`: both languages have the same texts and placeholders; dates follow the language.
-- `test/amount_format_test.dart`: amounts with and without cents in both languages, rounding down, and reading typed amounts.
+- `test/amount_format_test.dart`: amounts with and without cents in both languages, rounding down, and reading typed amounts (also with thousands separators).
+- `test/layout_check_test.dart`: **the layout checker**. Opens every screen and popup with the longest names and the largest amounts, in English and Indonesian, on 8 screens: a QHD monitor's browser at full and half width at 100% and 125% Windows scale, a Galaxy A56 (412 dp, app and Chrome), a vivo V19 / V20 (393 dp), and a zoomed phone (360 dp). It fails on an overflow, a text past the screen edge, a button that cannot be tapped, or (phones) a touch target under 48 dp; phones are also checked with the keyboard open. Run it alone: `flutter test test/layout_check_test.dart`. To add your own screen, add a line to `profiles`.
+- `test/full_storage.dart`: a helper for the tests, storage whose writes fail like a full storage.
 
 ## Layout
 

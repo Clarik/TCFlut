@@ -81,7 +81,7 @@ Show the balance as **Owes you 50** for a positive balance, **You owe 100** for 
 
 **Edit name** changes only the name; the entries stay. Two people may not have the same name (upper or lower case does not matter): the server refuses it when a person is added, renamed, or restored, so the same person is not added twice by mistake. **Remove person** asks first, and says so when the balance is not settled. Then the person and all their entries move to **Recently deleted**. The message after it has **Undo**. Within 24 hours, **Restore** brings back the person with every entry; after that they are deleted for good.
 
-**Settle** records, in one tap, the payment that makes the balance zero: **Rina sent me** when Rina owes you, **I sent Rina** when you owe Rina. It uses the full balance, today's date, and no category. The message after it says what was saved and has **Undo**, which removes that entry (it goes to **Recently deleted**). A Settle after a lost reply sends the same request ID, so it is counted once.
+**Settle** records, in one tap, the payment that makes the balance zero: **Rina sent me** when Rina owes you, **I sent Rina** when you owe Rina. It uses the full balance, today's date, and no category. The message after it says what was saved and has **Undo**, which removes that entry (it goes to **Recently deleted**). A Settle after a lost reply sends the same request ID, so it is counted once. One entry holds at most 999,999,999,999.99; for a larger balance Settle saves nothing and says to record the payment in parts.
 
 Entry lists have a sort button: **Newest date first** (the default), **Oldest date first**, or **Recently added first**. Entries with the same date go by the time they were added, newest first. The choice stays on the device.
 
@@ -311,4 +311,5 @@ Open the link in a private desktop browser and on Android. A visitor should see 
 | Sign out on web and Android. | The history clears and the app returns to sign-in. |
 | Sign out in one browser tab, then tap a person in another open tab. | The other tab returns to sign-in and says **You were signed out. Please sign in again.** |
 | Type **1.500.000**, then **1.500**, as an amount. | The first is read as 1,500,000. The second is refused. |
+| Run the layout checker, then open the site on a QHD monitor (full and half width), a Galaxy A56, a vivo V19 and a vivo V20. | No overflow, nothing cut at the edges, every button at least 48 dp on the phones, also with the keyboard open. |
 | Open the private Google Sheet with a Google account that is not yours. | Google asks for file permission. |
