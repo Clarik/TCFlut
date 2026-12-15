@@ -532,6 +532,12 @@ enum LedgerErrorCode {
   /// No reply (timeout or network). The change may or may not be saved,
   /// so a retry must use the same request ID.
   noReply,
+
+  /// The change could not be stored: on this device, its storage for the
+  /// app is full (local mode); the server would answer HTTP 507. A save
+  /// of several lists may have stored part of it, so a retry must use the
+  /// same request ID.
+  storageFull,
 }
 
 class LedgerException implements Exception {

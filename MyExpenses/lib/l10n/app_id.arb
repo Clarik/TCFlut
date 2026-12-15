@@ -45,6 +45,7 @@
   "problemInvalidInput": "Server tidak menerima data ini. Periksa isinya, lalu coba lagi.",
   "problemNoReply": "Tidak ada balasan dari server. Periksa koneksi, lalu coba lagi.",
   "problemUnexpected": "Terjadi kesalahan. Coba lagi.",
+  "problemStorageFull": "Perangkat ini tidak dapat menyimpan perubahan. Penyimpanan untuk aplikasi ini mungkin penuh.",
 
   "noPeople": "Belum ada orang. Pakai Tambah orang untuk mencatat uang dengan seseorang.",
   "noEntries": "Belum ada transaksi.",

@@ -11,6 +11,7 @@ import 'package:my_expenses/view_models/ledger_view_model.dart';
 
 const _noReply = LedgerException(LedgerErrorCode.noReply, 'No reply.');
 const _invalid = LedgerException(LedgerErrorCode.invalidInput, 'Bad amount.');
+const _full = LedgerException(LedgerErrorCode.storageFull, 'Storage full.');
 
 void main() {
   late _FakeLedgerRepository repo;
@@ -58,6 +59,24 @@ void main() {
       await vm.saveEntry(draft);
       expect(repo.requestIds, ['req-1', 'req-1']);
     });
+
+    test(
+      'a full storage keeps the request ID, offers Retry, and reloads',
+      () async {
+        repo.writeErrors.add(_full);
+        final readsBefore = repo.accountReads;
+
+        expect(await vm.saveEntry(draft), isFalse);
+        expect(vm.saveError, LedgerProblem.storageFull);
+        expect(vm.canRetry, isTrue);
+        await Future<void>.delayed(Duration.zero);
+        // Part of it may be stored: the lists show what is there now.
+        expect(repo.accountReads, greaterThan(readsBefore));
+
+        expect(await vm.retry(), isTrue);
+        expect(repo.requestIds, ['req-1', 'req-1']);
+      },
+    );
 
     test('a new entry after a success gets a new request ID', () async {
       await vm.saveEntry(draft);

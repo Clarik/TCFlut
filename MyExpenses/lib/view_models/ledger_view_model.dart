@@ -18,7 +18,7 @@ export 'search_view_model.dart';
 enum SaveStatus { idle, saving, failed }
 
 /// Why loading or saving failed. The view shows it in the user's language.
-enum LedgerProblem { forbidden, invalidInput, noReply, unexpected }
+enum LedgerProblem { forbidden, invalidInput, noReply, storageFull, unexpected }
 
 /// The problem to show for an error code. [LedgerErrorCode.notSignedIn]
 /// ends the session before anything is shown.
@@ -26,6 +26,7 @@ LedgerProblem ledgerProblemFor(LedgerErrorCode code) => switch (code) {
   LedgerErrorCode.forbidden => LedgerProblem.forbidden,
   LedgerErrorCode.invalidInput => LedgerProblem.invalidInput,
   LedgerErrorCode.noReply => LedgerProblem.noReply,
+  LedgerErrorCode.storageFull => LedgerProblem.storageFull,
   LedgerErrorCode.notSignedIn => LedgerProblem.unexpected,
 };
 
@@ -418,6 +419,7 @@ class LedgerViewModel extends ChangeNotifier {
           _accessDenied = true;
         case LedgerErrorCode.invalidInput:
         case LedgerErrorCode.noReply:
+        case LedgerErrorCode.storageFull:
           _accountsError = _problemFor(e.code);
       }
     } catch (_) {
@@ -813,13 +815,20 @@ class LedgerViewModel extends ChangeNotifier {
       }
       _saveStatus = SaveStatus.failed;
       _saveError = _problemFor(e.code);
-      // Only a lost reply may have saved the change. Other errors need new
-      // input, so the next try gets a new request ID.
-      if (e.code != LedgerErrorCode.noReply) _pending = null;
+      // A lost reply, or a save that ran out of storage half way, may have
+      // saved part of the change: keep the request ID so a retry counts it
+      // once. Other errors need new input, so the next try gets a new ID.
+      final unknown =
+          e.code == LedgerErrorCode.noReply ||
+          e.code == LedgerErrorCode.storageFull;
+      if (!unknown) _pending = null;
       notifyListeners();
       // A refused write often means the screen is out of date, for example
-      // an entry of a person removed in another tab. Show what is there now.
-      if (e.code == LedgerErrorCode.invalidInput && _accountList != null) {
+      // an entry of a person removed in another tab. After a full storage,
+      // show what was really stored. Either way, show what is there now.
+      if ((e.code == LedgerErrorCode.invalidInput ||
+              e.code == LedgerErrorCode.storageFull) &&
+          _accountList != null) {
         unawaited(_reloadAll());
       }
       return false;

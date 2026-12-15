@@ -12,6 +12,8 @@ import 'package:my_expenses/repositories/local/local_store.dart';
 import 'package:my_expenses/repositories/local/sample_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'full_storage.dart';
+
 void main() {
   late SharedPreferences prefs;
   late LocalStore store;
@@ -1610,6 +1612,53 @@ void main() {
         LedgerErrorCode.invalidInput,
       );
     });
+  });
+
+  group('storage', () {
+    for (final mode in [FullMode.throws, FullMode.refuses]) {
+      test('full (${mode.name}): the write fails clearly, '
+          'nothing half-saved shows', () async {
+        final full = FullStoragePrefs(prefs);
+        final here = newRepo(LocalStore(full));
+        final before = (await here.listAccounts()).accounts;
+
+        full.mode = mode;
+        await _expectCode(
+          here.createTransaction(
+            accountId: 'acc-sam',
+            kind: EntryKind.sent,
+            amountMinor: 500,
+            requestId: 'full',
+          ),
+          LedgerErrorCode.storageFull,
+        );
+        await _expectCode(
+          here.createAccount(displayName: 'Kim', requestId: 'kim'),
+          LedgerErrorCode.storageFull,
+        );
+        // The failed values are not shown, also before the next reload.
+        expect(LocalStore(full).loadAccounts(), hasLength(before.length));
+
+        // Space again: the same request saves once.
+        full.mode = FullMode.off;
+        await here.createTransaction(
+          accountId: 'acc-sam',
+          kind: EntryKind.sent,
+          amountMinor: 500,
+          requestId: 'full',
+        );
+        await here.createTransaction(
+          accountId: 'acc-sam',
+          kind: EntryKind.sent,
+          amountMinor: 500,
+          requestId: 'full',
+        );
+        final sam = (await here.listAccounts()).accounts.singleWhere(
+          (s) => s.account.id == 'acc-sam',
+        );
+        expect(sam.balanceMinor, 500);
+      });
+    }
   });
 
   group('saved data', () {

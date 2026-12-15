@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/category.dart';
 import '../../models/ledger_entry.dart';
 import '../../models/tracked_account.dart';
+import '../ledger_repository.dart';
 import 'sample_data.dart';
 
 /// Saves the local "Sheet" (Accounts, Transactions, Categories), the removed
@@ -121,8 +122,31 @@ class LocalStore {
     return (jsonDecode(text) as List).cast<Map<String, dynamic>>();
   }
 
-  Future<void> _writeList(String key, Iterable<Map<String, dynamic>> rows) =>
-      _prefs.setString(key, jsonEncode(rows.toList()));
+  /// Saves [rows] under [key]. When the device does not store it (on the
+  /// web: the browser's storage for this site is full), it throws
+  /// [LedgerErrorCode.storageFull], as the server would answer.
+  Future<void> _writeList(
+    String key,
+    Iterable<Map<String, dynamic>> rows,
+  ) async {
+    final text = jsonEncode(rows.toList());
+    bool saved;
+    try {
+      saved = await _prefs.setString(key, text);
+    } catch (_) {
+      saved = false;
+    }
+    if (!saved) {
+      // SharedPreferences keeps the new value in its memory copy even when
+      // the write failed. Read the stored values again, so nothing shows
+      // data that was not saved.
+      await reload();
+      throw const LedgerException(
+        LedgerErrorCode.storageFull,
+        'The storage on this device is full.',
+      );
+    }
+  }
 }
 
 /// One removed entry, as it was in the Transactions tab.

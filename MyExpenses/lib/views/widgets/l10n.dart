@@ -26,6 +26,7 @@ extension AppTexts on AppLocalizations {
     LedgerProblem.forbidden => problemForbidden,
     LedgerProblem.invalidInput => problemInvalidInput,
     LedgerProblem.noReply => problemNoReply,
+    LedgerProblem.storageFull => problemStorageFull,
     LedgerProblem.unexpected => problemUnexpected,
   };
 

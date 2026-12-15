@@ -344,6 +344,12 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Try again.'**
   String get problemUnexpected;
 
+  /// No description provided for @problemStorageFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This device could not save the change. Its storage for this app may be full.'**
+  String get problemStorageFull;
+
   /// No description provided for @noPeople.
   ///
   /// In en, this message translates to:

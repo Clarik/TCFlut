@@ -26,6 +26,8 @@ import 'package:my_expenses/views/widgets/entry_tile.dart'
 import 'package:my_expenses/views/widgets/menu_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'full_storage.dart';
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -579,6 +581,38 @@ void main() {
     await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();
     expect(find.text('Owes you 1,500,000'), findsOneWidget);
+  });
+
+  testWidgets('a full storage says so, and Retry saves once after space', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    final full = FullStoragePrefs(await SharedPreferences.getInstance());
+    await _startApp(tester, prefs: full);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Sam'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '500');
+
+    full.mode = FullMode.throws;
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(
+        'This device could not save the change. Its storage for this app '
+        'may be full.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Something went wrong. Try again.'), findsNothing);
+
+    // Space again (for example after a cleanup): Retry saves it once.
+    full.mode = FullMode.off;
+    await tester.tap(find.byKey(const Key('retry')));
+    await tester.pumpAndSettle();
+    expect(find.text('Owes you 500'), findsOneWidget);
   });
 
   testWidgets('settle from the main screen: colors, lost reply, undo', (
@@ -1824,8 +1858,18 @@ void _tallScreen(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<LocalTestTools> _startApp(WidgetTester tester) async {
-  final store = await LocalStore.open();
+/// [prefs] replaces the saved values, for example with [FullStoragePrefs].
+Future<LocalTestTools> _startApp(
+  WidgetTester tester, {
+  SharedPreferences? prefs,
+}) async {
+  final LocalStore store;
+  if (prefs == null) {
+    store = await LocalStore.open();
+  } else {
+    store = LocalStore(prefs);
+    await store.upgrade();
+  }
   final authRepository = LocalAuthRepository(store);
   final ledgerRepository = LocalLedgerRepository(
     store: store,

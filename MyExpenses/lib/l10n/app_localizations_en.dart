@@ -140,6 +140,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get problemUnexpected => 'Something went wrong. Try again.';
 
   @override
+  String get problemStorageFull =>
+      'This device could not save the change. Its storage for this app may be full.';
+
+  @override
   String get noPeople =>
       'No people yet. Use Add person to track money with someone.';
 

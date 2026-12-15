@@ -140,6 +140,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get problemUnexpected => 'Terjadi kesalahan. Coba lagi.';
 
   @override
+  String get problemStorageFull =>
+      'Perangkat ini tidak dapat menyimpan perubahan. Penyimpanan untuk aplikasi ini mungkin penuh.';
+
+  @override
   String get noPeople =>
       'Belum ada orang. Pakai Tambah orang untuk mencatat uang dengan seseorang.';
 

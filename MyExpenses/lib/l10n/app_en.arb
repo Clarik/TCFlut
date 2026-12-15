@@ -56,6 +56,7 @@
   "problemInvalidInput": "The server did not accept this. Check the values and try again.",
   "problemNoReply": "No reply from the server. Check the connection and try again.",
   "problemUnexpected": "Something went wrong. Try again.",
+  "problemStorageFull": "This device could not save the change. Its storage for this app may be full.",
 
   "noPeople": "No people yet. Use Add person to track money with someone.",
   "noEntries": "No entries yet.",
