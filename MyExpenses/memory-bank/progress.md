@@ -128,6 +128,8 @@ Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`,
 | One name, one person (add, quick add, rename, restore); lost reply then Cancel; removed person in search/reports (round 9) | app_flow_test, repo test, view model test |
 | Hold and drag inside a day: stops at the day's edge, saved, new entry on top; wrong ID lists refused (round 10) | app_flow_test, repo test, view model test |
 | Person screen: whole days fill the page, more days on scroll (round 11) | app_flow_test |
+| Entry form popup, red/green amounts, Show menu width, range calendar year → month → day (rounds 13–14) | app_flow_test |
+| Settled mark: stored, kept on edit, remove and restore; shown on the person page and in Recently deleted (round 14) | app_flow_test, repo test |
 
 ## Browser check tools (scratchpad, may be gone)
 

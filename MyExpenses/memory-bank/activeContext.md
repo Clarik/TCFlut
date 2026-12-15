@@ -14,10 +14,20 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
 - Round 10 (2026-12-08, commit `080f7b4`): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests.
+- Round 13–14 (2026-12-16, same branch): popups, entry colors, Show menu, year/month calendar, Settled mark. 183 tests. See below.
 - Round 12 (2026-12-15, overnight, branch `overnight-review-2026-12-15`, not merged): full check on a new PC, 2 bug fixes, UI polish. 179 tests. See "Round 12" below.
 - Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 14: Show menu, year/month calendar, Settled mark (built, same branch)
+
+The user's words: "please make the settle as the label since now it shows same as the other entries without description"; "fix the show all months again, the drop down seems overflow from the container"; "the user need to be can click the year to choose the year, then click on month to choose the month, the calendar below will be changed according to the year and month"; tests on half of a QHD screen (about 1280 px wide).
+
+- `cc1f705`: "Show" is a `MenuAnchor` under an outlined field; the menu is exactly the field's width, with a check on the current choice (the old dropdown inside an `InputDecorator` stuck out past the border).
+- `994ebda`: `showDateRangePopup` is now the app's own calendar (`_RangeDialog`, ≤ 360 wide): header with the chosen dates, month and year buttons (`range-month`, `range-year`) → a year grid (`year-YYYY`) → a month grid (`month-N`) → the days (`day-YYYY-MM-DD`), arrows ±1 month. Tap start, tap end; a tap before the start moves it; a third tap starts over. Cancel / Save (`range-cancel`, `range-save`). Tests use `_pickRange` in `app_flow_test.dart`.
+- `b352491`: `LedgerEntry.settlement` (JSON `settlement`, only written when true). Settle sets it; edit, remove and restore keep it. `SettledTag` / `EntryTitleLine` in `entry_labels.dart` show a grey "Settled" / "Lunas" tag on the person page, search and Recently deleted. `source_ref` stays for imported sheet rows. `Family_Expense_App_Plan.md` has the new column; the user's own `Google_Sheet_Sync_Plan.md` (untracked) does not list it yet.
+- 183 tests pass, analyzer clean. Checked in Chrome at 1280 and 412 wide.
 
 ## Round 13: popups and entry colors (built, same branch)
 
@@ -27,7 +37,7 @@ The user's words: "After I click all months on the person, the highlight wont di
 - `045ec16`: "Show" is an outlined field (label on the border, calendar icon), `focusColor: Colors.transparent` (the stuck grey focus box on web). `showDateRangePopup` (`widgets/date_range_popup.dart`): the range calendar as a centered card ≤ 400 x 600, tap outside closes; person screen and search.
 - `08cdc6b`: entry amounts: sent = "−" + red (error) on a light red pill, received = "+" + green (`moneyInColor`: #15803D light, #4CC38A dark) on a light green pill; the arrow icon takes the color. Balance colors unchanged.
 - `b099d36`: dialogs use `surfaceContainerLow` (white in light).
-- Settle question (answered in chat): Settle already records an entry ("Mom sent you", today, no category, full balance); Undo is in the message for 8 s, later ⋮ → Remove (Recently deleted 24 h). It is not marked as a settle. Offered: a "Settle" label on those entries. Waiting for the answer.
+- Settle question (answered in chat): Settle already records an entry ("Mom sent you", today, no category, full balance); Undo is in the message for 8 s, later ⋮ → Remove (Recently deleted 24 h). It is not marked as a settle. Offered: a "Settle" label on those entries. The user said yes (round 14).
 
 ## Round 12: overnight check, fixes, UI polish (built, on a branch)
 
