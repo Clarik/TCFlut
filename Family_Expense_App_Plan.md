@@ -57,6 +57,10 @@ Set up the repositories and ViewModels in `lib/main.dart`. Use `ChangeNotifier` 
 
 When you save **They sent me**, the view sends the amount, the optional date, and the optional category to `LedgerViewModel`. The ViewModel shows **Saving**, gives `LedgerRepository` one request ID for that payment, and waits for the server. It shows the new balance returned by the API. If you need to retry, it keeps the amount and uses the same request ID.
 
+Replies can come back out of order. Each list (people, history, categories, Recently deleted, search, report) shows only the reply of its newest load, so a late, older reply never shows old balances. When the API says the session is no longer valid (`401`), the app signs out and the sign-in screen says **You were signed out. Please sign in again.** A sign-out in one browser tab ends the session in the other tabs too.
+
+The amount field reads whole numbers and up to 2 cent digits after `.` or `,`. It also reads thousands separators when their meaning is clear: `1.500.000`, `1,500,000`, `1.500.000,50`, `1,500.50`. `1.500` alone is refused, because it could be 1500 or 1.50 with a typo.
+
 ### Build the screens
 
 | Screen | What it shows or does |
@@ -305,4 +309,6 @@ Open the link in a private desktop browser and on Android. A visitor should see 
 | Rename the category **Bills** to **Utilities**. Then try to rename it to **Groceries**. | Its entries show **Utilities**, and it keeps its place in the list. **Groceries** is refused because it is taken. |
 | Compare the imported balances with the approved figures. | Mami's adjustment is checked and Papi's carry-forward is counted once if confirmed. |
 | Sign out on web and Android. | The history clears and the app returns to sign-in. |
+| Sign out in one browser tab, then tap a person in another open tab. | The other tab returns to sign-in and says **You were signed out. Please sign in again.** |
+| Type **1.500.000**, then **1.500**, as an amount. | The first is read as 1,500,000. The second is refused. |
 | Open the private Google Sheet with a Google account that is not yours. | Google asks for file permission. |

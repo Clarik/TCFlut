@@ -64,6 +64,8 @@ The gear has **Theme**: **Same as device** (the default), **Light**, **Dark**, o
 
 Amounts can have cents: type `12.50` or `12,50` (both work in either language, at most 2 digits after the point). The largest amount is 999,999,999,999.99; a larger one is refused with "The largest amount is …". Under the amount, the form shows "You entered 12.50", so a missing or extra zero is easy to see.
 
+Thousands separators work when their meaning is clear: `1.500.000`, `1,500,000`, `1.500.000,50` and `1,500.50` are all read. `1.500` or `1,500` alone is refused, because it could be 1500 or 1.50 with a typo: type `1500` instead. After a save finds a mistake, the error under the field goes away as soon as the value is right.
+
 The gear has a **Show cents** switch (off by default):
 
 - **On:** every amount shows its cents, like `1,500.50` (English) or `1.500,50` (Indonesian).

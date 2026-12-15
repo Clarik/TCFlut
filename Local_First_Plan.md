@@ -8,7 +8,7 @@ Later, you swap the local parts for the real services. The screens and ViewModel
 
 | Real service (later) | Local stand-in (now) |
 |---|---|
-| Supabase Auth | `LocalAuthRepository` with two test users: the owner, and one login that is not the owner |
+| Supabase Auth | `LocalAuthRepository` with two test users: the owner, and one login that is not the owner. Like Supabase, a sign-out in one browser tab ends the session in the others: the local ledger serves a user only while the saved session names them |
 | `OWNER_USER_ID` secret | A constant in `local/sample_data.dart` |
 | `ledger` Edge Function | `LocalLedgerRepository`. It checks for the owner, applies the balance rules, and handles request IDs, like the server will |
 | Google Sheets `Accounts`, `Transactions`, `Categories`, and `Deleted` tabs | JSON saved with `shared_preferences` (works on web and Android) |
@@ -118,6 +118,9 @@ To go online, you add `remote/` classes and change one line in `main.dart`.
 | Open the app with data saved by an older version (the seven old entry types). | The old test data is replaced once by the new sample data. |
 | Close and reopen the app. | Data is still there (saved by `shared_preferences`). |
 | Sign out. | Screen clears and returns to sign-in. |
+| Sign out in one browser tab, then use another open tab. | The other tab returns to sign-in and says **You were signed out. Please sign in again.** |
+| Type **1.500.000** and **1,500,000.50** as amounts; then **1.500**. | Read as 1,500,000 and 1,500,000.50. **1.500** is refused (it could be 1500 or 1.50). |
+| Open data saved by a newer version of the app with an older build. | The data is kept. Only data older than version 2 is replaced by the sample data. |
 
 ## 5. What local mode cannot test
 

@@ -1,6 +1,6 @@
 # Active context
 
-Last update: 2026-12-16.
+Last update: 2026-12-16 (round 16).
 
 ## Now
 
@@ -14,11 +14,26 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
 - Round 10 (2026-12-08, commit `080f7b4`): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests.
+- Round 16 (2026-12-16, QA review, branch `qa-review-2026-12-16` from `f4ee2e7`, in its own worktree `/home/clarik/workspace/TCFlut-qa`, not merged): `PJ/QA_Test_Suite.md`, 4 fixes. 190 tests. See "Round 16" below.
 - Round 13–15 (2026-12-16, same branch): popups, entry colors, Show menu, year/month calendar, Settled mark, one menu field for all dropdowns, settings panels as popups. 184 tests. See below.
 - Round 12 (2026-12-15, overnight, branch `overnight-review-2026-12-15`, not merged): full check on a new PC, 2 bug fixes, UI polish. 179 tests. See "Round 12" below.
 - Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 16: QA review and fixes (built, own branch)
+
+The user's words: "Act as a Senior QA Automation Engineer and Product Analyst … generate a detailed QA test suite"; "give the suggestion how to improve and improve it on new branch"; "Leave the google sheet for now"; "watch another session because right now it's changing the ui"; "Use different branch if you make some changes"; "update all the memory and the plan". The user was away overnight: no questions asked.
+
+- Worked in a separate worktree (`/home/clarik/workspace/TCFlut-qa`, branch `qa-review-2026-12-16`), because two UI sessions (unslop, design-taste-frontend) worked in the main folder on `overnight-review-2026-12-15`. Stayed out of `app_themes.dart`, `dashboard_view.dart`, `history_sections.dart`, and `updateTransaction` (the unslop session plans a Settle-mark edit rule there).
+- `PJ/QA_Test_Suite.md`: 11 modules, 140 test cases (130 functional + 10 security checks; P/N/B/E, which are automated), validation table, access checks, UI states, top 5 risks, the fixes, and suggestions not done.
+- Fix `4058824`: `LocalStore.upgrade()` reset the data whenever `local.schema` was not exactly "2", so an older cached build would wipe data saved by a newer one. Now only a missing or lower schema resets.
+- Fix `4f21720`: `AmountFormat.parse` reads clear thousands groups ("1.500.000", "1,500,000", "1.500.000,50", "1,500.50"); "1.500" alone stays refused. Amount field max 20 characters. The entry form switches to `AutovalidateMode.onUserInteraction` after a failed save (before, the old error stayed and hid the "You entered" preview). Closes the round 12 suggestion.
+- Fix `7ace2d7`: `loadAccounts`, `loadCategories`, `loadDeleted` have tickets like `refreshHistory`, so an older reply that arrives last is dropped.
+- Fix `979c608`: a sign-out in another tab left this tab with full access (the ledger trusted the in-memory user). `LocalAuthRepository.activeUserId` serves a user only while the saved session names them. A server-ended session signs out with `AuthProblem.sessionEnded`: "You were signed out. Please sign in again." / "Anda telah keluar. Silakan masuk lagi."
+- Web release build works. The amount regex was checked in Windows Node (same results as Dart).
+- Suggested, not done (ask the user): JSON export/import backup before the Sheet sync; "Start empty" test tool (a new install starts with fake people); a "storage full" message (web localStorage ~5 MB ≈ 13,000 entries); a clear message for Settle of a balance above the largest amount; a start-up check for corrupt saved data; one shared app setup for `main.dart` and the test app.
+- Merge note: the design session's `c963fc3` also changes the ARB files, the generated l10n files and `app_flow_test.dart`. After a merge, run `flutter gen-l10n` and the tests.
 
 ## Round 15: all dropdowns, settings panels as popups (built, same branch)
 
@@ -59,7 +74,7 @@ The user's words: "please analyze and test all the function of the app is workin
 - Fix 1 (`179f503`): the note field had no limit, the server refuses over 500 and the user saw only "The server did not accept this". New `maxNoteLength` (500) in `ledger_repository.dart`; new formatter `Utf16LengthLimit` (`widgets/text_limit.dart`) counts UTF-16 units like the server, keeps the text around the cursor, never cuts an emoji. On note, person name, category name, search. Closes the round 9 emoji note.
 - Fix 2 (`452ae77`): Add/Save with an empty name in the person and category dialogs did nothing. Now "Enter a name." (`nameRequired`, id "Masukkan nama."). The button stays enabled on purpose (a disabled one does not say why; also many tests tap in the same frame as typing).
 - UI polish (`d360584`, unslop skill, polish mode): neutral graphite surfaces in Light and Dark (the seed had tinted everything green); green only for the main action, the selection, links and charts; neutral avatars, Settle, entry icons, info box; day headers grey; "New entry" FAB solid primary; tabular figures in all text; balance weight 500; corners: buttons/fields 10, chips 8, cards 12 flat with hairline, dialogs 20. Field borders come from the theme (`inputDecorationTheme`), not each view. Ocean keeps its blue surfaces. Open question for the user: do they like it, or go back (revert `d360584`)?
-- Suggested, not done (ask the user): accept "1.500.000" (several thousands groups) in the amount field, which Indonesian users type; it is refused now, by the round 4 rule.
+- Suggested, not done (ask the user): accept "1.500.000" (several thousands groups) in the amount field, which Indonesian users type. Done in round 16.
 
 ## Round 11: one person screen, Full history removed (built)
 
@@ -160,7 +175,7 @@ What was built:
 - Windows is in dark mode, so the app shows the dark theme there while the theme is "Same as device".
 - Language: only English and Indonesian (user's words: "only english and indonesia only"). Gear at the top right of the main screens. Picking a language closes the dialog and changes the app at once.
 - Remove ("one entry" was the user's choice): removed entries are restorable for 24 hours (`deletedEntryLifetime`), then deleted for good.
-- Cents: `amount_minor` is cents (1250 = 12.50). "Show cents" is off by default; off shows amounts rounded down (floor, also below zero: -12.50 -> -13). Balances and totals always keep the cents. The "You entered" preview shows typed cents even when hidden. Input accepts "." or "," before at most 2 cent digits; "1.500" is refused (3 digits). Max amount 999,999,999,999.99.
+- Cents: `amount_minor` is cents (1250 = 12.50). "Show cents" is off by default; off shows amounts rounded down (floor, also below zero: -12.50 -> -13). Balances and totals always keep the cents. The "You entered" preview shows typed cents even when hidden. Input accepts "." or "," before at most 2 cent digits; "1.500" is refused (3 digits). Since round 16, clear thousands groups are read too ("1.500.000", "1,500,000.50"); one group alone ("1.500") is still refused. Max amount 999,999,999,999.99.
 - Saving an edit with no change just closes the form.
 - A new entry's date defaults to today, for both directions.
 

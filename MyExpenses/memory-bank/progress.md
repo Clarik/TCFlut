@@ -103,6 +103,18 @@ Total: 171 tests, `flutter analyze` clean.
 
 Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`, not merged.
 
+## Round 16 (2026-12-16): QA review, 4 fixes
+
+- [x] Baseline in a separate worktree (`TCFlut-qa`, branch `qa-review-2026-12-16`): analyze clean, 184 tests pass.
+- [x] `PJ/QA_Test_Suite.md` (modules, 140 cases, validation, access, UI states, risks).
+- [x] Fix: newer saved data is never wiped by an older build. Test: repo "data from a newer version is kept, not replaced".
+- [x] Amounts with thousands groups; a fixed amount drops its error. Tests: `amount_format_test.dart` (1 new), app flow "amounts: thousands separators are read when they are clear".
+- [x] Late, older list replies are dropped. Test: view model "an older reply that arrives last does not hide a newer one".
+- [x] Sign-out in another tab ends this tab's session, with a message. Tests: repo "a sign-out in another tab ends the session in this tab", app flow "a sign-out in another tab: the next action asks to sign in".
+- [x] Plans updated (both files), web release build.
+
+Total: 190 tests, `flutter analyze` clean. Branch `qa-review-2026-12-16`, not merged.
+
 ## Section 4 checks (round 5 plan)
 
 | Check | Covered by |
@@ -131,6 +143,7 @@ Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`,
 | Entry form popup, red/green amounts, Show menu width, range calendar year → month → day (rounds 13–14) | app_flow_test |
 | Settled mark: stored, kept on edit, remove and restore; shown on the person page and in Recently deleted (round 14) | app_flow_test, repo test |
 | Menus as wide as their field; Categories / Recently deleted / Google Sheet as popups, messages inside them (round 15) | app_flow_test |
+| Newer saved data kept by an older build; thousands separators in amounts; late list replies dropped; sign-out in another tab (round 16) | app_flow_test, repo test, view model test, amount_format_test |
 
 ## Browser check tools (scratchpad, may be gone)
 

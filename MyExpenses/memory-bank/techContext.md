@@ -46,6 +46,9 @@ Use a fixed port. Local data lives in the browser's localStorage for that addres
 
 ## Git
 
+- Several Claude sessions may work at once (round 16: two UI sessions in the main folder). Work in a separate worktree (`git worktree add -b <branch> /home/clarik/workspace/TCFlut-<name> <commit>`), and run `git config core.fileMode false` there too. Never use a bare `git stash`: the stash is shared.
+- Windows Node is at `/mnt/c/Program Files/nodejs/node.exe` (no Node in WSL); use it to check JavaScript behavior such as a RegExp.
+
 - Repo root is `PJ/` (the two plan files + `MyExpenses/`; `server/` later).
 - HTTPS remote needs a login. SSH works with `~/.ssh/id_rsa`: use `git@github.sec.samsung.net:c-linadi/TCFlut.git`.
 - The remote was empty on 2026-11-26. First push goes to `main`.
