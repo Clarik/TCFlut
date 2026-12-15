@@ -20,6 +20,10 @@
   "save": "Save",
   "saving": "Saving…",
   "discard": "Discard",
+  "discardEntryQuestion": "Discard this entry?",
+  "discardChangesQuestion": "Discard your changes?",
+  "discardNote": "What you typed will be lost.",
+  "keepEditing": "Keep editing",
   "add": "Add",
   "signOut": "Sign out",
   "settingsAccount": "Account",
@@ -61,7 +65,12 @@
   "problemUnexpected": "Something went wrong. Try again.",
   "problemStorageFull": "This device could not save the change. Its storage for this app may be full.",
 
-  "noPeople": "No people yet. Use Add person to track money with someone.",
+  "welcomeTitle": "Welcome to MyExpenses",
+  "welcomeBody": "Keep track of money between you and the people around you.",
+  "welcomeStep1": "Add a person you lend to or borrow from",
+  "welcomeStep2": "Record what you send them and what they send you",
+  "welcomeStep3": "When they pay you back, Settle records it in one tap",
+  "welcomeAction": "Add your first person",
   "noEntries": "No entries yet.",
   "addPerson": "Add person",
   "addPersonHint": "Someone you send money to or get money from, such as Mom",
@@ -171,7 +180,8 @@
   "newEntryTitle": "New entry",
   "editEntryTitle": "Edit entry",
   "amountLabel": "Amount",
-  "amountHelper": "Whole number, or with cents like 12.50",
+  "amountHelper": "Like 50000, 12.50, 50k or 1.5jt",
+  "addThreeZeros": "Add three zeros",
   "amountPreview": "You entered {amount}",
   "@amountPreview": {
     "placeholders": {
@@ -179,11 +189,13 @@
     }
   },
   "amountInvalid": "Enter an amount above zero, like 1500 or 12.50.",
-  "dateOptional": "Date (optional)",
+  "dateLabel": "Date",
+  "dateToday": "Today",
+  "dateYesterday": "Yesterday",
+  "dateOther": "Other date",
+  "dateNone": "No date",
+  "ok": "OK",
   "dateNotRecorded": "Date not recorded",
-  "setDate": "Set date",
-  "changeDate": "Change",
-  "clearDate": "Clear date",
   "noteOptional": "Note (optional)",
   "entryRetryNote": "Retry sends the same entry. It is counted only once.",
 
@@ -259,6 +271,8 @@
   "noDeletedEntries": "Nothing was removed in the last 24 hours.",
   "restore": "Restore",
   "restoreDone": "Entry restored.",
+  "editSaved": "Changes saved.",
+  "editUndone": "Change undone.",
   "deletedHoursLeft": "{hours, plural, =1{1 hour left} other{{hours} hours left}}",
   "@deletedHoursLeft": {
     "placeholders": {

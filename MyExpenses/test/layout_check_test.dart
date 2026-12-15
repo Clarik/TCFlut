@@ -157,6 +157,9 @@ Future<void> _walk(
     await tester.pumpAndSettle();
   }
   await tap(find.byKey(const Key('close-form')));
+  // Typed text: the form asks before it closes.
+  await check('discard question');
+  await tap(find.byKey(const Key('discard-form')));
   await check('person screen after the form');
 
   // Edit name dialog.
@@ -216,6 +219,20 @@ Future<void> _walk(
     await check('settings panel $panel');
     await tap(find.byKey(const Key('close-panel')));
   }
+
+  // Start empty: the welcome card takes the place of the list.
+  await tap(find.byIcon(Icons.science_outlined));
+  await tap(find.byKey(const Key('start-empty')));
+  await check('start empty question');
+  await tap(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(FilledButton),
+    ),
+  );
+  await tester.pump(const Duration(seconds: 10)); // the SnackBar goes away
+  expect(find.byKey(const Key('welcome')), findsOneWidget);
+  await check('welcome card');
 }
 
 /// Fails with [where] when the last frames reported a layout error, such as

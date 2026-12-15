@@ -212,6 +212,30 @@ abstract class AppLocalizations {
   /// **'Discard'**
   String get discard;
 
+  /// No description provided for @discardEntryQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this entry?'**
+  String get discardEntryQuestion;
+
+  /// No description provided for @discardChangesQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get discardChangesQuestion;
+
+  /// No description provided for @discardNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What you typed will be lost.'**
+  String get discardNote;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get keepEditing;
+
   /// No description provided for @add.
   ///
   /// In en, this message translates to:
@@ -368,11 +392,41 @@ abstract class AppLocalizations {
   /// **'This device could not save the change. Its storage for this app may be full.'**
   String get problemStorageFull;
 
-  /// No description provided for @noPeople.
+  /// No description provided for @welcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'No people yet. Use Add person to track money with someone.'**
-  String get noPeople;
+  /// **'Welcome to MyExpenses'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep track of money between you and the people around you.'**
+  String get welcomeBody;
+
+  /// No description provided for @welcomeStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a person you lend to or borrow from'**
+  String get welcomeStep1;
+
+  /// No description provided for @welcomeStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Record what you send them and what they send you'**
+  String get welcomeStep2;
+
+  /// No description provided for @welcomeStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'When they pay you back, Settle records it in one tap'**
+  String get welcomeStep3;
+
+  /// No description provided for @welcomeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first person'**
+  String get welcomeAction;
 
   /// No description provided for @noEntries.
   ///
@@ -635,8 +689,14 @@ abstract class AppLocalizations {
   /// No description provided for @amountHelper.
   ///
   /// In en, this message translates to:
-  /// **'Whole number, or with cents like 12.50'**
+  /// **'Like 50000, 12.50, 50k or 1.5jt'**
   String get amountHelper;
+
+  /// No description provided for @addThreeZeros.
+  ///
+  /// In en, this message translates to:
+  /// **'Add three zeros'**
+  String get addThreeZeros;
 
   /// No description provided for @amountPreview.
   ///
@@ -650,35 +710,47 @@ abstract class AppLocalizations {
   /// **'Enter an amount above zero, like 1500 or 12.50.'**
   String get amountInvalid;
 
-  /// No description provided for @dateOptional.
+  /// No description provided for @dateLabel.
   ///
   /// In en, this message translates to:
-  /// **'Date (optional)'**
-  String get dateOptional;
+  /// **'Date'**
+  String get dateLabel;
+
+  /// No description provided for @dateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dateToday;
+
+  /// No description provided for @dateYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get dateYesterday;
+
+  /// No description provided for @dateOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other date'**
+  String get dateOther;
+
+  /// No description provided for @dateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get dateNone;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
 
   /// No description provided for @dateNotRecorded.
   ///
   /// In en, this message translates to:
   /// **'Date not recorded'**
   String get dateNotRecorded;
-
-  /// No description provided for @setDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Set date'**
-  String get setDate;
-
-  /// No description provided for @changeDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Change'**
-  String get changeDate;
-
-  /// No description provided for @clearDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear date'**
-  String get clearDate;
 
   /// No description provided for @noteOptional.
   ///
@@ -949,6 +1021,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Entry restored.'**
   String get restoreDone;
+
+  /// No description provided for @editSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved.'**
+  String get editSaved;
+
+  /// No description provided for @editUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Change undone.'**
+  String get editUndone;
 
   /// No description provided for @deletedHoursLeft.
   ///

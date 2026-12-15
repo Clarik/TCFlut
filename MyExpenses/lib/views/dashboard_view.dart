@@ -17,6 +17,7 @@ import 'widgets/person_avatar.dart';
 import 'widgets/person_dialog.dart';
 import 'widgets/section_header.dart';
 import 'widgets/settings_button.dart';
+import 'widgets/welcome_card.dart';
 
 /// The report: one line per person with the balance, such as "Mom owes
 /// you 500,000".
@@ -101,12 +102,18 @@ class DashboardView extends StatelessWidget {
                                 onReports: () =>
                                     _push(context, ReportsView(ledger: ledger)),
                               ),
+                            // A new, empty app: a welcome with the steps,
+                            // instead of an empty people card.
                             if (list.accounts.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Text(l10n.noPeople),
+                              WelcomeCard(
+                                onAddPerson: () =>
+                                    showAddPersonDialog(context, ledger),
+                              )
+                            else
+                              _PeopleCard(
+                                ledger: ledger,
+                                people: list.accounts,
                               ),
-                            _PeopleCard(ledger: ledger, people: list.accounts),
                           ],
                         ),
                       ),

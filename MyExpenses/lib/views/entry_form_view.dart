@@ -8,7 +8,9 @@ import '../models/tracked_account.dart';
 import '../repositories/ledger_repository.dart'
     show maxAmountMinor, maxNoteLength;
 import '../view_models/ledger_view_model.dart';
+import 'widgets/amount_shortcuts.dart';
 import 'widgets/category_dialog.dart';
+import 'widgets/entry_actions.dart' show runWithFeedback;
 import 'widgets/entry_labels.dart';
 import 'widgets/l10n.dart';
 import 'widgets/menu_field.dart';
@@ -98,6 +100,50 @@ class _EntryFormViewState extends State<EntryFormView> {
 
   bool get _quickAdd => widget.account == null;
 
+  /// The form as it opened, to tell whether anything was changed.
+  late final _start = _snapshot();
+
+  (EntryKind, String, String?, String, String) _snapshot() =>
+      (_kind, _amount.text.trim(), _date, _category, _detail.text.trim());
+
+  /// Closing would lose something: a new entry with an amount or a note
+  /// typed, or an edit with any field changed. (Picking only a person, a
+  /// date or a category for a new entry is quick to do again.)
+  bool get _changed {
+    if (widget.editing != null) return _snapshot() != _start;
+    return _amount.text.trim().isNotEmpty || _detail.text.trim().isNotEmpty;
+  }
+
+  /// A tap outside, Back, Escape or ✕ on a changed form: ask first.
+  Future<void> _confirmClose() async {
+    final l10n = context.l10n;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          widget.editing == null
+              ? l10n.discardEntryQuestion
+              : l10n.discardChangesQuestion,
+        ),
+        content: Text(l10n.discardNote),
+        actions: [
+          TextButton(
+            key: const Key('keep-editing'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.keepEditing),
+          ),
+          FilledButton(
+            key: const Key('discard-form'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.discard),
+          ),
+        ],
+      ),
+    );
+    // A plain pop is not stopped by the PopScope.
+    if (discard == true && mounted) Navigator.of(context).pop();
+  }
+
   String? _onlyPerson() {
     final people = widget.ledger.accountList?.accounts ?? const [];
     return people.length == 1 ? people.single.account.id : null;
@@ -121,6 +167,7 @@ class _EntryFormViewState extends State<EntryFormView> {
     _amountFilled = true;
     final start = widget.editing?.amountMinor;
     if (start != null) _amount.text = context.amounts.toInput(start);
+    _start; // Taken now, with the amount filled in.
   }
 
   @override
@@ -181,17 +228,89 @@ class _EntryFormViewState extends State<EntryFormView> {
     return _category;
   }
 
+  /// Opens the calendar. Its "No date" button is the only way to leave the
+  /// date out: it was a one-tap ✕ next to Change, easy to hit by mistake,
+  /// and an undated entry hides under every month filter.
   Future<void> _pickDate() async {
-    final initial = _date == null ? DateTime.now() : DateTime.parse(_date!);
-    final limits = pickerLimits([initial]);
-    final picked = await showDatePicker(
+    final picked = await showDialog<_DatePick>(
       context: context,
-      initialDate: initial,
-      firstDate: limits.first,
-      lastDate: limits.last,
+      builder: (_) => _DateDialog(
+        initial: _date == null ? DateTime.now() : DateTime.parse(_date!),
+      ),
     );
-    if (picked == null) return;
-    setState(() => _date = toIsoDate(picked));
+    if (picked == null || !mounted) return;
+    setState(
+      () => _date = picked.date == null ? null : toIsoDate(picked.date!),
+    );
+  }
+
+  /// Today, Yesterday, or Other date (the calendar). The chosen day is
+  /// written out under the chips.
+  Widget _dateField(BuildContext context, bool locked) {
+    final l10n = context.l10n;
+    final now = DateTime.now();
+    final today = toIsoDate(now);
+    final yesterday = toIsoDate(DateTime(now.year, now.month, now.day - 1));
+    final date = _date;
+    final other = date != today && date != yesterday;
+    final primary = Theme.of(context).colorScheme.primary;
+    // Selected looks like the "I sent / sent me" choice above: a light
+    // tint of the main color, with text in that color.
+    Widget chip(
+      String key,
+      String label,
+      bool selected,
+      VoidCallback onTap, {
+      IconData? icon,
+    }) => ChoiceChip(
+      key: Key(key),
+      avatar: icon == null
+          ? null
+          : Icon(icon, size: 18, color: selected ? primary : null),
+      label: Text(label),
+      labelStyle: selected ? TextStyle(color: primary) : null,
+      selectedColor: primary.withValues(alpha: 0.10),
+      side: selected ? BorderSide(color: primary) : null,
+      selected: selected,
+      showCheckmark: false,
+      onSelected: locked ? null : (_) => onTap(),
+    );
+    return InputDecorator(
+      decoration: InputDecoration(
+        labelText: l10n.dateLabel,
+        helperText: date == null ? l10n.dateNotRecorded : l10n.formatDate(date),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          chip(
+            'date-today',
+            l10n.dateToday,
+            date == today,
+            () => setState(() => _date = today),
+          ),
+          chip(
+            'date-yesterday',
+            l10n.dateYesterday,
+            date == yesterday,
+            () => setState(() => _date = yesterday),
+          ),
+          // An older day shows itself here; so does a missing one.
+          chip(
+            'date-other',
+            switch (date) {
+              _ when !other => l10n.dateOther,
+              null => l10n.dateNone,
+              final iso => l10n.formatDate(iso),
+            },
+            other,
+            _pickDate,
+            icon: Icons.calendar_today_outlined,
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _newCategory() async {
@@ -212,7 +331,7 @@ class _EntryFormViewState extends State<EntryFormView> {
     final draft = EntryDraft(
       accountId: accountId,
       kind: _kind,
-      amountMinor: AmountFormat.parse(_amount.text)!,
+      amountMinor: parseAmountInput(_amount.text)!,
       occurredOn: _date,
       category: category == _none ? null : category,
       detail: _detail.text.trim().isEmpty ? null : _detail.text.trim(),
@@ -227,7 +346,39 @@ class _EntryFormViewState extends State<EntryFormView> {
       Navigator.of(context).pop();
       return;
     }
-    await _finish(() => ledger.editEntry(original, draft));
+    await _finish(
+      () => ledger.editEntry(original, draft),
+      then: _editedMessage(),
+    );
+  }
+
+  /// After an edit is saved: "Changes saved." with Undo for 8 seconds,
+  /// which puts the old values back (the entry keeps its ID). Null for a
+  /// new entry.
+  VoidCallback? _editedMessage() {
+    final original = widget.editing;
+    if (original == null) return null;
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final ledger = widget.ledger;
+    return () => messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.editSaved),
+        persist: false,
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          key: const Key('undo-edit'),
+          label: l10n.undo,
+          onPressed: () => runWithFeedback(
+            messenger,
+            l10n,
+            ledger,
+            () => ledger.editEntry(original, EntryDraft.fromEntry(original)),
+            done: l10n.editUndone,
+          ),
+        ),
+      ),
+    );
   }
 
   /// A quick add says what was saved, on the main screen after the form
@@ -250,9 +401,15 @@ class _EntryFormViewState extends State<EntryFormView> {
     );
   }
 
-  Future<void> _finish(Future<bool> Function() action) async {
+  /// Runs [action]; when it saved, closes the form, then runs [then].
+  Future<void> _finish(
+    Future<bool> Function() action, {
+    VoidCallback? then,
+  }) async {
     final saved = await action();
-    if (saved && mounted) Navigator.of(context).pop();
+    if (!saved) return;
+    if (mounted) Navigator.of(context).pop();
+    then?.call();
   }
 
   /// Leaves without retrying. Everything reloads (see
@@ -303,7 +460,9 @@ class _EntryFormViewState extends State<EntryFormView> {
     final ledger = widget.ledger;
     final l10n = context.l10n;
     return ListenableBuilder(
-      listenable: ledger,
+      // The text fields too: whether the form was changed decides if a
+      // tap outside closes it or asks first.
+      listenable: Listenable.merge([ledger, _amount, _detail]),
       builder: (context, _) {
         final theme = Theme.of(context);
         final saving = ledger.saving;
@@ -320,10 +479,16 @@ class _EntryFormViewState extends State<EntryFormView> {
         // A popup over the screen. A tap outside, Back, or the close
         // button closes it, but not while it saves.
         return PopScope(
-          canPop: !saving,
+          // Rebuilt as the fields change (the amount and note controllers
+          // are listened to below), so this stays current.
+          canPop: !saving && !_changed,
           onPopInvokedWithResult: (didPop, _) {
             // After a lost reply this reloads everything, as Discard does.
-            if (didPop) ledger.discardPending();
+            if (didPop) {
+              ledger.discardPending();
+            } else if (!saving) {
+              _confirmClose();
+            }
           },
           child: Dialog(
             insetPadding: const EdgeInsets.symmetric(
@@ -409,7 +574,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                             ListenableBuilder(
                               listenable: _amount,
                               builder: (context, _) {
-                                final typed = AmountFormat.parse(_amount.text);
+                                final typed = parseAmountInput(_amount.text);
                                 return TextFormField(
                                   key: const Key('amount'),
                                   controller: _amount,
@@ -433,7 +598,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                                       ),
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
-                                      RegExp('[0-9.,]'),
+                                      amountInputCharacters,
                                     ),
                                     // "9.999.999.999.999,99", the largest
                                     // amount with thousands separators.
@@ -441,6 +606,13 @@ class _EntryFormViewState extends State<EntryFormView> {
                                   ],
                                   decoration: InputDecoration(
                                     labelText: l10n.amountLabel,
+                                    // The phone's number pad has no letters
+                                    // for "50k": this adds the zeros.
+                                    suffixIcon: _ThousandsButton(
+                                      controller: _amount,
+                                      focusNode: _amountFocus,
+                                      enabled: !locked,
+                                    ),
                                     // Shows "1,500,000", so a missing or extra
                                     // zero is easy to see.
                                     helperText: typed == null || typed <= 0
@@ -450,9 +622,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                                           ),
                                   ),
                                   validator: (text) {
-                                    final value = AmountFormat.parse(
-                                      text ?? '',
-                                    );
+                                    final value = parseAmountInput(text ?? '');
                                     if (value == null || value <= 0) {
                                       return l10n.amountInvalid;
                                     }
@@ -469,40 +639,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                               },
                             ),
                             const SizedBox(height: 16),
-                            InputDecorator(
-                              decoration: InputDecoration(
-                                labelText: l10n.dateOptional,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      _date == null
-                                          ? l10n.dateNotRecorded
-                                          : l10n.formatDate(_date!),
-                                      key: const Key('date'),
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: locked ? null : _pickDate,
-                                    child: Text(
-                                      _date == null
-                                          ? l10n.setDate
-                                          : l10n.changeDate,
-                                    ),
-                                  ),
-                                  if (_date != null)
-                                    IconButton(
-                                      key: const Key('clear-date'),
-                                      tooltip: l10n.clearDate,
-                                      icon: const Icon(Icons.clear),
-                                      onPressed: locked
-                                          ? null
-                                          : () => setState(() => _date = null),
-                                    ),
-                                ],
-                              ),
-                            ),
+                            _dateField(context, locked),
                             const SizedBox(height: 16),
                             MenuField<String>(
                               key: const Key('category'),
@@ -574,6 +711,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                                         final onSaved = _savedMessage();
                                         _finish(
                                           () => ledger.retry(onSaved: onSaved),
+                                          then: _editedMessage(),
                                         );
                                       },
                                       child: Text(l10n.retry),
@@ -651,6 +789,133 @@ class _NoteBox extends StatelessWidget {
             child: Text(text, style: TextStyle(color: foreground)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// What the calendar returned: a day, or no date ([date] null).
+class _DatePick {
+  const _DatePick(this.date);
+  final DateTime? date;
+}
+
+/// A calendar with OK, Cancel, and "No date" (leave the date out).
+class _DateDialog extends StatefulWidget {
+  const _DateDialog({required this.initial});
+
+  final DateTime initial;
+
+  @override
+  State<_DateDialog> createState() => _DateDialogState();
+}
+
+class _DateDialogState extends State<_DateDialog> {
+  late DateTime _day = widget.initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final limits = pickerLimits([widget.initial]);
+    return Dialog(
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+              child: Text(
+                l10n.formatDate(toIsoDate(_day)),
+                key: const Key('date-chosen'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            CalendarDatePicker(
+              initialDate: _day,
+              firstDate: limits.first,
+              lastDate: limits.last,
+              onDateChanged: (day) => setState(() => _day = day),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Row(
+                children: [
+                  TextButton(
+                    key: const Key('date-none'),
+                    onPressed: () =>
+                        Navigator.of(context).pop(const _DatePick(null)),
+                    child: Text(l10n.dateNone),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l10n.cancel),
+                  ),
+                  TextButton(
+                    key: const Key('date-ok'),
+                    onPressed: () => Navigator.of(context).pop(_DatePick(_day)),
+                    child: Text(l10n.ok),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "000" at the end of the amount field: adds three zeros, so 2,000,000 is
+/// 2, 000, 000 on the number pad (and 1,500,000 is 1500, 000). Only after whole digits ("1,5" plus
+/// zeros would not be an amount).
+class _ThousandsButton extends StatelessWidget {
+  const _ThousandsButton({
+    required this.controller,
+    required this.focusNode,
+    required this.enabled,
+  });
+
+  final TextEditingController controller;
+
+  /// The amount field's: it keeps the focus, so the number pad stays open
+  /// and the next digit lands after the zeros.
+  final FocusNode focusNode;
+  final bool enabled;
+
+  static final _digits = RegExp(r'^\d{1,10}$');
+
+  @override
+  Widget build(BuildContext context) {
+    final text = controller.text.trim();
+    final usable = enabled && _digits.hasMatch(text);
+    // Part of the field for taps (a tap here is not "outside"), and never
+    // takes the focus itself.
+    return TextFieldTapRegion(
+      child: ExcludeFocus(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 4),
+          child: TextButton(
+            key: const Key('amount-000'),
+            onPressed: usable
+                ? () {
+                    final next = '${text}000';
+                    controller.value = TextEditingValue(
+                      text: next,
+                      selection: TextSelection.collapsed(offset: next.length),
+                    );
+                    focusNode.requestFocus();
+                  }
+                : null,
+            child: Semantics(
+              label: context.l10n.addThreeZeros,
+              child: const ExcludeSemantics(child: Text('000')),
+            ),
+          ),
+        ),
       ),
     );
   }

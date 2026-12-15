@@ -86,8 +86,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_kind(tester), EntryKind.received);
     expect(find.text('Date not recorded'), findsNothing);
-    await tester.tap(find.byKey(const Key('clear-date')));
-    await tester.pump();
+    await _noDate(tester);
     expect(find.text('Date not recorded'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('amount')), '400');
     await tester.tap(find.byKey(const Key('save')));
@@ -625,10 +624,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Mom'), findsNothing);
-    expect(
-      find.text('No people yet. Use Add person to track money with someone.'),
-      findsOneWidget,
-    );
+    // The welcome card takes the place of the list.
+    expect(find.byKey(const Key('welcome')), findsOneWidget);
 
     // Still empty after the app is reopened: the sample data does not come
     // back by itself.
@@ -915,7 +912,7 @@ void main() {
     // 500,000 on 3 Nov.
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('clear-date')));
+    await _noDate(tester);
     await tester.enterText(find.byKey(const Key('amount')), '20');
     await tester.tap(find.byKey(const Key('save')));
     await tester.pumpAndSettle();
@@ -1992,6 +1989,248 @@ void main() {
     await tester.pumpAndSettle();
     expect(_amountHasFocus(tester), isTrue);
   });
+
+  testWidgets('entry form: closing with something typed asks first', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+
+    // Nothing typed: a tap outside closes at once.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('save')), findsNothing);
+
+    // An amount typed: a tap outside asks. Keep editing keeps it.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '900');
+    await tester.pump();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard this entry?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('keep-editing')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('save')), findsOneWidget);
+    expect(find.text('You entered 900'), findsOneWidget);
+
+    // ✕ asks too. Discard closes, and nothing was saved.
+    await tester.tap(find.byKey(const Key('close-form')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('discard-form')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('save')), findsNothing);
+    expect(find.text('Owes you 400,000'), findsOneWidget);
+
+    // An edit with no change closes at once; a changed one asks.
+    await tester.tap(find.text('You sent Mom · Bills'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('close-form')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit entry'), findsNothing);
+    await tester.tap(find.text('You sent Mom · Bills'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('date-today')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('close-form')));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('discard-form')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit entry'), findsNothing);
+    expect(find.text('3 Nov 2026 · Electricity'), findsOneWidget);
+  });
+
+  testWidgets('amount: 000 button and typed shortcuts', (tester) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    bool zerosOn() =>
+        tester
+            .widget<TextButton>(find.byKey(const Key('amount-000')))
+            .onPressed !=
+        null;
+
+    // Empty: nothing to add zeros to.
+    expect(zerosOn(), isFalse);
+    // 2, 000, 000 is 2,000,000.
+    await tester.enterText(find.byKey(const Key('amount')), '2');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('amount-000')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('amount-000')));
+    await tester.pump();
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(const Key('amount')),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .controller
+          .text,
+      '2000000',
+    );
+    // The field keeps the focus: the number pad stays open.
+    expect(_amountHasFocus(tester), isTrue);
+    expect(find.text('You entered 2,000,000'), findsOneWidget);
+    // After cents, zeros would break the amount: the button is off.
+    await tester.enterText(find.byKey(const Key('amount')), '1,5');
+    await tester.pump();
+    expect(zerosOn(), isFalse);
+
+    // Typed shortcuts, with the preview showing the full amount.
+    await tester.enterText(find.byKey(const Key('amount')), '1,5jt');
+    await tester.pump();
+    expect(find.text('You entered 1,500,000'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('amount')), '50k');
+    await tester.pump();
+    expect(find.text('You entered 50,000'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Owes you 450,000'), findsOneWidget);
+  });
+
+  testWidgets('a new, empty app shows a welcome with the steps', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    // Saved data with nobody in it (not the sample data).
+    SharedPreferences.setMockInitialValues({
+      'local.schema': '2',
+      'local.accounts': '[]',
+      'local.transactions': '[]',
+    });
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    expect(find.byKey(const Key('welcome')), findsOneWidget);
+    expect(find.text('Welcome to MyExpenses'), findsOneWidget);
+    expect(
+      find.text('Add a person you lend to or borrow from'),
+      findsOneWidget,
+    );
+    // No totals and no empty people card yet.
+    expect(find.byKey(const Key('open-reports')), findsNothing);
+
+    // The button is the first step.
+    await tester.tap(find.byKey(const Key('add-person')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('account-name')), 'Ana');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.pumpAndSettle();
+
+    // Then the usual main screen.
+    expect(find.byKey(const Key('welcome')), findsNothing);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.byKey(const Key('add-person')), findsOneWidget);
+  });
+
+  testWidgets('an edit can be undone from its message', (tester) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+
+    // Change 500,000 (Bills, 3 Nov) to 550,000 with a new note.
+    await tester.tap(find.text('You sent Mom · Bills'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '550000');
+    await tester.enterText(find.byKey(const Key('note')), 'Water too');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Changes saved.'), findsOneWidget);
+    expect(find.text('Owes you 450,000'), findsOneWidget);
+    expect(find.text('3 Nov 2026 · Water too'), findsOneWidget);
+
+    // Undo puts every old value back.
+    await tester.tap(find.byKey(const Key('undo-edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Change undone.'), findsOneWidget);
+    expect(find.text('Owes you 400,000'), findsOneWidget);
+    expect(find.text('3 Nov 2026 · Electricity'), findsOneWidget);
+    expect(find.text('500,000'), findsWidgets);
+  });
+
+  testWidgets('entry form: Today, Yesterday, Other date, No date', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    final now = DateTime.now();
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
+    bool chosen(String key) =>
+        tester.widget<ChoiceChip>(find.byKey(Key(key))).selected;
+
+    // A new entry starts at Today, written out below the chips.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(chosen('date-today'), isTrue);
+    expect(find.text(_day(now)), findsOneWidget);
+    expect(find.byKey(const Key('clear-date')), findsNothing);
+
+    // Yesterday in one tap.
+    await tester.tap(find.byKey(const Key('date-yesterday')));
+    await tester.pump();
+    expect(chosen('date-yesterday'), isTrue);
+    expect(chosen('date-today'), isFalse);
+    expect(find.text(_day(yesterday)), findsOneWidget);
+
+    // Other date: Cancel changes nothing; OK keeps the calendar's day.
+    await tester.tap(find.byKey(const Key('date-other')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('date-chosen')), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(chosen('date-yesterday'), isTrue);
+
+    // No date is only in the calendar. The chip then says so.
+    await _noDate(tester);
+    expect(chosen('date-other'), isTrue);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('date-other')),
+        matching: find.text('No date'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Date not recorded'), findsOneWidget);
+
+    // Back to a day: Today again.
+    await tester.tap(find.byKey(const Key('date-today')));
+    await tester.pump();
+    expect(chosen('date-today'), isTrue);
+    await tester.enterText(find.byKey(const Key('amount')), '7');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Owes you 400,007'), findsOneWidget);
+
+    // An older entry's day shows on the Other date chip.
+    await tester.tap(find.text('You sent Mom · Bills'));
+    await tester.pumpAndSettle();
+    expect(chosen('date-other'), isTrue);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('date-other')),
+        matching: find.text('3 Nov 2026'),
+      ),
+      findsOneWidget,
+    );
+  });
 }
 
 /// Opens Settings, checks the signed-in account shows, and taps Sign out:
@@ -2003,6 +2242,33 @@ Future<void> _openSignOut(WidgetTester tester) async {
   await tester.pumpAndSettle();
   expect(find.text('owner@test.local'), findsOneWidget);
   await tester.tap(find.byKey(const Key('sign-out')));
+  await tester.pumpAndSettle();
+}
+
+/// [day] as the English app writes it: "16 Dec 2026".
+String _day(DateTime day) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${day.day} ${months[day.month - 1]} ${day.year}';
+}
+
+/// In the entry form: Other date, then the calendar's "No date".
+Future<void> _noDate(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('date-other')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('date-none')));
   await tester.pumpAndSettle();
 }
 

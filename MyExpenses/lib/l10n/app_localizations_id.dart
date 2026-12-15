@@ -68,6 +68,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get discard => 'Buang';
 
   @override
+  String get discardEntryQuestion => 'Buang transaksi ini?';
+
+  @override
+  String get discardChangesQuestion => 'Buang perubahan Anda?';
+
+  @override
+  String get discardNote => 'Yang sudah Anda ketik akan hilang.';
+
+  @override
+  String get keepEditing => 'Lanjut mengisi';
+
+  @override
   String get add => 'Tambah';
 
   @override
@@ -154,8 +166,25 @@ class AppLocalizationsId extends AppLocalizations {
       'Perangkat ini tidak dapat menyimpan perubahan. Penyimpanan untuk aplikasi ini mungkin penuh.';
 
   @override
-  String get noPeople =>
-      'Belum ada orang. Pakai Tambah orang untuk mencatat uang dengan seseorang.';
+  String get welcomeTitle => 'Selamat datang di MyExpenses';
+
+  @override
+  String get welcomeBody =>
+      'Catat uang antara Anda dan orang-orang di sekitar Anda.';
+
+  @override
+  String get welcomeStep1 =>
+      'Tambahkan orang yang Anda pinjami atau pinjam uangnya';
+
+  @override
+  String get welcomeStep2 => 'Catat uang yang Anda kirim dan yang mereka kirim';
+
+  @override
+  String get welcomeStep3 =>
+      'Saat utang dibayar, Lunasi mencatatnya dengan satu ketukan';
+
+  @override
+  String get welcomeAction => 'Tambah orang pertama';
 
   @override
   String get noEntries => 'Belum ada transaksi.';
@@ -315,7 +344,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get amountLabel => 'Jumlah';
 
   @override
-  String get amountHelper => 'Bilangan bulat, atau dengan sen seperti 12,50';
+  String get amountHelper => 'Contoh 50000, 12,50, 50rb atau 1,5jt';
+
+  @override
+  String get addThreeZeros => 'Tambah tiga nol';
 
   @override
   String amountPreview(String amount) {
@@ -327,19 +359,25 @@ class AppLocalizationsId extends AppLocalizations {
       'Masukkan jumlah di atas nol, seperti 1500 atau 12,50.';
 
   @override
-  String get dateOptional => 'Tanggal (opsional)';
+  String get dateLabel => 'Tanggal';
+
+  @override
+  String get dateToday => 'Hari ini';
+
+  @override
+  String get dateYesterday => 'Kemarin';
+
+  @override
+  String get dateOther => 'Tanggal lain';
+
+  @override
+  String get dateNone => 'Tanpa tanggal';
+
+  @override
+  String get ok => 'OK';
 
   @override
   String get dateNotRecorded => 'Tanggal tidak dicatat';
-
-  @override
-  String get setDate => 'Pilih tanggal';
-
-  @override
-  String get changeDate => 'Ubah';
-
-  @override
-  String get clearDate => 'Hapus tanggal';
 
   @override
   String get noteOptional => 'Catatan (opsional)';
@@ -494,6 +532,12 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get restoreDone => 'Transaksi dipulihkan.';
+
+  @override
+  String get editSaved => 'Perubahan disimpan.';
+
+  @override
+  String get editUndone => 'Perubahan dibatalkan.';
 
   @override
   String deletedHoursLeft(int hours) {

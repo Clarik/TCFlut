@@ -68,6 +68,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discard => 'Discard';
 
   @override
+  String get discardEntryQuestion => 'Discard this entry?';
+
+  @override
+  String get discardChangesQuestion => 'Discard your changes?';
+
+  @override
+  String get discardNote => 'What you typed will be lost.';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
   String get add => 'Add';
 
   @override
@@ -154,8 +166,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device could not save the change. Its storage for this app may be full.';
 
   @override
-  String get noPeople =>
-      'No people yet. Use Add person to track money with someone.';
+  String get welcomeTitle => 'Welcome to MyExpenses';
+
+  @override
+  String get welcomeBody =>
+      'Keep track of money between you and the people around you.';
+
+  @override
+  String get welcomeStep1 => 'Add a person you lend to or borrow from';
+
+  @override
+  String get welcomeStep2 => 'Record what you send them and what they send you';
+
+  @override
+  String get welcomeStep3 =>
+      'When they pay you back, Settle records it in one tap';
+
+  @override
+  String get welcomeAction => 'Add your first person';
 
   @override
   String get noEntries => 'No entries yet.';
@@ -314,7 +342,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amountLabel => 'Amount';
 
   @override
-  String get amountHelper => 'Whole number, or with cents like 12.50';
+  String get amountHelper => 'Like 50000, 12.50, 50k or 1.5jt';
+
+  @override
+  String get addThreeZeros => 'Add three zeros';
 
   @override
   String amountPreview(String amount) {
@@ -325,19 +356,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amountInvalid => 'Enter an amount above zero, like 1500 or 12.50.';
 
   @override
-  String get dateOptional => 'Date (optional)';
+  String get dateLabel => 'Date';
+
+  @override
+  String get dateToday => 'Today';
+
+  @override
+  String get dateYesterday => 'Yesterday';
+
+  @override
+  String get dateOther => 'Other date';
+
+  @override
+  String get dateNone => 'No date';
+
+  @override
+  String get ok => 'OK';
 
   @override
   String get dateNotRecorded => 'Date not recorded';
-
-  @override
-  String get setDate => 'Set date';
-
-  @override
-  String get changeDate => 'Change';
-
-  @override
-  String get clearDate => 'Clear date';
 
   @override
   String get noteOptional => 'Note (optional)';
@@ -488,6 +525,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreDone => 'Entry restored.';
+
+  @override
+  String get editSaved => 'Changes saved.';
+
+  @override
+  String get editUndone => 'Change undone.';
 
   @override
   String deletedHoursLeft(int hours) {
