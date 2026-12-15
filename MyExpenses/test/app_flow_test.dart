@@ -1096,9 +1096,22 @@ void main() {
     expect(_keyText(tester, 'total-owed-to-you'), '700,000');
     expect(_onLine('Dad', 'Owes you 300,000'), findsOneWidget);
 
-    // Search: with no words or filters, every entry of every person.
+    // Search: with no words or filters, every entry of every person. The
+    // search box has the keyboard at once.
     await tester.tap(find.byKey(const Key('open-search')));
     await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(const Key('search-text')),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .focusNode
+          .hasFocus,
+      isTrue,
+    );
     expect(
       _keyText(tester, 'search-summary'),
       '8 entries · You sent 975,000 · You received 475,000',
