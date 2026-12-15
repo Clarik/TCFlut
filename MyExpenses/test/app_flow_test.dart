@@ -552,6 +552,35 @@ void main() {
     expect(_onLine('Mom', 'Owes you 400,000.00'), findsOneWidget);
   });
 
+  testWidgets('amounts: thousands separators are read when they are clear', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Sam'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+
+    // "1.500" alone could be 1500 or 1.50: refused, with the usual hint.
+    await tester.enterText(find.byKey(const Key('amount')), '1.500');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter an amount above zero, like 1500 or 12.50.'),
+      findsOneWidget,
+    );
+
+    // As typed in Indonesia, with cents: read, previewed, and saved.
+    await tester.enterText(find.byKey(const Key('amount')), '1.500.000,50');
+    await tester.pump();
+    expect(find.text('You entered 1,500,000.50'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Owes you 1,500,000'), findsOneWidget);
+  });
+
   testWidgets('settle from the main screen: colors, lost reply, undo', (
     tester,
   ) async {

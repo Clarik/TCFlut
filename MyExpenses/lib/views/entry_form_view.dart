@@ -90,6 +90,11 @@ class _EntryFormViewState extends State<EntryFormView> {
   /// Save was pressed with no person chosen.
   bool _personMissing = false;
 
+  /// Off until a save finds a mistake. Then the fields check themselves as
+  /// the user types, so a fixed amount loses its error at once and shows
+  /// the "You entered" preview again.
+  var _validateMode = AutovalidateMode.disabled;
+
   bool get _quickAdd => widget.account == null;
 
   String? _onlyPerson() {
@@ -183,6 +188,9 @@ class _EntryFormViewState extends State<EntryFormView> {
 
   Future<void> _save() async {
     final valid = _formKey.currentState!.validate();
+    if (!valid) {
+      setState(() => _validateMode = AutovalidateMode.onUserInteraction);
+    }
     final accountId = _accountId;
     if (accountId == null) setState(() => _personMissing = true);
     if (!valid || accountId == null) return;
@@ -334,6 +342,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                   Flexible(
                     child: Form(
                       key: _formKey,
+                      autovalidateMode: _validateMode,
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                         child: Column(
@@ -397,7 +406,9 @@ class _EntryFormViewState extends State<EntryFormView> {
                                     FilteringTextInputFormatter.allow(
                                       RegExp('[0-9.,]'),
                                     ),
-                                    LengthLimitingTextInputFormatter(16),
+                                    // "9.999.999.999.999,99", the largest
+                                    // amount with thousands separators.
+                                    LengthLimitingTextInputFormatter(20),
                                   ],
                                   decoration: InputDecoration(
                                     labelText: l10n.amountLabel,

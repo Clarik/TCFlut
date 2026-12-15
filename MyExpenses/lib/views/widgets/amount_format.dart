@@ -44,18 +44,42 @@ class AmountFormat {
   }
 
   /// "1500", "12.5", or "12,50" -> cents. "." and "," both work before the
-  /// cents, so any phone keyboard can type them. At most 2 digits after it;
-  /// "1.500" is refused, so a thousands separator is not read as cents.
+  /// cents, so any phone keyboard can type them. At most 2 digits after it.
+  ///
+  /// Thousands separators work when their meaning is clear, as people type
+  /// amounts in both languages: "1.500.000", "1,500,000", "1.500.000,50",
+  /// "1,500.50". "1.500" and "1,500" alone are refused: they could be 1500
+  /// or 1.50 with a typo, and a wrong guess saves a wrong amount.
   /// Null when the text is not an amount.
   static int? parse(String text) {
-    final match = _amountPattern.firstMatch(text.trim());
-    if (match == null) return null;
-    final units = int.parse(match[1]!);
-    final cents = int.parse((match[2] ?? '').padRight(2, '0'));
-    return units * centsPerUnit + cents;
+    final trimmed = text.trim();
+    final plain = _amountPattern.firstMatch(trimmed);
+    if (plain != null) return _toMinor(plain[1]!, plain[2]);
+
+    final grouped = _groupedPattern.firstMatch(trimmed);
+    if (grouped == null) return null;
+    final separator = grouped[3]!;
+    final decimal = grouped[4];
+    final groups = grouped[2]!.length ~/ 4;
+    // The cents need the other sign; without cents, one group is unclear.
+    if (decimal == null ? groups < 2 : decimal == separator) return null;
+    final units = grouped[1]! + grouped[2]!.replaceAll(separator, '');
+    if (units.length > _maxUnitDigits) return null;
+    return _toMinor(units, grouped[5]);
   }
 
+  static int _toMinor(String units, String? cents) =>
+      int.parse(units) * centsPerUnit +
+      int.parse((cents ?? '').padRight(2, '0'));
+
+  static const _maxUnitDigits = 13;
   static final _amountPattern = RegExp(r'^(\d{1,13})(?:[.,](\d{0,2}))?$');
+
+  /// "1.500.000,50": up to 3 digits, then groups of 3 after one sign, then
+  /// maybe cents after a sign.
+  static final _groupedPattern = RegExp(
+    r'^(\d{1,3})((?:([.,])\d{3})(?:\3\d{3})*)(?:([.,])(\d{0,2}))?$',
+  );
 
   String _withCents(int amountMinor) {
     final sign = amountMinor < 0 ? '-' : '';

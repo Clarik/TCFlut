@@ -42,7 +42,6 @@ void main() {
     expect(AmountFormat.parse('0.99'), 99);
     // A thousands separator is not read as cents.
     expect(AmountFormat.parse('1.500'), isNull);
-    expect(AmountFormat.parse('1,500,000'), isNull);
     expect(AmountFormat.parse(''), isNull);
     expect(AmountFormat.parse('.50'), isNull);
     expect(AmountFormat.parse('12.3.4'), isNull);
@@ -50,6 +49,33 @@ void main() {
     expect(AmountFormat.parse('12a'), isNull);
     expect(AmountFormat.parse('9999999999999.99'), 999999999999999);
     expect(AmountFormat.parse('99999999999999'), isNull);
+  });
+
+  test('parse reads thousands groups when their meaning is clear', () {
+    // Indonesian and English, with and without cents.
+    expect(AmountFormat.parse('1.500.000'), 150000000);
+    expect(AmountFormat.parse('1,500,000'), 150000000);
+    expect(AmountFormat.parse('1.500.000,50'), 150000050);
+    expect(AmountFormat.parse('1,500,000.5'), 150000050);
+    expect(AmountFormat.parse('1.500,50'), 150050);
+    expect(AmountFormat.parse('1,500.50'), 150050);
+    expect(AmountFormat.parse('12.345.678,'), 1234567800);
+    expect(AmountFormat.parse('9.999.999.999.999,99'), 999999999999999);
+
+    // One group alone could be cents with a typo: refused.
+    expect(AmountFormat.parse('1.500'), isNull);
+    expect(AmountFormat.parse('1,500'), isNull);
+    // The same sign for groups and cents, or mixed group signs.
+    expect(AmountFormat.parse('1.500.000.50'), isNull);
+    expect(AmountFormat.parse('1.500,000'), isNull);
+    expect(AmountFormat.parse('1,500.000.000'), isNull);
+    // Groups must have 3 digits; the first one 1 to 3.
+    expect(AmountFormat.parse('1.50.000'), isNull);
+    expect(AmountFormat.parse('1500.000.000'), isNull);
+    expect(AmountFormat.parse('1.500.0000'), isNull);
+    // Cents: at most 2 digits. Units: at most 13 digits.
+    expect(AmountFormat.parse('1.500.000,505'), isNull);
+    expect(AmountFormat.parse('99.999.999.999.999'), isNull);
   });
 
   test('the field text reads back to the same amount', () {
