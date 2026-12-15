@@ -193,8 +193,9 @@ class _TotalTile extends StatelessWidget {
         children: [
           Expanded(child: Text(title, style: theme.textTheme.bodyLarge)),
           const SizedBox(width: 16),
-          // Half the row at most, so a long amount wraps on a phone.
-          Flexible(
+          // Half the row, the figures against its right edge; a long amount
+          // wraps on a phone.
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [

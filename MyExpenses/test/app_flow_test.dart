@@ -820,6 +820,10 @@ void main() {
 
     // A 100-letter name, the longest allowed.
     final longName = 'Bartholomew ' * 8 + 'Kim';
+    // Add person is the last line of the people card: scroll it out from
+    // under the New entry button.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('add-person')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('account-name')), longName);
