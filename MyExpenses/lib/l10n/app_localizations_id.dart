@@ -101,6 +101,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get signInFailed => 'Gagal masuk. Coba lagi.';
 
   @override
+  String get signInSessionEnded => 'Anda telah keluar. Silakan masuk lagi.';
+
+  @override
   String get testLoginsTitle => 'Mode lokal. Ketuk salah satu login uji:';
 
   @override

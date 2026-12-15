@@ -1077,6 +1077,37 @@ void main() {
     expect(find.text('Add person'), findsOneWidget);
   });
 
+  testWidgets('a sign-out in another tab: the next action asks to sign in', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    expect(find.text('Sam'), findsOneWidget);
+
+    // Another tab signs out: the saved session is gone.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('local.session_user_id');
+
+    // The next action here is refused, and the sign-in screen says why.
+    await tester.tap(find.text('Sam'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('email')), findsOneWidget);
+    expect(find.text('Sam'), findsNothing);
+    expect(
+      find.text('You were signed out. Please sign in again.'),
+      findsOneWidget,
+    );
+
+    // Signing in again works and the message goes away.
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    expect(find.text('Sam'), findsOneWidget);
+    expect(
+      find.text('You were signed out. Please sign in again.'),
+      findsNothing,
+    );
+  });
+
   testWidgets('main screen totals, quick add, and search with filters', (
     tester,
   ) async {
@@ -1794,13 +1825,13 @@ Future<LocalTestTools> _startApp(WidgetTester tester) async {
   final authRepository = LocalAuthRepository(store);
   final ledgerRepository = LocalLedgerRepository(
     store: store,
-    currentUserId: () => authRepository.currentUser?.id,
+    currentUserId: () => authRepository.activeUserId,
   );
   final tools = LocalTestTools(store: store, ledger: ledgerRepository);
   final auth = AuthViewModel(authRepository);
   final ledger = LedgerViewModel(
     ledgerRepository,
-    onSessionExpired: auth.signOut,
+    onSessionExpired: () => auth.signOut(expired: true),
     // The reports count back from this day. The sample entries are from
     // October and November 2026.
     now: () => DateTime(2026, 11, 30),

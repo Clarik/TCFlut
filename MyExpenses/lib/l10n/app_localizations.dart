@@ -278,6 +278,12 @@ abstract class AppLocalizations {
   /// **'Sign-in failed. Try again.'**
   String get signInFailed;
 
+  /// No description provided for @signInSessionEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out. Please sign in again.'**
+  String get signInSessionEnded;
+
   /// No description provided for @testLoginsTitle.
   ///
   /// In en, this message translates to:

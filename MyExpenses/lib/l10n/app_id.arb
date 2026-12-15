@@ -32,6 +32,7 @@
   "signInMissingFields": "Masukkan email dan kata sandi Anda.",
   "signInWrongLogin": "Email atau kata sandi salah.",
   "signInFailed": "Gagal masuk. Coba lagi.",
+  "signInSessionEnded": "Anda telah keluar. Silakan masuk lagi.",
   "testLoginsTitle": "Mode lokal. Ketuk salah satu login uji:",
   "testLogin": "{role}: {email}",
   "roleOwner": "Pemilik",

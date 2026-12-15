@@ -6,6 +6,7 @@ import 'package:my_expenses/models/entry_kind.dart';
 import 'package:my_expenses/models/ledger_entry.dart';
 import 'package:my_expenses/models/tracked_account.dart';
 import 'package:my_expenses/repositories/ledger_repository.dart';
+import 'package:my_expenses/repositories/local/local_auth_repository.dart';
 import 'package:my_expenses/repositories/local/local_ledger_repository.dart';
 import 'package:my_expenses/repositories/local/local_store.dart';
 import 'package:my_expenses/repositories/local/sample_data.dart';
@@ -125,6 +126,32 @@ void main() {
         store.loadAccounts().singleWhere((a) => a.id == 'acc-sam').displayName,
         'Sam',
       );
+    });
+
+    test('a sign-out in another tab ends the session in this tab', () async {
+      // Two tabs, each with its own copy of the saved data, as on the web.
+      final auth = LocalAuthRepository(store);
+      await auth.signIn(email: 'owner@test.local', password: 'owner123');
+      final saved = {for (final key in prefs.getKeys()) key: prefs.get(key)!};
+      SharedPreferences.setMockInitialValues(saved);
+      final otherStore = await LocalStore.open();
+      final otherAuth = LocalAuthRepository(otherStore);
+      await otherAuth.restoreSession();
+      final here = LocalLedgerRepository(
+        store: store,
+        currentUserId: () => auth.activeUserId,
+      );
+      expect((await here.listAccounts()).accounts, isNotEmpty);
+
+      // The other tab signs out. This tab still has its user in memory,
+      // but the saved session is gone: no more access.
+      await otherAuth.signOut();
+      expect(auth.currentUser, isNotNull);
+      await _expectCode(here.listAccounts(), LedgerErrorCode.notSignedIn);
+
+      // Signed in there as someone else: still no access here.
+      await otherAuth.signIn(email: 'other@test.local', password: 'other123');
+      await _expectCode(here.listAccounts(), LedgerErrorCode.notSignedIn);
     });
   });
 

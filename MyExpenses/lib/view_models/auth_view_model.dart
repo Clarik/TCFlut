@@ -4,8 +4,17 @@ import '../repositories/auth_repository.dart';
 
 enum AuthStatus { checking, signedOut, signedIn }
 
-/// Why sign-in failed. The view shows it in the user's language.
-enum AuthProblem { missingFields, wrongLogin, failed }
+/// Why sign-in failed, or why the user is on the sign-in screen again. The
+/// view shows it in the user's language.
+enum AuthProblem {
+  missingFields,
+  wrongLogin,
+  failed,
+
+  /// The session ended without the user signing out here, for example a
+  /// sign-out in another tab or an expired login.
+  sessionEnded,
+}
 
 /// Sign-in, session recovery, and sign-out.
 class AuthViewModel extends ChangeNotifier {
@@ -56,13 +65,15 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> signOut() async {
+  /// [expired]: the server ended the session, not the user. The sign-in
+  /// screen then says so.
+  Future<void> signOut({bool expired = false}) async {
     try {
       await _repository.signOut();
     } finally {
       _user = null;
       _status = AuthStatus.signedOut;
-      _error = null;
+      _error = expired ? AuthProblem.sessionEnded : null;
       notifyListeners();
     }
   }

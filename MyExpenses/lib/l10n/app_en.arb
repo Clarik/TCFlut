@@ -32,6 +32,7 @@
   "signInMissingFields": "Enter your email and password.",
   "signInWrongLogin": "Wrong email or password.",
   "signInFailed": "Sign-in failed. Try again.",
+  "signInSessionEnded": "You were signed out. Please sign in again.",
   "testLoginsTitle": "Local mode. Tap a test login:",
   "testLogin": "{role}: {email}",
   "@testLogin": {

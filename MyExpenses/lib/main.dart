@@ -26,7 +26,7 @@ Future<void> main() async {
       final localAuth = LocalAuthRepository(store);
       final localLedger = LocalLedgerRepository(
         store: store,
-        currentUserId: () => localAuth.currentUser?.id,
+        currentUserId: () => localAuth.activeUserId,
       );
       authRepository = localAuth;
       ledgerRepository = localLedger;
@@ -40,7 +40,7 @@ Future<void> main() async {
   final auth = AuthViewModel(authRepository);
   final ledger = LedgerViewModel(
     ledgerRepository,
-    onSessionExpired: auth.signOut,
+    onSessionExpired: () => auth.signOut(expired: true),
   );
   final settings = SettingsViewModel(await SettingsStore.open());
   runApp(

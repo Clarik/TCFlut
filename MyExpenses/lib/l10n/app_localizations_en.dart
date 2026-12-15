@@ -101,6 +101,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInFailed => 'Sign-in failed. Try again.';
 
   @override
+  String get signInSessionEnded => 'You were signed out. Please sign in again.';
+
+  @override
   String get testLoginsTitle => 'Local mode. Tap a test login:';
 
   @override

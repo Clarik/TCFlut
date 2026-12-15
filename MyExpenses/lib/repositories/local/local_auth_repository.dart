@@ -13,6 +13,17 @@ class LocalAuthRepository implements AuthRepository {
   @override
   AuthUser? get currentUser => _current;
 
+  /// The user the local ledger serves: the signed-in user, but only while
+  /// the saved session still names them. Signing out in another browser
+  /// tab, or signing in there as someone else, ends the session in this
+  /// tab too, as Supabase does. The ledger reads the saved data again
+  /// before every action, so this sees the other tab's change.
+  String? get activeUserId {
+    final user = _current;
+    if (user == null) return null;
+    return _store.loadSessionUserId() == user.id ? user.id : null;
+  }
+
   @override
   Future<AuthUser?> restoreSession() async {
     final userId = _store.loadSessionUserId();

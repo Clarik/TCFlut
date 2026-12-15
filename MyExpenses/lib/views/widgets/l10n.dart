@@ -33,6 +33,7 @@ extension AppTexts on AppLocalizations {
     AuthProblem.missingFields => signInMissingFields,
     AuthProblem.wrongLogin => signInWrongLogin,
     AuthProblem.failed => signInFailed,
+    AuthProblem.sessionEnded => signInSessionEnded,
   };
 
   /// The entry's category as it shows now: the list's spelling, "Deleted
