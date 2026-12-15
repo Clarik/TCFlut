@@ -89,7 +89,7 @@ owner@test.local / owner123 (Rik, the owner, `user-owner`); other@test.local / o
 
 ## Layout checker (round 19)
 
-- `test/layout_check_test.dart`: `profiles` (name, logical size, pixel ratio, `phone`). `_walk` opens every screen and popup; `_check(where)` fails on `tester.takeException()` (overflow), on a `RichText` outside the screen's left/right edge (skips sideways scrolls), and on phones on `androidTapTargetGuideline` (48 dp). Missed taps fail (`WidgetController.hitTestWarningShouldBeFatal`). Close dialogs with the system Back (`handlePopRoute`), menus with Escape. The year grid of the range popup is checked without the tap-target rule (its top row is cut by the scroll on purpose).
+- `test/layout_check_test.dart`: `profiles` (name, logical size, pixel ratio, `phone`). `_walk` opens every screen and popup; `_check(where)` fails on `tester.takeException()` (overflow), on a `RichText` outside the screen's left/right edge (skips sideways scrolls), and on phones on `androidTapTargetGuideline` (48 dp). Missed taps fail (`WidgetController.hitTestWarningShouldBeFatal`). Close dialogs with the system Back (`handlePopRoute`), menus with Escape. The year grid of the range popup is checked without the tap-target rule (its top row is cut by the scroll on purpose). The date dialog's days are checked from 390 dp up (7 × 48 dp do not fit in a 360 dp screen).
 - Seeds through `SharedPreferences.setMockInitialValues`: a 100-character name (`acc-long`), 3 entries of `maxAmountMinor`, a 50-character category, 500-character notes, `settings.show_cents`.
 - Dense `MenuField` and the Search Dates field: `InputDecoration.constraints` min height 48.
 

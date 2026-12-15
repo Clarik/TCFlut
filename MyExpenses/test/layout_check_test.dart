@@ -148,6 +148,11 @@ Future<void> _walk(
   await check('entry form');
   await tester.enterText(find.byKey(const Key('amount')), '999999999999.99');
   await check('entry form, largest amount');
+  await tap(find.byKey(const Key('date-other')));
+  // 7 days of 48 dp need a 360 dp dialog: on a 360 dp screen they are
+  // 43 dp, like Flutter's own date picker. Checked on the main phones.
+  await check('date dialog', targets: profile.size.width >= 390);
+  await back();
   if (profile.phone) {
     tester.view.viewInsets = FakeViewPadding(
       bottom: keyboardHeight * profile.pixelRatio,

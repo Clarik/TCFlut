@@ -35,6 +35,7 @@ The user's words: "Build these: A "Start empty" option … A "storage full" mess
 - `b71b095` layout checker `test/layout_check_test.dart` (see systemPatterns). Device sizes: web search found no published viewport for the A56, V19 or V20; 1080 x 2340/2400 phones are 360–412 dp by the display size setting, so the checker covers 412 (A56 default), 393 (vivo V19/V20 estimate), 360 (zoomed). Ask the user for their phone's real viewport (a "what is my viewport" page in Chrome) and add it to `profiles`.
 - Real Chrome check (release build on port 8093, `qa-layout.js`): 7 sizes (QHD 100/125, half QHD 100/125, 412, 393, 360), no JS errors, screenshots look right. Puppeteer note: set the device scale factor and then reload; changing it after load drew the app in part of the window (an emulation effect). Not tested: browser zoom (Ctrl +/−) while open: listed as a manual check.
 - Merged the round 18 UX pass (`27dd36d`): only the memory bank conflicted.
+- Merged round 18 part 2 (`234e268`, merge `82d0ba2`): generated l10n regenerated. The layout checker now also opens the date dialog, the discard question and the welcome card. It found the date dialog's button row overflowing (Indonesian at every size, English at 360): fixed with a `Wrap` ("No date" on its own line) and a 16 dp side margin, so the days are 48 dp on the A56 and vivo. At 360 dp the days are 43 dp (like Flutter's own picker): the checker skips the tap rule for that dialog below 390 dp only. 225 tests.
 
 ## Round 18: UX pass (built, on `overnight-review-2026-12-15`)
 

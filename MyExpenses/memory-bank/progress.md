@@ -111,8 +111,9 @@ Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`,
 - [x] Touch targets 48 dp (dense menu fields, Dates field).
 - [x] Layout checker: 8 screens × 2 languages, every screen and popup, keyboard open on phones.
 - [x] Real Chrome at 7 sizes, no JS errors. Merged round 18.
+- [x] Merged round 18 part 2; date dialog overflow and day size fixed (found by the layout checker). 225 tests.
 
-Total: 214 tests, `flutter analyze` clean.
+Total: 225 tests, `flutter analyze` clean.
 
 ## Round 18 (2026-12-16): UX pass
 

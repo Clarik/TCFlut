@@ -819,6 +819,9 @@ class _DateDialogState extends State<_DateDialog> {
     final limits = pickerLimits([widget.initial]);
     return Dialog(
       clipBehavior: Clip.antiAlias,
+      // A small side margin: on a 393-412 dp phone the days are then 48 dp
+      // wide, big enough to tap (40 dp margins made them 41-44 dp).
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
         child: Column(
@@ -841,7 +844,10 @@ class _DateDialogState extends State<_DateDialog> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: Row(
+              // Wraps: "No date" goes on its own line when the buttons do
+              // not fit in one (Indonesian, narrow phones).
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   TextButton(
                     key: const Key('date-none'),
@@ -849,15 +855,20 @@ class _DateDialogState extends State<_DateDialog> {
                         Navigator.of(context).pop(const _DatePick(null)),
                     child: Text(l10n.dateNone),
                   ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(l10n.cancel),
-                  ),
-                  TextButton(
-                    key: const Key('date-ok'),
-                    onPressed: () => Navigator.of(context).pop(_DatePick(_day)),
-                    child: Text(l10n.ok),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(l10n.cancel),
+                      ),
+                      TextButton(
+                        key: const Key('date-ok'),
+                        onPressed: () =>
+                            Navigator.of(context).pop(_DatePick(_day)),
+                        child: Text(l10n.ok),
+                      ),
+                    ],
                   ),
                 ],
               ),
