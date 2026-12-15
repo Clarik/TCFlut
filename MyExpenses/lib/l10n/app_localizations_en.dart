@@ -74,6 +74,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get signOutQuestion => 'Sign out?';
+
+  @override
+  String get signOutNote =>
+      'Your records stay saved. Sign in again to see them.';
+
+  @override
   String get signInSubtitle => 'Sign in to see your records';
 
   @override

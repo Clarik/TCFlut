@@ -74,6 +74,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get signOut => 'Keluar';
 
   @override
+  String get settingsAccount => 'Akun';
+
+  @override
+  String get signOutQuestion => 'Keluar?';
+
+  @override
+  String get signOutNote =>
+      'Catatan Anda tetap tersimpan. Masuk lagi untuk melihatnya.';
+
+  @override
   String get signInSubtitle => 'Masuk untuk melihat catatan Anda';
 
   @override

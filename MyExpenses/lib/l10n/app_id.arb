@@ -22,6 +22,9 @@
   "discard": "Buang",
   "add": "Tambah",
   "signOut": "Keluar",
+  "settingsAccount": "Akun",
+  "signOutQuestion": "Keluar?",
+  "signOutNote": "Catatan Anda tetap tersimpan. Masuk lagi untuk melihatnya.",
 
   "signInSubtitle": "Masuk untuk melihat catatan Anda",
   "emailLabel": "Email",

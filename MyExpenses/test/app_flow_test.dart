@@ -134,7 +134,17 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Settled'), findsNWidgets(2));
-    await tester.tap(find.byTooltip('Sign out'));
+    // Sign out is in Settings (not next to the gear), with the account
+    // shown, and asks first: Cancel keeps you signed in.
+    expect(find.byTooltip('Sign out'), findsNothing);
+    await _openSignOut(tester);
+    expect(find.text('owner@test.local'), findsNothing); // settings closed
+    expect(find.text('Sign out?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kim'), findsOneWidget);
+    await _openSignOut(tester);
+    await tester.tap(find.byKey(const Key('confirm-sign-out')));
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Kim'), findsNothing);
@@ -1787,6 +1797,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(_amountHasFocus(tester), isTrue);
   });
+}
+
+/// Opens Settings, checks the signed-in account shows, and taps Sign out:
+/// the question shows.
+Future<void> _openSignOut(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('settings')));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(const Key('sign-out')));
+  await tester.pumpAndSettle();
+  expect(find.text('owner@test.local'), findsOneWidget);
+  await tester.tap(find.byKey(const Key('sign-out')));
+  await tester.pumpAndSettle();
 }
 
 /// Whether the entry form's amount field has the keyboard focus.
