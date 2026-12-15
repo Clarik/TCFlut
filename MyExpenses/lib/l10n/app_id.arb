@@ -198,6 +198,8 @@
   "filterAnyDate": "Semua tanggal",
   "filterClearDate": "Hapus tanggal",
   "filterClearAll": "Hapus filter",
+  "filterKindLabel": "Arah",
+  "filterDateLabel": "Tanggal",
   "searchCount": "{count, plural, =0{Tidak ada transaksi} other{{count} transaksi}}",
   "receivedAmount": "Anda terima {amount}",
   "searchNoResults": "Tidak ada transaksi yang cocok.",

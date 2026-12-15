@@ -1100,6 +1100,18 @@ abstract class AppLocalizations {
   /// **'Clear filters'**
   String get filterClearAll;
 
+  /// No description provided for @filterKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get filterKindLabel;
+
+  /// No description provided for @filterDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get filterDateLabel;
+
   /// No description provided for @searchCount.
   ///
   /// In en, this message translates to:

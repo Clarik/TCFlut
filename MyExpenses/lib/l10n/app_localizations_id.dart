@@ -593,6 +593,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get filterClearAll => 'Hapus filter';
 
   @override
+  String get filterKindLabel => 'Arah';
+
+  @override
+  String get filterDateLabel => 'Tanggal';
+
+  @override
   String searchCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

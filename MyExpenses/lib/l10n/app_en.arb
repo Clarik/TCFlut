@@ -330,6 +330,8 @@
   "filterAnyDate": "Any date",
   "filterClearDate": "Clear dates",
   "filterClearAll": "Clear filters",
+  "filterKindLabel": "Direction",
+  "filterDateLabel": "Dates",
   "searchCount": "{count, plural, =0{No entries} =1{1 entry} other{{count} entries}}",
   "@searchCount": {
     "placeholders": {

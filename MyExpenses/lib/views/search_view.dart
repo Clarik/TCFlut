@@ -9,6 +9,7 @@ import 'widgets/date_range_popup.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/l10n.dart';
+import 'widgets/menu_field.dart';
 import 'widgets/section_header.dart';
 import 'widgets/text_limit.dart';
 
@@ -147,86 +148,107 @@ class _SearchViewState extends State<SearchView> {
 
         Widget dropdown({
           required Key key,
+          required String label,
           required String value,
           required List<(String, String)> items,
           required ValueChanged<String> onChanged,
-        }) => ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 240),
-          child: DropdownButton<String>(
-            key: key,
-            isExpanded: true,
-            isDense: true,
-            value: value,
-            items: [
-              for (final (itemValue, label) in items)
-                DropdownMenuItem(
-                  value: itemValue,
-                  child: Text(label, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (v) {
-              if (v != null) onChanged(v);
-            },
-          ),
+        }) => MenuField<String>(
+          key: key,
+          dense: true,
+          label: label,
+          value: value,
+          choices: [
+            for (final (itemValue, itemLabel) in items)
+              MenuChoice(itemValue, itemLabel),
+          ],
+          onSelected: onChanged,
         );
 
-        final filters = Wrap(
-          spacing: 16,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            dropdown(
-              key: const Key('filter-person'),
-              value: personValue,
-              items: [
-                (_any, l10n.filterEveryone),
-                for (final s in people) (s.account.id, s.account.displayName),
-              ],
-              onChanged: (v) => _change(accountId: v == _any ? null : v),
-            ),
-            dropdown(
-              key: const Key('filter-category'),
-              value: categoryValue,
-              items: [
-                (_any, l10n.filterAnyCategory),
-                (_noCategory, l10n.noCategory),
-                (_deletedCategory, l10n.deletedCategory),
-                for (final c in categories) ('$_namedPrefix${c.name}', c.name),
-                if (categoryValue.startsWith(_namedPrefix) &&
-                    !namedValues.contains(categoryValue))
-                  (categoryValue, categoryValue.substring(_namedPrefix.length)),
-              ],
-              onChanged: (v) => _change(category: _categoryFilter(v)),
-            ),
-            dropdown(
-              key: const Key('filter-kind'),
-              value: kindValue,
-              items: [
-                (_any, l10n.filterBothWays),
-                (EntryKind.sent.wireName, l10n.filterSentOnly),
-                (EntryKind.received.wireName, l10n.filterReceivedOnly),
-              ],
-              onChanged: (v) =>
-                  _change(kind: v == _any ? null : EntryKind.fromWire(v)),
-            ),
-            InputChip(
-              key: const Key('filter-date'),
-              avatar: const Icon(Icons.date_range, size: 18),
-              label: Text(
+        final muted = theme.colorScheme.onSurfaceVariant;
+        final fields = [
+          dropdown(
+            key: const Key('filter-person'),
+            label: l10n.personLabel,
+            value: personValue,
+            items: [
+              (_any, l10n.filterEveryone),
+              for (final s in people) (s.account.id, s.account.displayName),
+            ],
+            onChanged: (v) => _change(accountId: v == _any ? null : v),
+          ),
+          dropdown(
+            key: const Key('filter-category'),
+            label: l10n.categoryLabel,
+            value: categoryValue,
+            items: [
+              (_any, l10n.filterAnyCategory),
+              (_noCategory, l10n.noCategory),
+              (_deletedCategory, l10n.deletedCategory),
+              for (final c in categories) ('$_namedPrefix${c.name}', c.name),
+              if (categoryValue.startsWith(_namedPrefix) &&
+                  !namedValues.contains(categoryValue))
+                (categoryValue, categoryValue.substring(_namedPrefix.length)),
+            ],
+            onChanged: (v) => _change(category: _categoryFilter(v)),
+          ),
+          dropdown(
+            key: const Key('filter-kind'),
+            label: l10n.filterKindLabel,
+            value: kindValue,
+            items: [
+              (_any, l10n.filterBothWays),
+              (EntryKind.sent.wireName, l10n.filterSentOnly),
+              (EntryKind.received.wireName, l10n.filterReceivedOnly),
+            ],
+            onChanged: (v) =>
+                _change(kind: v == _any ? null : EntryKind.fromWire(v)),
+          ),
+          // Looks like the fields next to it; opens the date popup.
+          InkWell(
+            key: const Key('filter-date'),
+            borderRadius: const BorderRadius.all(Radius.circular(10)),
+            focusColor: Colors.transparent,
+            onTap: _pickRange,
+            child: InputDecorator(
+              decoration: InputDecoration(
+                isDense: true,
+                labelText: l10n.filterDateLabel,
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 40,
+                  minHeight: 40,
+                ),
+                suffixIcon: rangeText == null
+                    ? Icon(Icons.date_range, size: 20, color: muted)
+                    : IconButton(
+                        tooltip: l10n.filterClearDate,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.clear, size: 20),
+                        onPressed: () => _change(range: null),
+                      ),
+              ),
+              child: Text(
                 rangeText ?? l10n.filterAnyDate,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              onPressed: _pickRange,
-              onDeleted: rangeText == null ? null : () => _change(range: null),
-              deleteButtonTooltipMessage: l10n.filterClearDate,
             ),
-            if (search.hasFilters)
-              TextButton(
-                key: const Key('filter-clear'),
-                onPressed: _clearAll,
-                child: Text(l10n.filterClearAll),
-              ),
-          ],
+          ),
+        ];
+
+        // Two per row, the same width.
+        final filters = LayoutBuilder(
+          builder: (context, box) {
+            const gap = 12.0;
+            final width = (box.maxWidth - gap) / 2;
+            return Wrap(
+              spacing: gap,
+              runSpacing: 16,
+              children: [
+                for (final field in fields)
+                  SizedBox(width: width, child: field),
+              ],
+            );
+          },
         );
 
         final hits = result?.hits ?? const <SearchHit>[];
@@ -263,9 +285,19 @@ class _SearchViewState extends State<SearchView> {
                         ),
                         onChanged: (text) => _change(text: text),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 16),
                       filters,
-                      const SizedBox(height: 8),
+                      if (search.hasFilters)
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton(
+                            key: const Key('filter-clear'),
+                            onPressed: _clearAll,
+                            child: Text(l10n.filterClearAll),
+                          ),
+                        )
+                      else
+                        const SizedBox(height: 12),
                       if (result != null)
                         Text(
                           [

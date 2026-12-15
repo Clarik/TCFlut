@@ -23,6 +23,7 @@ import 'package:my_expenses/view_models/ledger_view_model.dart';
 import 'package:my_expenses/view_models/settings_view_model.dart';
 import 'package:my_expenses/views/widgets/entry_tile.dart'
     show EntryTile, moneyInColor;
+import 'package:my_expenses/views/widgets/menu_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -186,7 +187,7 @@ void main() {
     ]);
     await tester.tap(find.byKey(const Key('category')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Transport').last);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Transport'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('amount')), '50');
     await tester.tap(find.byKey(const Key('save')));
@@ -1063,7 +1064,7 @@ void main() {
     expect(find.text('Choose a person.'), findsNWidgets(2));
     await tester.tap(find.byKey(const Key('person')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Dad').last);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Dad'));
     await tester.pumpAndSettle();
     expect(find.text('Choose a person.'), findsNothing);
     await tester.tap(find.byKey(const Key('save')));
@@ -1090,7 +1091,7 @@ void main() {
     // Only what you received.
     await tester.tap(find.byKey(const Key('filter-kind')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('You received').last);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'You received'));
     await tester.pumpAndSettle();
     expect(
       _keyText(tester, 'search-summary'),
@@ -1104,7 +1105,7 @@ void main() {
     // One person, and an amount typed as words.
     await tester.tap(find.byKey(const Key('filter-person')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mom').last);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Mom'));
     await tester.pumpAndSettle();
     expect(_keyText(tester, 'search-summary'), startsWith('2 entries'));
     await tester.enterText(find.byKey(const Key('search-text')), '500');
@@ -1173,7 +1174,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('report-person')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Rina').last);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Rina'));
     await tester.pumpAndSettle();
     expect(inCard('report-totals', 'Rina'), findsOneWidget);
     expect(find.byKey(const Key('chart-people')), findsNothing);
@@ -1182,7 +1183,7 @@ void main() {
     // Last year has no entries.
     await tester.tap(find.byKey(const Key('report-period')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Last year').last);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Last year'));
     await tester.pumpAndSettle();
     expect(inCard('report-totals', 'You sent 0'), findsOneWidget);
     // Months, categories, and balance: all empty.
@@ -1192,7 +1193,7 @@ void main() {
     // The choices stay after leaving the screen, while the app is open.
     await tester.tap(find.byKey(const Key('report-period')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('All time').last);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'All time'));
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -1288,7 +1289,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('search-text')), 'a');
     await tester.tap(find.byKey(const Key('filter-category')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Groceries').last);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Groceries'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('filter-clear')), findsOneWidget);
     await tester.tap(find.byTooltip('Kembali'));
@@ -1439,7 +1440,7 @@ void main() {
     expect(find.byKey(const Key('retry')), findsNothing);
     await tester.tap(find.byKey(const Key('person')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Budi').last);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Budi'));
     await tester.pumpAndSettle();
 
     // Save: the reply is lost; Retry still says what was saved.
@@ -1486,6 +1487,32 @@ void main() {
     expect(find.text('Enter a name.'), findsNothing);
   });
 
+  testWidgets('menus open under their field, exactly as wide', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    // The form's category menu opens under the field, exactly as wide.
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('category')));
+    await tester.pumpAndSettle();
+    final field = tester.getRect(find.byKey(const Key('category')));
+    final item = tester.getRect(
+      find.widgetWithText(MenuItemButton, 'No category'),
+    );
+    expect(item.width, field.width);
+    expect(item.left, field.left);
+    expect(item.top, greaterThan(field.bottom));
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Bills'));
+    await tester.pumpAndSettle();
+    expect(_category(tester), 'Bills');
+  });
+
   testWidgets('the entry form is a popup: a tap outside closes it', (
     tester,
   ) async {
@@ -1526,7 +1553,14 @@ void main() {
     await tester.pumpAndSettle();
 
     // The month field has its label "Show" and no grey focus box.
-    final month = tester.widget<InkWell>(find.byKey(const Key('month')));
+    final month = tester.widget<InkWell>(
+      find
+          .descendant(
+            of: find.byKey(const Key('month')),
+            matching: find.byType(InkWell),
+          )
+          .first,
+    );
     expect(month.focusColor, Colors.transparent);
     expect(find.text('Show'), findsOneWidget);
 
@@ -1767,15 +1801,15 @@ EntryKind _kind(WidgetTester tester) => tester
     .selected
     .single;
 
-DropdownButton<String> _categoryField(WidgetTester tester) =>
-    tester.widget<DropdownButton<String>>(find.byKey(const Key('category')));
+MenuField<String> _categoryField(WidgetTester tester) =>
+    tester.widget<MenuField<String>>(find.byKey(const Key('category')));
 
 /// The chosen category name, or '' for none.
 String? _category(WidgetTester tester) => _categoryField(tester).value;
 
 /// The names in the category list on the form, in order.
 List<String> _categoryChoices(WidgetTester tester) => [
-  for (final item in _categoryField(tester).items!) (item.child as Text).data!,
+  for (final choice in _categoryField(tester).choices) choice.label,
 ];
 
 /// The line under a category in the history's totals.

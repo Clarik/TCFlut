@@ -6,6 +6,7 @@ import '../view_models/ledger_view_model.dart';
 import 'widgets/balance_label.dart';
 import 'widgets/charts.dart';
 import 'widgets/l10n.dart';
+import 'widgets/menu_field.dart';
 import 'widgets/section_header.dart';
 
 /// Totals and charts for a period, for everyone or one person.
@@ -129,50 +130,38 @@ class _ReportsViewState extends State<ReportsView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Wrap(
-            spacing: 16,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Row(
             children: [
-              DropdownButton<ReportPeriod>(
-                key: const Key('report-period'),
-                value: _reports.period,
-                items: [
-                  for (final period in ReportPeriod.values)
-                    DropdownMenuItem(
-                      value: period,
-                      child: Text(_periodName(l10n, period)),
-                    ),
-                ],
-                onChanged: (period) {
-                  if (period != null) _reports.setPeriod(period);
-                },
+              Expanded(
+                child: MenuField<ReportPeriod>(
+                  key: const Key('report-period'),
+                  dense: true,
+                  label: l10n.historyShow,
+                  value: _reports.period,
+                  choices: [
+                    for (final period in ReportPeriod.values)
+                      MenuChoice(period, _periodName(l10n, period)),
+                  ],
+                  onSelected: _reports.setPeriod,
+                ),
               ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 260),
-                child: DropdownButton<String>(
+              const SizedBox(width: 12),
+              Expanded(
+                child: MenuField<String>(
                   key: const Key('report-person'),
-                  isExpanded: true,
+                  dense: true,
+                  label: l10n.personLabel,
                   // A person who is not in the list (yet) shows as everyone.
                   value: people.any((s) => s.account.id == _reports.accountId)
                       ? _reports.accountId
                       : _everyone,
-                  items: [
-                    DropdownMenuItem(
-                      value: _everyone,
-                      child: Text(l10n.filterEveryone),
-                    ),
+                  choices: [
+                    MenuChoice(_everyone, l10n.filterEveryone),
                     for (final s in people)
-                      DropdownMenuItem(
-                        value: s.account.id,
-                        child: Text(
-                          s.account.displayName,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+                      MenuChoice(s.account.id, s.account.displayName),
                   ],
-                  onChanged: (id) =>
+                  onSelected: (id) =>
                       _reports.setPerson(id == _everyone ? null : id),
                 ),
               ),

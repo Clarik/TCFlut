@@ -594,6 +594,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterClearAll => 'Clear filters';
 
   @override
+  String get filterKindLabel => 'Direction';
+
+  @override
+  String get filterDateLabel => 'Dates';
+
+  @override
   String searchCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

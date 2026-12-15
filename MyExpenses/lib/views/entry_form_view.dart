@@ -11,6 +11,7 @@ import '../view_models/ledger_view_model.dart';
 import 'widgets/category_dialog.dart';
 import 'widgets/entry_labels.dart';
 import 'widgets/l10n.dart';
+import 'widgets/menu_field.dart';
 import 'widgets/person_dialog.dart';
 import 'widgets/text_limit.dart';
 
@@ -249,47 +250,26 @@ class _EntryFormViewState extends State<EntryFormView> {
     final value = people.any((s) => s.account.id == _accountId)
         ? _accountId
         : null;
-    return InputDecorator(
-      decoration: InputDecoration(
-        labelText: l10n.personLabel,
-        errorText: _personMissing && value == null ? l10n.personRequired : null,
-        contentPadding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                key: const Key('person'),
-                isExpanded: true,
-                value: value,
-                hint: Text(l10n.personRequired),
-                items: [
-                  for (final s in people)
-                    DropdownMenuItem(
-                      value: s.account.id,
-                      child: Text(
-                        s.account.displayName,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: locked
-                    ? null
-                    : (id) => setState(() {
-                        _accountId = id;
-                        _personMissing = false;
-                      }),
-              ),
-            ),
-          ),
-          TextButton.icon(
-            key: const Key('new-person'),
-            onPressed: locked ? null : _newPerson,
-            icon: const Icon(Icons.person_add_alt),
-            label: Text(l10n.newPerson),
-          ),
-        ],
+    return MenuField<String>(
+      key: const Key('person'),
+      label: l10n.personLabel,
+      hint: l10n.personRequired,
+      errorText: _personMissing && value == null ? l10n.personRequired : null,
+      value: value,
+      choices: [
+        for (final s in people) MenuChoice(s.account.id, s.account.displayName),
+      ],
+      onSelected: locked
+          ? null
+          : (id) => setState(() {
+              _accountId = id;
+              _personMissing = false;
+            }),
+      trailing: TextButton.icon(
+        key: const Key('new-person'),
+        onPressed: locked ? null : _newPerson,
+        icon: const Icon(Icons.person_add_alt),
+        label: Text(l10n.newPerson),
       ),
     );
   }
@@ -484,66 +464,36 @@ class _EntryFormViewState extends State<EntryFormView> {
                               ),
                             ),
                             const SizedBox(height: 16),
-                            InputDecorator(
-                              decoration: InputDecoration(
-                                labelText: l10n.categoryLabel,
-                                contentPadding: const EdgeInsets.fromLTRB(
-                                  12,
-                                  4,
-                                  4,
-                                  4,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: DropdownButtonHideUnderline(
-                                      child: DropdownButton<String>(
-                                        key: const Key('category'),
-                                        isExpanded: true,
-                                        value: selected,
-                                        items: [
-                                          DropdownMenuItem(
-                                            value: _none,
-                                            child: Text(l10n.noCategory),
-                                          ),
-                                          for (final c in categories)
-                                            DropdownMenuItem(
-                                              value: c.name,
-                                              child: Text(c.name),
-                                            ),
-                                          // An edited entry may keep its deleted
-                                          // category. Until the list loads, its
-                                          // name shows.
-                                          if (!inList)
-                                            DropdownMenuItem(
-                                              value: selected,
-                                              child: Text(
-                                                ledger.categories == null
-                                                    ? selected
-                                                    : l10n.deletedCategory,
-                                              ),
-                                            ),
-                                        ],
-                                        onChanged: locked
-                                            ? null
-                                            : (value) => setState(
-                                                () =>
-                                                    _category = value ?? _none,
-                                              ),
-                                      ),
-                                    ),
+                            MenuField<String>(
+                              key: const Key('category'),
+                              label: l10n.categoryLabel,
+                              value: selected,
+                              choices: [
+                                MenuChoice(_none, l10n.noCategory),
+                                for (final c in categories)
+                                  MenuChoice(c.name, c.name),
+                                // An edited entry may keep its deleted
+                                // category. Until the list loads, its name
+                                // shows.
+                                if (!inList)
+                                  MenuChoice(
+                                    selected,
+                                    ledger.categories == null
+                                        ? selected
+                                        : l10n.deletedCategory,
                                   ),
-                                  TextButton.icon(
-                                    key: const Key('new-category'),
-                                    onPressed:
-                                        locked || ledger.changingCategories
-                                        ? null
-                                        : _newCategory,
-                                    icon: const Icon(Icons.add),
-                                    label: Text(l10n.newCategory),
-                                  ),
-                                ],
+                              ],
+                              onSelected: locked
+                                  ? null
+                                  : (value) =>
+                                        setState(() => _category = value),
+                              trailing: TextButton.icon(
+                                key: const Key('new-category'),
+                                onPressed: locked || ledger.changingCategories
+                                    ? null
+                                    : _newCategory,
+                                icon: const Icon(Icons.add),
+                                label: Text(l10n.newCategory),
                               ),
                             ),
                             const SizedBox(height: 16),
