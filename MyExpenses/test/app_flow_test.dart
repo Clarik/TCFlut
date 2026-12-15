@@ -1188,6 +1188,16 @@ void main() {
       find.byKey(const ValueKey('bars-category-named-Groceries')),
       findsOneWidget,
     );
+    // Bills: only sent (500,000); the received side is 0, so it is left
+    // out. Groceries has both.
+    Finder inBars(String id, String text) => find.descendant(
+      of: find.byKey(ValueKey('bars-category-named-$id')),
+      matching: find.text(text),
+    );
+    expect(inBars('Bills', '500,000'), findsOneWidget);
+    expect(inBars('Bills', '0'), findsNothing);
+    expect(inBars('Groceries', '75,000'), findsOneWidget);
+    expect(inBars('Groceries', '300,000'), findsOneWidget);
     expect(_topToBottom(tester, ['Mom', 'Rina', 'Dad', 'Sam']).first, 'Mom');
     // The net balance: 650,000 owed to you minus 200,000 you owe.
     await tester.ensureVisible(find.byKey(const Key('balance-detail')));

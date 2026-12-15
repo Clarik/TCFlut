@@ -235,7 +235,8 @@ class PairBarRow {
 }
 
 /// A name with two bars under it: what you sent and what you received,
-/// with the amounts. Every bar uses the same scale.
+/// with the amounts; a side that is 0 is left out. Every bar uses the same
+/// scale.
 class PairBarList extends StatelessWidget {
   const PairBarList({super.key, required this.rows});
 
@@ -294,9 +295,14 @@ class PairBarList extends StatelessWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 4),
-                line(row.sentMinor, colors.sent),
-                const SizedBox(height: 2),
-                line(row.receivedMinor, colors.received),
+                // Only the side with an amount: a lone "0" with no bar was
+                // noise. The color says which side it is.
+                if (row.sentMinor > 0 || row.receivedMinor == 0)
+                  line(row.sentMinor, colors.sent),
+                if (row.sentMinor > 0 && row.receivedMinor > 0)
+                  const SizedBox(height: 2),
+                if (row.receivedMinor > 0)
+                  line(row.receivedMinor, colors.received),
               ],
             ),
           ),
