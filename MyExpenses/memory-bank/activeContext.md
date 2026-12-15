@@ -1,6 +1,6 @@
 # Active context
 
-Last update: 2026-12-15.
+Last update: 2026-12-16.
 
 ## Now
 
@@ -18,6 +18,16 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 13: popups and entry colors (built, same branch)
+
+The user's words: "After I click all months on the person, the highlight wont dissapear. I dont like the calendar to choose show is not popup … please beautify the show"; "I sent AV and AV sent me, why dont make a pop up, if the user click outside, the popup will be dissapear"; "why there's no difference between + and - (AV sent you and you sent AV) … if you sent AV, it'll gives a red color maybe highlight, same with if AV sent you".
+
+- `8652524`: the entry form (I sent / sent me, quick add, edit) is a popup (`showEntryForm`, a `Dialog`, max 520 wide). Tap outside, Back, or close (`close-form`) closes it, not while saving; closing calls `discardPending`.
+- `045ec16`: "Show" is an outlined field (label on the border, calendar icon), `focusColor: Colors.transparent` (the stuck grey focus box on web). `showDateRangePopup` (`widgets/date_range_popup.dart`): the range calendar as a centered card ≤ 400 x 600, tap outside closes; person screen and search.
+- `08cdc6b`: entry amounts: sent = "−" + red (error) on a light red pill, received = "+" + green (`moneyInColor`: #15803D light, #4CC38A dark) on a light green pill; the arrow icon takes the color. Balance colors unchanged.
+- `b099d36`: dialogs use `surfaceContainerLow` (white in light).
+- Settle question (answered in chat): Settle already records an entry ("Mom sent you", today, no category, full balance); Undo is in the message for 8 s, later ⋮ → Remove (Recently deleted 24 h). It is not marked as a settle. Offered: a "Settle" label on those entries. Waiting for the answer.
 
 ## Round 12: overnight check, fixes, UI polish (built, on a branch)
 
