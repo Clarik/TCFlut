@@ -296,6 +296,12 @@ class LedgerViewModel extends ChangeNotifier {
   int _generation = 0;
   int _historyTicket = 0;
 
+  /// One per kind of list. Only the newest load of a list may show its
+  /// reply: an older reply that arrives late holds older data.
+  int _accountsTicket = 0;
+  int _deletedTicket = 0;
+  int _categoriesTicket = 0;
+
   AccountList? _accountList;
   bool _loadingAccounts = false;
   bool _accessDenied = false;
@@ -391,17 +397,19 @@ class LedgerViewModel extends ChangeNotifier {
 
   Future<void> loadAccounts() async {
     final generation = _generation;
+    final ticket = ++_accountsTicket;
+    bool stale() => generation != _generation || ticket != _accountsTicket;
     _loadingAccounts = true;
     _accountsError = null;
     notifyListeners();
     try {
       final list = await _repository.listAccounts();
-      if (generation != _generation) return;
+      if (stale()) return;
       _accountList = list;
       _accessDenied = false;
       _forgetMissingPeople(list);
     } on LedgerException catch (e) {
-      if (generation != _generation) return;
+      if (stale()) return;
       switch (e.code) {
         case LedgerErrorCode.notSignedIn:
           _expireSession();
@@ -413,11 +421,9 @@ class LedgerViewModel extends ChangeNotifier {
           _accountsError = _problemFor(e.code);
       }
     } catch (_) {
-      if (generation == _generation) {
-        _accountsError = LedgerProblem.unexpected;
-      }
+      if (!stale()) _accountsError = LedgerProblem.unexpected;
     } finally {
-      if (generation == _generation) {
+      if (!stale()) {
         _loadingAccounts = false;
         notifyListeners();
       }
@@ -483,6 +489,8 @@ class LedgerViewModel extends ChangeNotifier {
 
   Future<void> loadDeleted() async {
     final generation = _generation;
+    final ticket = ++_deletedTicket;
+    bool stale() => generation != _generation || ticket != _deletedTicket;
     _loadingDeleted = true;
     _deletedError = null;
     notifyListeners();
@@ -493,20 +501,20 @@ class LedgerViewModel extends ChangeNotifier {
       await Future.wait([entriesCall, peopleCall]);
       final deleted = await entriesCall;
       final people = await peopleCall;
-      if (generation != _generation) return;
+      if (stale()) return;
       _deleted = deleted;
       _deletedPeople = people;
     } on LedgerException catch (e) {
-      if (generation != _generation) return;
+      if (stale()) return;
       if (e.code == LedgerErrorCode.notSignedIn) {
         _expireSession();
       } else {
         _deletedError = _problemFor(e.code);
       }
     } catch (_) {
-      if (generation == _generation) _deletedError = LedgerProblem.unexpected;
+      if (!stale()) _deletedError = LedgerProblem.unexpected;
     } finally {
-      if (generation == _generation) {
+      if (!stale()) {
         _loadingDeleted = false;
         notifyListeners();
       }
@@ -515,24 +523,26 @@ class LedgerViewModel extends ChangeNotifier {
 
   Future<void> loadCategories() async {
     final generation = _generation;
+    final ticket = ++_categoriesTicket;
+    bool stale() => generation != _generation || ticket != _categoriesTicket;
     _loadingCategories = true;
     notifyListeners();
     try {
       final categories = await _repository.listCategories();
-      if (generation != _generation) return;
+      if (stale()) return;
       _categories = categories;
       _categoryError = null;
     } on LedgerException catch (e) {
-      if (generation != _generation) return;
+      if (stale()) return;
       if (e.code == LedgerErrorCode.notSignedIn) {
         _expireSession();
       } else {
         _categoryError = _problemFor(e.code);
       }
     } catch (_) {
-      if (generation == _generation) _categoryError = LedgerProblem.unexpected;
+      if (!stale()) _categoryError = LedgerProblem.unexpected;
     } finally {
-      if (generation == _generation) {
+      if (!stale()) {
         _loadingCategories = false;
         notifyListeners();
       }

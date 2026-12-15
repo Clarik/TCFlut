@@ -621,6 +621,29 @@ void main() {
       expect(vm.saveStatus, SaveStatus.idle);
     });
 
+    test(
+      'an older reply that arrives last does not hide a newer one',
+      () async {
+        // Two loads; the first one's reply is slow and holds the old balance.
+        final first = Completer<void>();
+        final second = Completer<void>();
+        repo.accountHolds.addAll([first, second]);
+        repo.balance = 10;
+        final oldLoad = vm.loadAccounts();
+        repo.balance = 20;
+        final newLoad = vm.loadAccounts();
+
+        second.complete();
+        await newLoad;
+        expect(vm.summaryFor('acc-1')!.balanceMinor, 20);
+        expect(vm.loadingAccounts, isFalse);
+
+        first.complete();
+        await oldLoad;
+        expect(vm.summaryFor('acc-1')!.balanceMinor, 20);
+      },
+    );
+
     test('a reply that arrives after sign-out is dropped', () async {
       vm.clear();
       repo.holdReads = Completer<void>();
@@ -700,9 +723,18 @@ class _FakeLedgerRepository implements LedgerRepository {
     balance = replyBalance;
   }
 
+  /// One per call of [listAccounts], first call first. The reply is the
+  /// list as it was when the call came in, as a server would send it.
+  final accountHolds = <Completer<void>>[];
+
   @override
   Future<AccountList> listAccounts() async {
     accountReads++;
+    if (accountHolds.isNotEmpty) {
+      final reply = AccountList(accounts: [if (!accountRemoved) _summary]);
+      await accountHolds.removeAt(0).future;
+      return reply;
+    }
     if (holdReads != null) await holdReads!.future;
     if (listError != null) throw listError!;
     return AccountList(accounts: [if (!accountRemoved) _summary]);
