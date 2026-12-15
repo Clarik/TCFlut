@@ -47,13 +47,12 @@ class _AccountViewState extends State<AccountView> {
   }
 
   void _openForm(AccountSummary summary, EntryKind kind) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EntryFormView(
-          ledger: widget.ledger,
-          account: summary.account,
-          initialKind: kind,
-        ),
+    showEntryForm(
+      context,
+      EntryFormView(
+        ledger: widget.ledger,
+        account: summary.account,
+        initialKind: kind,
       ),
     );
   }

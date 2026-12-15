@@ -1289,7 +1289,8 @@ void main() {
     await tester.tap(find.byKey(const Key('quick-add')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('new-person')), findsOneWidget);
-    await tester.tap(find.byTooltip('Kembali'));
+    // The form is a popup: its close button says "Tutup".
+    await tester.tap(find.byKey(const Key('close-form')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings')));
     await tester.pumpAndSettle();
@@ -1329,7 +1330,7 @@ void main() {
     expect(find.text('There is already a person called Sam.'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byKey(const Key('close-form')));
     await tester.pumpAndSettle();
     expect(find.text('Sam'), findsOneWidget);
 
@@ -1474,6 +1475,36 @@ void main() {
     await tester.enterText(find.byKey(const Key('category-name')), 'Gifts');
     await tester.pumpAndSettle();
     expect(find.text('Enter a name.'), findsNothing);
+  });
+
+  testWidgets('the entry form is a popup: a tap outside closes it', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+
+    // "I sent Mom" opens the form over the person screen.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byKey(const Key('person-name')), findsOneWidget);
+
+    // A tap outside closes it, and nothing is saved.
+    await tester.enterText(find.byKey(const Key('amount')), '10');
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('amount')), findsNothing);
+    expect(find.text('Owes you 400,000'), findsOneWidget);
+
+    // The close button too, for "Mom sent me".
+    await tester.tap(find.byKey(const Key('receive')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('close-form')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('amount')), findsNothing);
   });
 
   testWidgets('a long note stops at what the server takes, and saves', (

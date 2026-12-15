@@ -12,7 +12,6 @@ import 'widgets/category_dialog.dart';
 import 'widgets/entry_labels.dart';
 import 'widgets/l10n.dart';
 import 'widgets/person_dialog.dart';
-import 'widgets/section_header.dart';
 import 'widgets/text_limit.dart';
 
 /// Opens the form filled with [entry]. Saving changes it in place.
@@ -23,23 +22,23 @@ void openEditForm(
 ) {
   final account = ledger.accountFor(entry.accountId);
   if (account == null) return;
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) =>
-          EntryFormView(ledger: ledger, account: account, editing: entry),
-    ),
+  showEntryForm(
+    context,
+    EntryFormView(ledger: ledger, account: account, editing: entry),
   );
 }
 
 /// Opens the form for a new entry with any person: the form asks who it is
 /// with. After saving, a message says what was saved.
 void openQuickAdd(BuildContext context, LedgerViewModel ledger) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => EntryFormView(ledger: ledger)),
-  );
+  showEntryForm(context, EntryFormView(ledger: ledger));
 }
 
-/// Records one entry, or edits one. Shows Saving while it waits, and Retry
+/// Opens [form] as a popup. A tap outside closes it (not while it saves).
+Future<void> showEntryForm(BuildContext context, EntryFormView form) =>
+    showDialog<void>(context: context, builder: (_) => form);
+
+/// Records one entry, or edits one, in a popup (see [showEntryForm]). Shows Saving while it waits, and Retry
 /// (same request ID) when the reply is lost.
 class EntryFormView extends StatefulWidget {
   const EntryFormView({
@@ -311,268 +310,319 @@ class _EntryFormViewState extends State<EntryFormView> {
         final selected = _selected(categories);
         final inList =
             selected == _none || categories.any((c) => c.name == selected);
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              widget.editing == null ? l10n.newEntryTitle : l10n.editEntryTitle,
+        final title = widget.editing == null
+            ? l10n.newEntryTitle
+            : l10n.editEntryTitle;
+        // A popup over the screen. A tap outside, Back, or the close
+        // button closes it, but not while it saves.
+        return PopScope(
+          canPop: !saving,
+          onPopInvokedWithResult: (didPop, _) {
+            // After a lost reply this reloads everything, as Discard does.
+            if (didPop) ledger.discardPending();
+          },
+          child: Dialog(
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 24,
             ),
-          ),
-          body: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                PageWidth(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_quickAdd) ...[
-                        _personField(context, locked),
-                        const SizedBox(height: 16),
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 12, 0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(title, style: theme.textTheme.titleLarge),
+                        ),
+                        IconButton(
+                          key: const Key('close-form'),
+                          tooltip: l10n.close,
+                          icon: const Icon(Icons.close),
+                          onPressed: saving
+                              ? null
+                              : () => Navigator.of(context).maybePop(),
+                        ),
                       ],
-                      SegmentedButton<EntryKind>(
-                        key: const Key('kind'),
-                        showSelectedIcon: false,
-                        segments: [
-                          for (final kind in EntryKind.values)
-                            ButtonSegment(
-                              value: kind,
-                              icon: Icon(kindIcon(kind)),
-                              label: Text(switch ((_name, kind)) {
-                                (final String name, _) => kindChoice(
-                                  l10n,
-                                  kind,
-                                  name,
-                                ),
-                                (null, EntryKind.sent) => l10n.kindSentGeneric,
-                                (null, EntryKind.received) =>
-                                  l10n.kindReceivedGeneric,
-                              }, key: Key('kind-${kind.wireName}')),
-                            ),
-                        ],
-                        selected: {_kind},
-                        onSelectionChanged: locked
-                            ? null
-                            : (kinds) => setState(() => _kind = kinds.single),
-                      ),
-                      const SizedBox(height: 12),
-                      _NoteBox(
-                        icon: Icons.info_outline,
-                        text: _name == null
-                            ? l10n.choosePersonFirst
-                            : entryEffect(l10n, _kind, _name!),
-                        background: theme.colorScheme.secondaryContainer,
-                        foreground: theme.colorScheme.onSecondaryContainer,
-                      ),
-                      const SizedBox(height: 16),
-                      ListenableBuilder(
-                        listenable: _amount,
-                        builder: (context, _) {
-                          final typed = AmountFormat.parse(_amount.text);
-                          return TextFormField(
-                            key: const Key('amount'),
-                            controller: _amount,
-                            enabled: !locked,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp('[0-9.,]'),
-                              ),
-                              LengthLimitingTextInputFormatter(16),
-                            ],
-                            decoration: InputDecoration(
-                              labelText: l10n.amountLabel,
-                              // Shows "1,500,000", so a missing or extra
-                              // zero is easy to see.
-                              helperText: typed == null || typed <= 0
-                                  ? l10n.amountHelper
-                                  : l10n.amountPreview(
-                                      context.amounts.formatTyped(typed),
-                                    ),
-                            ),
-                            validator: (text) {
-                              final value = AmountFormat.parse(text ?? '');
-                              if (value == null || value <= 0) {
-                                return l10n.amountInvalid;
-                              }
-                              if (value > maxAmountMinor) {
-                                return l10n.amountTooLarge(
-                                  context.amounts.formatTyped(maxAmountMinor),
-                                );
-                              }
-                              return null;
-                            },
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      InputDecorator(
-                        decoration: InputDecoration(
-                          labelText: l10n.dateOptional,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _date == null
-                                    ? l10n.dateNotRecorded
-                                    : l10n.formatDate(_date!),
-                                key: const Key('date'),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: locked ? null : _pickDate,
-                              child: Text(
-                                _date == null ? l10n.setDate : l10n.changeDate,
-                              ),
-                            ),
-                            if (_date != null)
-                              IconButton(
-                                key: const Key('clear-date'),
-                                tooltip: l10n.clearDate,
-                                icon: const Icon(Icons.clear),
-                                onPressed: locked
-                                    ? null
-                                    : () => setState(() => _date = null),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      InputDecorator(
-                        decoration: InputDecoration(
-                          labelText: l10n.categoryLabel,
-                          contentPadding: const EdgeInsets.fromLTRB(
-                            12,
-                            4,
-                            4,
-                            4,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  key: const Key('category'),
-                                  isExpanded: true,
-                                  value: selected,
-                                  items: [
-                                    DropdownMenuItem(
-                                      value: _none,
-                                      child: Text(l10n.noCategory),
-                                    ),
-                                    for (final c in categories)
-                                      DropdownMenuItem(
-                                        value: c.name,
-                                        child: Text(c.name),
-                                      ),
-                                    // An edited entry may keep its deleted
-                                    // category. Until the list loads, its
-                                    // name shows.
-                                    if (!inList)
-                                      DropdownMenuItem(
-                                        value: selected,
-                                        child: Text(
-                                          ledger.categories == null
-                                              ? selected
-                                              : l10n.deletedCategory,
-                                        ),
-                                      ),
-                                  ],
-                                  onChanged: locked
-                                      ? null
-                                      : (value) => setState(
-                                          () => _category = value ?? _none,
-                                        ),
-                                ),
-                              ),
-                            ),
-                            TextButton.icon(
-                              key: const Key('new-category'),
-                              onPressed: locked || ledger.changingCategories
-                                  ? null
-                                  : _newCategory,
-                              icon: const Icon(Icons.add),
-                              label: Text(l10n.newCategory),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('note'),
-                        controller: _detail,
-                        enabled: !locked,
-                        minLines: 1,
-                        maxLines: 3,
-                        // The server refuses a longer note.
-                        inputFormatters: const [
-                          Utf16LengthLimit(maxNoteLength),
-                        ],
-                        decoration: InputDecoration(
-                          labelText: l10n.noteOptional,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (saveError != null) ...[
-                        _NoteBox(
-                          icon: Icons.error_outline,
-                          text: canRetry
-                              ? '${l10n.ledgerProblem(saveError)}\n'
-                                    '${l10n.entryRetryNote}'
-                              : l10n.ledgerProblem(saveError),
-                          background: theme.colorScheme.errorContainer,
-                          foreground: theme.colorScheme.onErrorContainer,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      if (canRetry)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton(
-                                key: const Key('retry'),
-                                onPressed: () {
-                                  final onSaved = _savedMessage();
-                                  _finish(() => ledger.retry(onSaved: onSaved));
-                                },
-                                child: Text(l10n.retry),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            TextButton(
-                              onPressed: _discard,
-                              child: Text(l10n.discard),
-                            ),
-                          ],
-                        )
-                      else
-                        FilledButton(
-                          key: const Key('save'),
-                          onPressed: saving ? null : _save,
-                          child: saving
-                              ? Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const SizedBox.square(
-                                      dimension: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(l10n.saving),
-                                  ],
-                                )
-                              : Text(l10n.save),
-                        ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  Flexible(
+                    child: Form(
+                      key: _formKey,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_quickAdd) ...[
+                              _personField(context, locked),
+                              const SizedBox(height: 16),
+                            ],
+                            SegmentedButton<EntryKind>(
+                              key: const Key('kind'),
+                              showSelectedIcon: false,
+                              segments: [
+                                for (final kind in EntryKind.values)
+                                  ButtonSegment(
+                                    value: kind,
+                                    icon: Icon(kindIcon(kind)),
+                                    label: Text(switch ((_name, kind)) {
+                                      (final String name, _) => kindChoice(
+                                        l10n,
+                                        kind,
+                                        name,
+                                      ),
+                                      (null, EntryKind.sent) =>
+                                        l10n.kindSentGeneric,
+                                      (null, EntryKind.received) =>
+                                        l10n.kindReceivedGeneric,
+                                    }, key: Key('kind-${kind.wireName}')),
+                                  ),
+                              ],
+                              selected: {_kind},
+                              onSelectionChanged: locked
+                                  ? null
+                                  : (kinds) =>
+                                        setState(() => _kind = kinds.single),
+                            ),
+                            const SizedBox(height: 12),
+                            _NoteBox(
+                              icon: Icons.info_outline,
+                              text: _name == null
+                                  ? l10n.choosePersonFirst
+                                  : entryEffect(l10n, _kind, _name!),
+                              background: theme.colorScheme.secondaryContainer,
+                              foreground:
+                                  theme.colorScheme.onSecondaryContainer,
+                            ),
+                            const SizedBox(height: 16),
+                            ListenableBuilder(
+                              listenable: _amount,
+                              builder: (context, _) {
+                                final typed = AmountFormat.parse(_amount.text);
+                                return TextFormField(
+                                  key: const Key('amount'),
+                                  controller: _amount,
+                                  enabled: !locked,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(
+                                      RegExp('[0-9.,]'),
+                                    ),
+                                    LengthLimitingTextInputFormatter(16),
+                                  ],
+                                  decoration: InputDecoration(
+                                    labelText: l10n.amountLabel,
+                                    // Shows "1,500,000", so a missing or extra
+                                    // zero is easy to see.
+                                    helperText: typed == null || typed <= 0
+                                        ? l10n.amountHelper
+                                        : l10n.amountPreview(
+                                            context.amounts.formatTyped(typed),
+                                          ),
+                                  ),
+                                  validator: (text) {
+                                    final value = AmountFormat.parse(
+                                      text ?? '',
+                                    );
+                                    if (value == null || value <= 0) {
+                                      return l10n.amountInvalid;
+                                    }
+                                    if (value > maxAmountMinor) {
+                                      return l10n.amountTooLarge(
+                                        context.amounts.formatTyped(
+                                          maxAmountMinor,
+                                        ),
+                                      );
+                                    }
+                                    return null;
+                                  },
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            InputDecorator(
+                              decoration: InputDecoration(
+                                labelText: l10n.dateOptional,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      _date == null
+                                          ? l10n.dateNotRecorded
+                                          : l10n.formatDate(_date!),
+                                      key: const Key('date'),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: locked ? null : _pickDate,
+                                    child: Text(
+                                      _date == null
+                                          ? l10n.setDate
+                                          : l10n.changeDate,
+                                    ),
+                                  ),
+                                  if (_date != null)
+                                    IconButton(
+                                      key: const Key('clear-date'),
+                                      tooltip: l10n.clearDate,
+                                      icon: const Icon(Icons.clear),
+                                      onPressed: locked
+                                          ? null
+                                          : () => setState(() => _date = null),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            InputDecorator(
+                              decoration: InputDecoration(
+                                labelText: l10n.categoryLabel,
+                                contentPadding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  4,
+                                  4,
+                                  4,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: DropdownButtonHideUnderline(
+                                      child: DropdownButton<String>(
+                                        key: const Key('category'),
+                                        isExpanded: true,
+                                        value: selected,
+                                        items: [
+                                          DropdownMenuItem(
+                                            value: _none,
+                                            child: Text(l10n.noCategory),
+                                          ),
+                                          for (final c in categories)
+                                            DropdownMenuItem(
+                                              value: c.name,
+                                              child: Text(c.name),
+                                            ),
+                                          // An edited entry may keep its deleted
+                                          // category. Until the list loads, its
+                                          // name shows.
+                                          if (!inList)
+                                            DropdownMenuItem(
+                                              value: selected,
+                                              child: Text(
+                                                ledger.categories == null
+                                                    ? selected
+                                                    : l10n.deletedCategory,
+                                              ),
+                                            ),
+                                        ],
+                                        onChanged: locked
+                                            ? null
+                                            : (value) => setState(
+                                                () =>
+                                                    _category = value ?? _none,
+                                              ),
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton.icon(
+                                    key: const Key('new-category'),
+                                    onPressed:
+                                        locked || ledger.changingCategories
+                                        ? null
+                                        : _newCategory,
+                                    icon: const Icon(Icons.add),
+                                    label: Text(l10n.newCategory),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              key: const Key('note'),
+                              controller: _detail,
+                              enabled: !locked,
+                              minLines: 1,
+                              maxLines: 3,
+                              // The server refuses a longer note.
+                              inputFormatters: const [
+                                Utf16LengthLimit(maxNoteLength),
+                              ],
+                              decoration: InputDecoration(
+                                labelText: l10n.noteOptional,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            if (saveError != null) ...[
+                              _NoteBox(
+                                icon: Icons.error_outline,
+                                text: canRetry
+                                    ? '${l10n.ledgerProblem(saveError)}\n'
+                                          '${l10n.entryRetryNote}'
+                                    : l10n.ledgerProblem(saveError),
+                                background: theme.colorScheme.errorContainer,
+                                foreground: theme.colorScheme.onErrorContainer,
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            if (canRetry)
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: FilledButton(
+                                      key: const Key('retry'),
+                                      onPressed: () {
+                                        final onSaved = _savedMessage();
+                                        _finish(
+                                          () => ledger.retry(onSaved: onSaved),
+                                        );
+                                      },
+                                      child: Text(l10n.retry),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  TextButton(
+                                    onPressed: _discard,
+                                    child: Text(l10n.discard),
+                                  ),
+                                ],
+                              )
+                            else
+                              FilledButton(
+                                key: const Key('save'),
+                                onPressed: saving ? null : _save,
+                                child: saving
+                                    ? Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const SizedBox.square(
+                                            dimension: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(l10n.saving),
+                                        ],
+                                      )
+                                    : Text(l10n.save),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
