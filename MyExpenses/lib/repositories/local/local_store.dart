@@ -113,6 +113,18 @@ class LocalStore {
     await _prefs.remove(_deletedAccountsKey);
   }
 
+  /// Deletes every person, entry, and category, and empties "recently
+  /// deleted". Nothing is put back: it saves empty lists, because a list
+  /// that was never saved means the sample data. Keeps the session.
+  Future<void> clearData() async {
+    // The entries first: a person or a category without entries is harmless.
+    await _writeList(_transactionsKey, const []);
+    await _writeList(_deletedKey, const []);
+    await _writeList(_deletedAccountsKey, const []);
+    await _writeList(_accountsKey, const []);
+    await _writeList(_categoriesKey, const []);
+  }
+
   List<Map<String, dynamic>> _readList(
     String key,
     List<Map<String, dynamic>> fallback,

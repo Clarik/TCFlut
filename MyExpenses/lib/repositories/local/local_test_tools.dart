@@ -35,4 +35,8 @@ class LocalTestTools {
 
   /// Puts the sample people, entries, and categories back.
   Future<void> resetData() => _store.resetData();
+
+  /// Deletes every person, entry, and category, for real use with no
+  /// sample data.
+  Future<void> startEmpty() => _store.clearData();
 }

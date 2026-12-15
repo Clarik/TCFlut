@@ -67,6 +67,11 @@
   "testResetBody": "Ini menghapus semua orang, transaksi, dan kategori lokal di perangkat ini, lalu mengembalikan data contoh.",
   "testResetConfirm": "Atur ulang",
   "testResetDone": "Data contoh sudah dikembalikan.",
+  "testToolEmpty": "Mulai kosong: hapus semua data",
+  "testEmptyTitle": "Mulai tanpa data?",
+  "testEmptyBody": "Ini menghapus semua orang, transaksi, dan kategori di perangkat ini, dan mengosongkan Baru dihapus. Tidak ada yang dikembalikan. Pengaturan Anda tetap.",
+  "testEmptyConfirm": "Hapus semua",
+  "testEmptyDone": "Semua data dihapus. Tambahkan orang untuk mulai.",
 
   "settle": "Lunasi",
   "settleTooltip": "Catat pembayaran agar saldo menjadi 0",

@@ -206,6 +206,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testResetDone => 'Sample data restored.';
 
   @override
+  String get testToolEmpty => 'Start empty: delete all data';
+
+  @override
+  String get testEmptyTitle => 'Start with no data?';
+
+  @override
+  String get testEmptyBody =>
+      'This deletes every person, entry, and category on this device, and empties Recently deleted. Nothing is put back. Your settings stay.';
+
+  @override
+  String get testEmptyConfirm => 'Delete all';
+
+  @override
+  String get testEmptyDone => 'All data deleted. Add a person to start.';
+
+  @override
   String get settle => 'Settle';
 
   @override

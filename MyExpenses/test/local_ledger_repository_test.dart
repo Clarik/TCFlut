@@ -1659,6 +1659,32 @@ void main() {
         expect(sam.balanceMinor, 500);
       });
     }
+
+    test('start empty: no people, entries, categories, or bin', () async {
+      await repo.deleteTransaction(accountId: 'acc-mom', entryId: 'sample-1');
+      await repo.deleteAccount(accountId: 'acc-dad');
+      await store.clearData();
+      expect((await repo.listAccounts()).accounts, isEmpty);
+      expect(await repo.listCategories(), isEmpty);
+      expect(await repo.listDeletedTransactions(), isEmpty);
+      expect(await repo.listDeletedAccounts(), isEmpty);
+      expect(store.loadEntries(), isEmpty);
+
+      // Still empty after a restart (not the sample data), and usable.
+      final saved = {for (final key in prefs.getKeys()) key: prefs.get(key)!};
+      SharedPreferences.setMockInitialValues(saved);
+      final reopened = newRepo(await LocalStore.open());
+      expect((await reopened.listAccounts()).accounts, isEmpty);
+      final kim = await reopened.createAccount(
+        displayName: 'Kim',
+        requestId: 'k',
+      );
+      expect((await reopened.listAccounts()).accounts.single.account, kim);
+
+      // Reset brings the sample data back.
+      await store.resetData();
+      expect((await repo.listAccounts()).accounts, hasLength(4));
+    });
   });
 
   group('saved data', () {

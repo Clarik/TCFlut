@@ -78,6 +78,11 @@
   "testResetBody": "This deletes every local person, entry, and category on this device and puts the sample data back.",
   "testResetConfirm": "Reset",
   "testResetDone": "Sample data restored.",
+  "testToolEmpty": "Start empty: delete all data",
+  "testEmptyTitle": "Start with no data?",
+  "testEmptyBody": "This deletes every person, entry, and category on this device, and empties Recently deleted. Nothing is put back. Your settings stay.",
+  "testEmptyConfirm": "Delete all",
+  "testEmptyDone": "All data deleted. Add a person to start.",
 
   "settle": "Settle",
   "settleTooltip": "Record the payment that makes the balance 0",

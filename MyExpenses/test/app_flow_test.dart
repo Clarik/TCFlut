@@ -583,6 +583,47 @@ void main() {
     expect(find.text('Owes you 1,500,000'), findsOneWidget);
   });
 
+  testWidgets('start empty: every person, entry and category is deleted', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    expect(find.text('Mom'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Local test tools'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('start-empty')));
+    await tester.pumpAndSettle();
+    expect(find.text('Start with no data?'), findsOneWidget);
+    // Cancel changes nothing.
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mom'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Local test tools'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('start-empty')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete all'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('All data deleted. Add a person to start.'),
+      findsOneWidget,
+    );
+    expect(find.text('Mom'), findsNothing);
+    expect(
+      find.text('No people yet. Use Add person to track money with someone.'),
+      findsOneWidget,
+    );
+
+    // Still empty after the app is reopened: the sample data does not come
+    // back by itself.
+    await _reopenApp(tester);
+    expect(find.text('Mom'), findsNothing);
+    expect(find.byKey(const Key('add-person')), findsOneWidget);
+  });
+
   testWidgets('a full storage says so, and Retry saves once after space', (
     tester,
   ) async {

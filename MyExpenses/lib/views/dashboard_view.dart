@@ -318,7 +318,7 @@ class _TotalsCard extends StatelessWidget {
   }
 }
 
-enum _Tool { loseReply, reset }
+enum _Tool { loseReply, reset, empty }
 
 class _LocalToolsMenu extends StatelessWidget {
   const _LocalToolsMenu({required this.tools, required this.ledger});
@@ -334,27 +334,40 @@ class _LocalToolsMenu extends StatelessWidget {
         tools.loseNextReply();
         messenger.showSnackBar(SnackBar(content: Text(l10n.testLoseReplyDone)));
       case _Tool.reset:
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(l10n.testResetTitle),
-            content: Text(l10n.testResetBody),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(l10n.testResetConfirm),
-              ),
-            ],
-          ),
+        final confirmed = await confirmDialog(
+          context,
+          title: l10n.testResetTitle,
+          body: l10n.testResetBody,
+          cancel: l10n.cancel,
+          confirm: l10n.testResetConfirm,
         );
-        if (confirmed != true) return;
+        if (!confirmed) return;
         await tools.resetData();
         await Future.wait([ledger.loadAccounts(), ledger.loadCategories()]);
         messenger.showSnackBar(SnackBar(content: Text(l10n.testResetDone)));
+      case _Tool.empty:
+        final confirmed = await confirmDialog(
+          context,
+          title: l10n.testEmptyTitle,
+          body: l10n.testEmptyBody,
+          cancel: l10n.cancel,
+          confirm: l10n.testEmptyConfirm,
+          destructive: true,
+        );
+        if (!confirmed) return;
+        var done = true;
+        try {
+          await tools.startEmpty();
+        } on LedgerException {
+          done = false;
+        }
+        // Shows what is stored now, also after a failed save.
+        await Future.wait([ledger.loadAccounts(), ledger.loadCategories()]);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(done ? l10n.testEmptyDone : l10n.problemStorageFull),
+          ),
+        );
     }
   }
 
@@ -371,6 +384,11 @@ class _LocalToolsMenu extends StatelessWidget {
           child: Text(l10n.testToolLoseReply),
         ),
         PopupMenuItem(value: _Tool.reset, child: Text(l10n.testToolReset)),
+        PopupMenuItem(
+          key: const Key('start-empty'),
+          value: _Tool.empty,
+          child: Text(l10n.testToolEmpty),
+        ),
       ],
     );
   }

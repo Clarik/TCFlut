@@ -464,6 +464,36 @@ abstract class AppLocalizations {
   /// **'Sample data restored.'**
   String get testResetDone;
 
+  /// No description provided for @testToolEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Start empty: delete all data'**
+  String get testToolEmpty;
+
+  /// No description provided for @testEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with no data?'**
+  String get testEmptyTitle;
+
+  /// No description provided for @testEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes every person, entry, and category on this device, and empties Recently deleted. Nothing is put back. Your settings stay.'**
+  String get testEmptyBody;
+
+  /// No description provided for @testEmptyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get testEmptyConfirm;
+
+  /// No description provided for @testEmptyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All data deleted. Add a person to start.'**
+  String get testEmptyDone;
+
   /// No description provided for @settle.
   ///
   /// In en, this message translates to:

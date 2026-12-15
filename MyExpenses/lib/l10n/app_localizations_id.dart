@@ -206,6 +206,23 @@ class AppLocalizationsId extends AppLocalizations {
   String get testResetDone => 'Data contoh sudah dikembalikan.';
 
   @override
+  String get testToolEmpty => 'Mulai kosong: hapus semua data';
+
+  @override
+  String get testEmptyTitle => 'Mulai tanpa data?';
+
+  @override
+  String get testEmptyBody =>
+      'Ini menghapus semua orang, transaksi, dan kategori di perangkat ini, dan mengosongkan Baru dihapus. Tidak ada yang dikembalikan. Pengaturan Anda tetap.';
+
+  @override
+  String get testEmptyConfirm => 'Hapus semua';
+
+  @override
+  String get testEmptyDone =>
+      'Semua data dihapus. Tambahkan orang untuk mulai.';
+
+  @override
   String get settle => 'Lunasi';
 
   @override
