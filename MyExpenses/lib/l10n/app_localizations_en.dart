@@ -68,6 +68,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discard => 'Discard';
 
   @override
+  String get discardEntryQuestion => 'Discard this entry?';
+
+  @override
+  String get discardChangesQuestion => 'Discard your changes?';
+
+  @override
+  String get discardNote => 'What you typed will be lost.';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
   String get add => 'Add';
 
   @override

@@ -1810,6 +1810,62 @@ void main() {
     expect(_amountHasFocus(tester), isTrue);
   });
 
+  testWidgets('entry form: closing with something typed asks first', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+
+    // Nothing typed: a tap outside closes at once.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('save')), findsNothing);
+
+    // An amount typed: a tap outside asks. Keep editing keeps it.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '900');
+    await tester.pump();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard this entry?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('keep-editing')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('save')), findsOneWidget);
+    expect(find.text('You entered 900'), findsOneWidget);
+
+    // ✕ asks too. Discard closes, and nothing was saved.
+    await tester.tap(find.byKey(const Key('close-form')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('discard-form')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('save')), findsNothing);
+    expect(find.text('Owes you 400,000'), findsOneWidget);
+
+    // An edit with no change closes at once; a changed one asks.
+    await tester.tap(find.text('You sent Mom · Bills'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('close-form')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit entry'), findsNothing);
+    await tester.tap(find.text('You sent Mom · Bills'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('date-today')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('close-form')));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('discard-form')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit entry'), findsNothing);
+    expect(find.text('3 Nov 2026 · Electricity'), findsOneWidget);
+  });
+
   testWidgets('entry form: Today, Yesterday, Other date, No date', (
     tester,
   ) async {

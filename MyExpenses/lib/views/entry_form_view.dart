@@ -93,6 +93,50 @@ class _EntryFormViewState extends State<EntryFormView> {
 
   bool get _quickAdd => widget.account == null;
 
+  /// The form as it opened, to tell whether anything was changed.
+  late final _start = _snapshot();
+
+  (EntryKind, String, String?, String, String) _snapshot() =>
+      (_kind, _amount.text.trim(), _date, _category, _detail.text.trim());
+
+  /// Closing would lose something: a new entry with an amount or a note
+  /// typed, or an edit with any field changed. (Picking only a person, a
+  /// date or a category for a new entry is quick to do again.)
+  bool get _changed {
+    if (widget.editing != null) return _snapshot() != _start;
+    return _amount.text.trim().isNotEmpty || _detail.text.trim().isNotEmpty;
+  }
+
+  /// A tap outside, Back, Escape or ✕ on a changed form: ask first.
+  Future<void> _confirmClose() async {
+    final l10n = context.l10n;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          widget.editing == null
+              ? l10n.discardEntryQuestion
+              : l10n.discardChangesQuestion,
+        ),
+        content: Text(l10n.discardNote),
+        actions: [
+          TextButton(
+            key: const Key('keep-editing'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.keepEditing),
+          ),
+          FilledButton(
+            key: const Key('discard-form'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.discard),
+          ),
+        ],
+      ),
+    );
+    // A plain pop is not stopped by the PopScope.
+    if (discard == true && mounted) Navigator.of(context).pop();
+  }
+
   String? _onlyPerson() {
     final people = widget.ledger.accountList?.accounts ?? const [];
     return people.length == 1 ? people.single.account.id : null;
@@ -116,6 +160,7 @@ class _EntryFormViewState extends State<EntryFormView> {
     _amountFilled = true;
     final start = widget.editing?.amountMinor;
     if (start != null) _amount.text = context.amounts.toInput(start);
+    _start; // Taken now, with the amount filled in.
   }
 
   @override
@@ -367,7 +412,9 @@ class _EntryFormViewState extends State<EntryFormView> {
     final ledger = widget.ledger;
     final l10n = context.l10n;
     return ListenableBuilder(
-      listenable: ledger,
+      // The text fields too: whether the form was changed decides if a
+      // tap outside closes it or asks first.
+      listenable: Listenable.merge([ledger, _amount, _detail]),
       builder: (context, _) {
         final theme = Theme.of(context);
         final saving = ledger.saving;
@@ -384,10 +431,16 @@ class _EntryFormViewState extends State<EntryFormView> {
         // A popup over the screen. A tap outside, Back, or the close
         // button closes it, but not while it saves.
         return PopScope(
-          canPop: !saving,
+          // Rebuilt as the fields change (the amount and note controllers
+          // are listened to below), so this stays current.
+          canPop: !saving && !_changed,
           onPopInvokedWithResult: (didPop, _) {
             // After a lost reply this reloads everything, as Discard does.
-            if (didPop) ledger.discardPending();
+            if (didPop) {
+              ledger.discardPending();
+            } else if (!saving) {
+              _confirmClose();
+            }
           },
           child: Dialog(
             insetPadding: const EdgeInsets.symmetric(

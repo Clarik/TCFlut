@@ -68,6 +68,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get discard => 'Buang';
 
   @override
+  String get discardEntryQuestion => 'Buang transaksi ini?';
+
+  @override
+  String get discardChangesQuestion => 'Buang perubahan Anda?';
+
+  @override
+  String get discardNote => 'Yang sudah Anda ketik akan hilang.';
+
+  @override
+  String get keepEditing => 'Lanjut mengisi';
+
+  @override
   String get add => 'Tambah';
 
   @override
