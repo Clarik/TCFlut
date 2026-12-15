@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/entry_kind.dart';
 import '../../repositories/ledger_repository.dart';
 import 'entry_labels.dart';
 import 'l10n.dart';
@@ -41,11 +42,18 @@ class EntryTile extends StatelessWidget {
       if (onRemove != null) (onRemove!, l10n.removeThisEntry),
     ];
 
+    // Money out (you sent) is red with "−", money in (they sent) is green
+    // with "+", so the two read apart at a glance.
+    final sent = entry.kind == EntryKind.sent;
+    final tone = sent ? theme.colorScheme.error : moneyInColor(theme);
+    final highlight = tone.withValues(alpha: 0.12);
+    final amountStyle = theme.textTheme.titleSmall?.copyWith(color: tone);
+
     return ListTile(
       key: ValueKey('entry-${entry.id}'),
       leading: CircleAvatar(
-        backgroundColor: theme.colorScheme.secondaryContainer,
-        foregroundColor: theme.colorScheme.onSecondaryContainer,
+        backgroundColor: highlight,
+        foregroundColor: tone,
         child: Icon(kindIcon(entry.kind), size: 20),
       ),
       title: Text(category == null ? title : '$title · $category'),
@@ -53,9 +61,34 @@ class EntryTile extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            context.amounts.format(entry.amountMinor),
-            style: theme.textTheme.titleSmall,
+          // The largest amounts shrink a little on a narrow phone, so the
+          // title keeps its room.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Container(
+                key: ValueKey('amount-${entry.id}'),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: highlight,
+                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Its own text, so the amount alone can still be found.
+                    Text(sent ? '−' : '+', style: amountStyle),
+                    Text(
+                      context.amounts.format(entry.amountMinor),
+                      style: amountStyle,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
           if (actions.isNotEmpty)
             PopupMenuButton<VoidCallback>(
@@ -71,3 +104,9 @@ class EntryTile extends StatelessWidget {
     );
   }
 }
+
+/// The green of money that came in. The red of money that went out is the
+/// theme's error color.
+Color moneyInColor(ThemeData theme) => theme.brightness == Brightness.dark
+    ? const Color(0xFF4CC38A)
+    : const Color(0xFF15803D);

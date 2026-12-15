@@ -20,6 +20,7 @@ import 'package:my_expenses/repositories/settings_store.dart';
 import 'package:my_expenses/view_models/auth_view_model.dart';
 import 'package:my_expenses/view_models/ledger_view_model.dart';
 import 'package:my_expenses/view_models/settings_view_model.dart';
+import 'package:my_expenses/views/widgets/entry_tile.dart' show moneyInColor;
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -1537,6 +1538,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DateRangePickerDialog), findsNothing);
     expect(find.text('Entries'), findsOneWidget);
+  });
+
+  testWidgets('entries: money out is red with "−", money in green with "+"', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    final theme = Theme.of(tester.element(find.text('500,000')));
+
+    // You sent Mom 500,000 (Bills); Mom sent you 100,000 (Pay back).
+    Color? colorOf(String text) =>
+        tester.widget<Text>(find.text(text)).style?.color;
+    expect(colorOf('500,000'), theme.colorScheme.error);
+    expect(colorOf('100,000'), moneyInColor(theme));
+    String signOf(String amount) => tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.ancestor(
+              of: find.text(amount),
+              matching: find.byType(Row),
+            ).first,
+            matching: find.byType(Text),
+          ),
+        )
+        .first
+        .data!;
+    expect(signOf('500,000'), '−');
+    expect(signOf('100,000'), '+');
   });
 
   testWidgets('a long note stops at what the server takes, and saves', (
