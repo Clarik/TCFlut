@@ -110,6 +110,13 @@ Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`,
 - [x] Sign out moved into Settings ("Account", the email), asks first
 - [x] Search box focused on open
 - 185 tests pass, analyzer clean, checked in Chrome at 412
+- [x] Date: Today / Yesterday / Other date; No date only in the calendar
+- [x] Closing a changed entry form asks first
+- [x] Undo after saving an edit
+- [x] Amount shortcuts (50k, 200rb, 1,5jt) and a 000 button
+- [x] Welcome card on an empty main screen
+- [x] Checked dark (412) and wide (1280, light and dark)
+- 196 tests pass, analyzer clean
 
 ## Section 4 checks (round 5 plan)
 
