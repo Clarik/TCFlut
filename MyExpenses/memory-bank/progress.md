@@ -103,6 +103,14 @@ Total: 171 tests, `flutter analyze` clean.
 
 Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`, not merged.
 
+## Round 18 (2026-12-16): UX pass
+
+- [x] Tap an entry to edit it (person screen, Search)
+- [x] Entry form: Amount focused when the person is known or just picked; Enter / Done saves
+- [x] Sign out moved into Settings ("Account", the email), asks first
+- [x] Search box focused on open
+- 185 tests pass, analyzer clean, checked in Chrome at 412
+
 ## Section 4 checks (round 5 plan)
 
 | Check | Covered by |
