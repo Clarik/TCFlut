@@ -1921,6 +1921,41 @@ void main() {
     expect(find.text('Owes you 450,000'), findsOneWidget);
   });
 
+  testWidgets('a new, empty app shows a welcome with the steps', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    // Saved data with nobody in it (not the sample data).
+    SharedPreferences.setMockInitialValues({
+      'local.schema': '2',
+      'local.accounts': '[]',
+      'local.transactions': '[]',
+    });
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+
+    expect(find.byKey(const Key('welcome')), findsOneWidget);
+    expect(find.text('Welcome to MyExpenses'), findsOneWidget);
+    expect(
+      find.text('Add a person you lend to or borrow from'),
+      findsOneWidget,
+    );
+    // No totals and no empty people card yet.
+    expect(find.byKey(const Key('open-reports')), findsNothing);
+
+    // The button is the first step.
+    await tester.tap(find.byKey(const Key('add-person')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('account-name')), 'Ana');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.pumpAndSettle();
+
+    // Then the usual main screen.
+    expect(find.byKey(const Key('welcome')), findsNothing);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.byKey(const Key('add-person')), findsOneWidget);
+  });
+
   testWidgets('an edit can be undone from its message', (tester) async {
     _tallScreen(tester);
     await _startApp(tester);

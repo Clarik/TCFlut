@@ -380,11 +380,41 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Try again.'**
   String get problemUnexpected;
 
-  /// No description provided for @noPeople.
+  /// No description provided for @welcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'No people yet. Use Add person to track money with someone.'**
-  String get noPeople;
+  /// **'Welcome to MyExpenses'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep track of money between you and the people around you.'**
+  String get welcomeBody;
+
+  /// No description provided for @welcomeStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a person you lend to or borrow from'**
+  String get welcomeStep1;
+
+  /// No description provided for @welcomeStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Record what you send them and what they send you'**
+  String get welcomeStep2;
+
+  /// No description provided for @welcomeStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'When they pay you back, Settle records it in one tap'**
+  String get welcomeStep3;
+
+  /// No description provided for @welcomeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first person'**
+  String get welcomeAction;
 
   /// No description provided for @noEntries.
   ///

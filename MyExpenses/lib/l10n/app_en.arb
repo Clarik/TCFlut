@@ -63,7 +63,12 @@
   "problemNoReply": "No reply from the server. Check the connection and try again.",
   "problemUnexpected": "Something went wrong. Try again.",
 
-  "noPeople": "No people yet. Use Add person to track money with someone.",
+  "welcomeTitle": "Welcome to MyExpenses",
+  "welcomeBody": "Keep track of money between you and the people around you.",
+  "welcomeStep1": "Add a person you lend to or borrow from",
+  "welcomeStep2": "Record what you send them and what they send you",
+  "welcomeStep3": "When they pay you back, Settle records it in one tap",
+  "welcomeAction": "Add your first person",
   "noEntries": "No entries yet.",
   "addPerson": "Add person",
   "addPersonHint": "Someone you send money to or get money from, such as Mom",

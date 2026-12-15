@@ -159,8 +159,25 @@ class AppLocalizationsId extends AppLocalizations {
   String get problemUnexpected => 'Terjadi kesalahan. Coba lagi.';
 
   @override
-  String get noPeople =>
-      'Belum ada orang. Pakai Tambah orang untuk mencatat uang dengan seseorang.';
+  String get welcomeTitle => 'Selamat datang di MyExpenses';
+
+  @override
+  String get welcomeBody =>
+      'Catat uang antara Anda dan orang-orang di sekitar Anda.';
+
+  @override
+  String get welcomeStep1 =>
+      'Tambahkan orang yang Anda pinjami atau pinjam uangnya';
+
+  @override
+  String get welcomeStep2 => 'Catat uang yang Anda kirim dan yang mereka kirim';
+
+  @override
+  String get welcomeStep3 =>
+      'Saat utang dibayar, Lunasi mencatatnya dengan satu ketukan';
+
+  @override
+  String get welcomeAction => 'Tambah orang pertama';
 
   @override
   String get noEntries => 'Belum ada transaksi.';

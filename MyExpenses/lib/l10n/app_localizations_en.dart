@@ -159,8 +159,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get problemUnexpected => 'Something went wrong. Try again.';
 
   @override
-  String get noPeople =>
-      'No people yet. Use Add person to track money with someone.';
+  String get welcomeTitle => 'Welcome to MyExpenses';
+
+  @override
+  String get welcomeBody =>
+      'Keep track of money between you and the people around you.';
+
+  @override
+  String get welcomeStep1 => 'Add a person you lend to or borrow from';
+
+  @override
+  String get welcomeStep2 => 'Record what you send them and what they send you';
+
+  @override
+  String get welcomeStep3 =>
+      'When they pay you back, Settle records it in one tap';
+
+  @override
+  String get welcomeAction => 'Add your first person';
 
   @override
   String get noEntries => 'No entries yet.';
