@@ -105,20 +105,20 @@ ThemeData _ledgerTheme(ColorScheme scheme) {
     filledButtonTheme: const FilledButtonThemeData(style: buttons),
     outlinedButtonTheme: const OutlinedButtonThemeData(style: buttons),
     textButtonTheme: const TextButtonThemeData(style: buttons),
-    // The chosen segment is the selection, so it gets the light green.
+    // The chosen segment is the selection: a faint green wash with green
+    // text, clear but quieter than the Save button under it.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         shape: _controlShape,
         minimumSize: _controlSize,
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? scheme.primaryContainer
+              ? scheme.primary.withValues(alpha: 0.10)
               : null,
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? scheme.onPrimaryContainer
-              : null,
+          (states) =>
+              states.contains(WidgetState.selected) ? scheme.primary : null,
         ),
       ),
     ),

@@ -209,7 +209,6 @@ class _TotalsCard extends StatelessWidget {
     );
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      color: colors.surfaceContainerHigh,
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
