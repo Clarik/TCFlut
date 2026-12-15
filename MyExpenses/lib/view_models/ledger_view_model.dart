@@ -39,9 +39,11 @@ class EntryDraft {
     this.occurredOn,
     this.category,
     this.detail,
+    this.settlement = false,
   });
 
-  /// The values of a saved entry, to start an edit from.
+  /// The values of a saved entry, to start an edit from. [settlement] is
+  /// left out: an edit keeps it, so the form does not carry it.
   factory EntryDraft.fromEntry(LedgerEntry entry) => EntryDraft(
     accountId: entry.accountId,
     kind: entry.kind,
@@ -58,6 +60,9 @@ class EntryDraft {
   final String? category;
   final String? detail;
 
+  /// Recorded by Settle. Only a new entry uses it.
+  final bool settlement;
+
   @override
   bool operator ==(Object other) =>
       other is EntryDraft &&
@@ -66,11 +71,19 @@ class EntryDraft {
       other.amountMinor == amountMinor &&
       other.occurredOn == occurredOn &&
       other.category == category &&
-      other.detail == detail;
+      other.detail == detail &&
+      other.settlement == settlement;
 
   @override
-  int get hashCode =>
-      Object.hash(accountId, kind, amountMinor, occurredOn, category, detail);
+  int get hashCode => Object.hash(
+    accountId,
+    kind,
+    amountMinor,
+    occurredOn,
+    category,
+    detail,
+    settlement,
+  );
 }
 
 /// A change the user asked for.
@@ -747,6 +760,7 @@ class LedgerViewModel extends ChangeNotifier {
             occurredOn: draft.occurredOn,
             category: draft.category,
             detail: draft.detail,
+            settlement: draft.settlement,
           );
           if (generation == _generation) onSaved?.call(saved.entry);
           _showBalance(draft.accountId, saved.balanceMinor);

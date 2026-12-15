@@ -83,6 +83,8 @@
     }
   },
   "settleUndone": "Pelunasan dibatalkan.",
+  "settledTag": "Lunas",
+  "settledTagTooltip": "Dicatat dengan Lunasi",
   "balanceSettled": "Lunas",
   "balanceTheyOweYou": "{name} berutang {amount} kepada Anda",
   "balanceYouOweThem": "Anda berutang {amount} kepada {name}",

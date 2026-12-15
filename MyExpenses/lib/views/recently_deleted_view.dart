@@ -185,7 +185,10 @@ class _DeletedTile extends StatelessWidget {
 
     return ListTile(
       key: ValueKey('deleted-${entry.id}'),
-      title: Text(category == null ? title : '$title · $category'),
+      title: EntryTitleLine(
+        category == null ? title : '$title · $category',
+        settlement: entry.settlement,
+      ),
       subtitle: Text('${details.join(' · ')}\n$timeLeft'),
       isThreeLine: true,
       trailing: TextButton(

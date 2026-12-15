@@ -254,6 +254,7 @@ class LocalLedgerRepository implements LedgerRepository {
     String? occurredOn,
     String? category,
     String? detail,
+    bool settlement = false,
   }) async {
     final userId = await _authorize();
     final account = _requireAccount(accountId);
@@ -287,6 +288,7 @@ class LocalLedgerRepository implements LedgerRepository {
       recordedBy: userId,
       category: categoryName,
       detail: note,
+      settlement: settlement,
     );
     final updated = [...entries, entry];
     await _store.saveEntries(updated);
@@ -336,6 +338,7 @@ class LocalLedgerRepository implements LedgerRepository {
       category: categoryName,
       detail: note,
       sourceRef: old.sourceRef,
+      settlement: old.settlement,
       // A new date puts the entry at the top of its new day.
       position: occurredOn == old.occurredOn ? old.position : null,
     );

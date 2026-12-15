@@ -218,6 +218,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get settleUndone => 'Pelunasan dibatalkan.';
 
   @override
+  String get settledTag => 'Lunas';
+
+  @override
+  String get settledTagTooltip => 'Dicatat dengan Lunasi';
+
+  @override
   String get balanceSettled => 'Lunas';
 
   @override

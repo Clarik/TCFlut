@@ -482,6 +482,18 @@ abstract class AppLocalizations {
   /// **'Settle undone.'**
   String get settleUndone;
 
+  /// Small mark on an entry recorded with the Settle button.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get settledTag;
+
+  /// No description provided for @settledTagTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded with Settle'**
+  String get settledTagTooltip;
+
   /// No description provided for @balanceSettled.
   ///
   /// In en, this message translates to:

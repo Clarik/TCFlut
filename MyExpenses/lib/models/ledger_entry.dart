@@ -19,6 +19,7 @@ class LedgerEntry {
     this.detail,
     this.sourceRef,
     this.position,
+    this.settlement = false,
   });
 
   factory LedgerEntry.fromJson(Map<String, dynamic> json) => LedgerEntry(
@@ -39,6 +40,7 @@ class LedgerEntry {
     detail: json['detail'] as String?,
     sourceRef: json['source_ref'] as String?,
     position: json['position'] as int?,
+    settlement: json['settlement'] as bool? ?? false,
   );
 
   final String id;
@@ -67,6 +69,10 @@ class LedgerEntry {
   /// order. Null for an entry that was never moved, or whose date changed.
   final int? position;
 
+  /// True when the entry was recorded with Settle, the payment that made
+  /// the balance 0 on that day. Edits keep it.
+  final bool settlement;
+
   /// `YYYY-MM`, or null when the date is not recorded.
   String? get month => occurredOn?.substring(0, 7);
 
@@ -87,6 +93,7 @@ class LedgerEntry {
     detail: detail,
     sourceRef: sourceRef,
     position: position,
+    settlement: settlement,
   );
 
   /// The same entry at another place in its day; null clears the place.
@@ -106,6 +113,7 @@ class LedgerEntry {
     detail: detail,
     sourceRef: sourceRef,
     position: place,
+    settlement: settlement,
   );
 
   Map<String, dynamic> toJson() => {
@@ -124,6 +132,7 @@ class LedgerEntry {
     'source_ref': sourceRef,
     // Left out when null, so data saved before it existed stays the same.
     if (position != null) 'position': position,
+    if (settlement) 'settlement': true,
   };
 
   @override
@@ -142,7 +151,8 @@ class LedgerEntry {
       other.category == category &&
       other.detail == detail &&
       other.sourceRef == sourceRef &&
-      other.position == position;
+      other.position == position &&
+      other.settlement == settlement;
 
   @override
   int get hashCode => Object.hash(
@@ -158,6 +168,7 @@ class LedgerEntry {
     category,
     detail,
     position,
+    settlement,
   );
 
   @override

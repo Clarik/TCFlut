@@ -21,7 +21,8 @@ import 'package:my_expenses/repositories/settings_store.dart';
 import 'package:my_expenses/view_models/auth_view_model.dart';
 import 'package:my_expenses/view_models/ledger_view_model.dart';
 import 'package:my_expenses/view_models/settings_view_model.dart';
-import 'package:my_expenses/views/widgets/entry_tile.dart' show moneyInColor;
+import 'package:my_expenses/views/widgets/entry_tile.dart'
+    show EntryTile, moneyInColor;
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -521,7 +522,8 @@ void main() {
     await tester.tap(find.byKey(const Key('settle')));
     await tester.pumpAndSettle();
     expect(find.text('Recorded: Sam sent you 12.50. Settled.'), findsOneWidget);
-    expect(find.text('Settled'), findsOneWidget);
+    // The balance, and the mark on the new entry.
+    expect(find.text('Settled'), findsNWidgets(2));
     expect(find.text('Sam sent you'), findsOneWidget);
     expect(find.byKey(const Key('settle')), findsNothing);
 
@@ -534,7 +536,7 @@ void main() {
     // Settle again and keep it.
     await tester.tap(find.byKey(const Key('settle')));
     await tester.pumpAndSettle();
-    expect(find.text('Settled'), findsOneWidget);
+    expect(find.text('Settled'), findsNWidgets(2));
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -584,6 +586,8 @@ void main() {
     await tester.pumpAndSettle();
     await _openSettingsPage(tester, 'recently-deleted');
     expect(find.text('You sent Rina'), findsOneWidget);
+    // It still says it was a Settle, so it is easy to find again.
+    expect(find.byKey(const Key('settled-tag')), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -593,8 +597,31 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settle')));
     await tester.pumpAndSettle();
-    expect(find.text('Settled'), findsOneWidget);
     expect(find.text('You sent Rina'), findsOneWidget);
+    // The balance says "Settled", and the entry carries the Settled mark,
+    // so it reads apart from the entries typed in by hand.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('settled-tag')),
+        matching: find.text('Settled'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Settled'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byType(EntryTile),
+        matching: find.byKey(const Key('settled-tag')),
+      ),
+      findsOneWidget,
+    );
+    // An entry typed in by hand has no mark.
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '50');
+    await tester.tap(find.byKey(const Key('save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('settled-tag')), findsOneWidget);
   });
 
   testWidgets('hold and drag an entry within its day', (tester) async {

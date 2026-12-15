@@ -56,6 +56,7 @@ abstract interface class LedgerRepository {
 
   /// Repeating [requestId] returns the saved entry and counts it once.
   /// [category] must be a name in the category list, or null.
+  /// [settlement] marks the payment recorded by Settle.
   Future<SavedEntry> createTransaction({
     required String accountId,
     required EntryKind kind,
@@ -64,6 +65,7 @@ abstract interface class LedgerRepository {
     String? occurredOn,
     String? category,
     String? detail,
+    bool settlement = false,
   });
 
   /// Changes an entry in place and keeps its ID. Every field is replaced,

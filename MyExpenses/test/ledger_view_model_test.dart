@@ -802,6 +802,7 @@ class _FakeLedgerRepository implements LedgerRepository {
     String? occurredOn,
     String? category,
     String? detail,
+    bool settlement = false,
   }) async {
     calls.add('create $requestId');
     await _write(requestId);

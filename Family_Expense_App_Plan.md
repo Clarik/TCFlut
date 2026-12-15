@@ -233,6 +233,7 @@ Use one row per record and a single header row. Confirm the currency before you 
 | `category` | The category name, or blank. It stays when the category is deleted. |
 | `detail` | Any note. |
 | `source_ref` | Original sheet and row or cell for old entries. |
+| `settlement` | `TRUE` when the entry was recorded with **Settle**. Blank otherwise. Edits keep it. |
 
 ### Create the Categories and Deleted tabs
 

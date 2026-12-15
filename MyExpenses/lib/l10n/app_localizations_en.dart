@@ -218,6 +218,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settleUndone => 'Settle undone.';
 
   @override
+  String get settledTag => 'Settled';
+
+  @override
+  String get settledTagTooltip => 'Recorded with Settle';
+
+  @override
   String get balanceSettled => 'Settled';
 
   @override

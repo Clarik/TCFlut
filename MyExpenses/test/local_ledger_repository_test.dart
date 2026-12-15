@@ -522,6 +522,51 @@ void main() {
       );
     });
 
+    test(
+      'a Settle entry keeps its mark: saved, edited, removed, restored',
+      () async {
+        final plain = await record(
+          'acc-sam',
+          EntryKind.sent,
+          100,
+          requestId: 'p',
+        );
+        final saved = await repo.createTransaction(
+          accountId: 'acc-sam',
+          kind: EntryKind.received,
+          amountMinor: 500,
+          requestId: 'settle',
+          occurredOn: '2026-11-20',
+          settlement: true,
+        );
+        expect(saved.entry.settlement, isTrue);
+        expect(plain.entry.settlement, isFalse);
+        // Stored only when set, so older data reads the same.
+        expect(plain.entry.toJson().containsKey('settlement'), isFalse);
+        expect(saved.entry.toJson()['settlement'], isTrue);
+        expect(
+          store.loadEntries().where((e) => e.id == saved.entry.id).single,
+          saved.entry,
+        );
+
+        final edited = await repo.updateTransaction(
+          accountId: 'acc-sam',
+          entryId: saved.entry.id,
+          kind: EntryKind.received,
+          amountMinor: 450,
+          occurredOn: '2026-11-20',
+        );
+        expect(edited.entry.settlement, isTrue);
+
+        await repo.deleteTransaction(
+          accountId: 'acc-sam',
+          entryId: saved.entry.id,
+        );
+        final restored = await repo.restoreTransaction(entryId: saved.entry.id);
+        expect(restored.entry.settlement, isTrue);
+      },
+    );
+
     test('an edit can clear the date, the category, and the note', () async {
       final saved = await repo.createTransaction(
         accountId: 'acc-sam',

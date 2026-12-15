@@ -56,7 +56,10 @@ class EntryTile extends StatelessWidget {
         foregroundColor: tone,
         child: Icon(kindIcon(entry.kind), size: 20),
       ),
-      title: Text(category == null ? title : '$title · $category'),
+      title: EntryTitleLine(
+        category == null ? title : '$title · $category',
+        settlement: entry.settlement,
+      ),
       subtitle: Text(details.join(' · ')),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

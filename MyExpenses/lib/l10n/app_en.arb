@@ -94,6 +94,11 @@
     }
   },
   "settleUndone": "Settle undone.",
+  "settledTag": "Settled",
+  "@settledTag": {
+    "description": "Small mark on an entry recorded with the Settle button."
+  },
+  "settledTagTooltip": "Recorded with Settle",
   "balanceSettled": "Settled",
   "balanceTheyOweYou": "{name} owes you {amount}",
   "@balanceTheyOweYou": {

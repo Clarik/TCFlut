@@ -53,6 +53,7 @@ Future<void> settleBalance(
     kind: theyPay ? EntryKind.received : EntryKind.sent,
     amountMinor: balance.abs(),
     occurredOn: toIsoDate(DateTime.now()),
+    settlement: true,
   );
   LedgerEntry? saved;
   void keep(LedgerEntry entry) => saved = entry;
