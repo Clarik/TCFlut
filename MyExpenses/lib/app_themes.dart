@@ -121,8 +121,11 @@ ThemeData _ledgerTheme(ColorScheme scheme) {
         borderRadius: BorderRadius.all(Radius.circular(8)),
       ),
     ),
-    dialogTheme: const DialogThemeData(
-      shape: RoundedRectangleBorder(
+    // Popups use the card surface (white in light), so the grey parts
+    // inside them, like the info box in the entry form, stand out.
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(20)),
       ),
     ),
