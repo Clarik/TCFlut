@@ -103,7 +103,7 @@ Total: 171 tests, `flutter analyze` clean.
 
 Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`, not merged.
 
-## Round 16 (2026-12-16): QA review, 4 fixes
+## Round 17 (2026-12-16): QA review, 4 fixes
 
 - [x] Baseline in a separate worktree (`TCFlut-qa`, branch `qa-review-2026-12-16`): analyze clean, 184 tests pass.
 - [x] `PJ/QA_Test_Suite.md` (modules, 140 cases, validation, access, UI states, risks).
@@ -143,7 +143,7 @@ Total: 190 tests, `flutter analyze` clean. Branch `qa-review-2026-12-16`, not me
 | Entry form popup, red/green amounts, Show menu width, range calendar year → month → day (rounds 13–14) | app_flow_test |
 | Settled mark: stored, kept on edit, remove and restore; shown on the person page and in Recently deleted (round 14) | app_flow_test, repo test |
 | Menus as wide as their field; Categories / Recently deleted / Google Sheet as popups, messages inside them (round 15) | app_flow_test |
-| Newer saved data kept by an older build; thousands separators in amounts; late list replies dropped; sign-out in another tab (round 16) | app_flow_test, repo test, view model test, amount_format_test |
+| Newer saved data kept by an older build; thousands separators in amounts; late list replies dropped; sign-out in another tab (round 17) | app_flow_test, repo test, view model test, amount_format_test |
 
 ## Browser check tools (scratchpad, may be gone)
 

@@ -79,14 +79,14 @@ There is one role with data access: **the owner**. A second, signed-in login tha
 | DASH-03 | Empty list | Remove every person | Open the main screen | "No people yet. Use Add person …"; totals 0 | E | – |
 | DASH-04 | Settle from a line | Mom owes 400,000 | Tap Settle on Mom's line | Mom "Settled"; message with Undo; totals change | P | ✓ |
 | DASH-05 | Settle hidden at 0 | Sam at 0 | Look at Sam's line | No Settle button | B | ✓ |
-| DASH-06 | Last line not under the buttons | Many people | Scroll to the end | The last line is above the two floating buttons | E | – |
+| DASH-06 | Last line not under the button | Many people | Scroll to the end | Add person (the last row of the people card) is not under the New entry button | E | – |
 | DASH-07 | Load error | Make the list call fail | Open the main screen | Error text with Try again; Try again reloads | N | – |
 
 ### M3. People
 
 | ID | Title | Preconditions | Steps | Expected result | Type | Auto |
 |---|---|---|---|---|---|---|
-| PPL-01 | Add a person | Signed in | Add person → "Kim" → Save | Kim on the list, "Settled" | P | ✓ |
+| PPL-01 | Add a person | Signed in | Add person (last row of the people card) → "Kim" → Save | Kim on the list, "Settled" | P | ✓ |
 | PPL-02 | Empty or spaces-only name | Add dialog open | Save with "" or "   " | "Enter a name." Dialog stays open | N | ✓ |
 | PPL-03 | Taken name, any case | Mom exists | Add " mom " | "There is already a person called …" under the field | N | ✓ |
 | PPL-04 | Longest name | Add dialog | Type 101 characters | Field stops at 100; save works | B | ✓ |
