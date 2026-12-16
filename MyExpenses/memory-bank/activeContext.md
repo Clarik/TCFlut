@@ -1,6 +1,6 @@
 # Active context
 
-Last update: 2026-12-16 (round 20).
+Last update: 2026-12-16 (round 21).
 
 ## Now
 
@@ -14,6 +14,7 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
 - Round 10 (2026-12-08, commit `080f7b4`): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests.
+- Round 21 (2026-12-16, `overnight-review-2026-12-15`): fast-forwarded to the QA branch (`7eb5c69`), then IBM Plex Sans (`a679db4`) and equal entry buttons (`88d9856`). 226 tests. See below.
 - Round 20 (2026-12-16, QA branch `qa-review-2026-12-16`): storage-full message, Start empty, Settle above the largest entry, 48 dp touch targets, the layout checker (8 screens × 2 languages). Round 16 and 18 (both parts) UI work merged in. See "Round 20" below.
 - Round 19 (2026-12-16, same branch): third unslop pass, polish mode, 5 commits (`927b1e0`..`4c9bbba`). 196 tests. See below.
 - Round 18 (2026-12-16, branch `overnight-review-2026-12-15`): UX pass. Part 1 (`b871ce9`..`8335ed5`): tap an entry to edit, entry form ready to type + Enter saves, Sign out in Settings with a question, Search box focused. Part 2 (`ca7a4b3`..`0344619`): date chips, discard question, Undo after edit, amount shortcuts + 000, welcome card; dark and 1280 check. 196 tests. See below.
@@ -24,6 +25,16 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 21: one branch again, a chosen typeface, equal entry buttons (built)
+
+The user's words: "You can make those two you recommend" (a chosen typeface; "I sent Mom" solid green vs "Mom sent me" grey) and "In the end please fast-forward overnight-review-2026-12-15 and test if something broke".
+
+- Fast-forward first, on purpose: committing first would have made a fast-forward impossible. `overnight-review-2026-12-15` was an ancestor of `qa-review-2026-12-16` (the QA session had merged rounds 18–19), so `git merge --ff-only` moved it to `7eb5c69` (18 commits: rounds 17/20, the layout checker, the date dialog fix `a028835`). Baseline 225 tests pass. The user's uncommitted `cupertino_icons` change and the Google Sheet files were not touched (no overlap).
+- `a679db4` IBM Plex Sans (calm, exact, a little warm; tabular figures). `assets/fonts/IBMPlexSans-Regular.ttf`, `-Medium.ttf` (weight 500), license `IBMPlexSans-OFL.txt`; `pubspec.yaml` `fonts:` (committed alone, via a partial patch, without the user's cupertino line); `ThemeData(fontFamily: 'IBMPlexSans')` in `_ledgerTheme`. ~420 KB. Plex is a little wider than Roboto: at 412, "Mom sent you · Pay back" now wraps. Widget tests use the test font, so only the browser shows the real look.
+- `88d9856` person screen: both entry buttons `FilledButton.tonalIcon`, same width via `_EqualButtons` (account_view.dart): equal halves when both labels fit (measured with labelLarge + text scale), else stacked full width. Test "person screen: the two entry buttons look equal".
+- Final check: analyze clean, 226 tests (incl. the layout checker). Browser walk `ux11.js` (13 steps: sign in, equal buttons, 000, Yesterday, calendar, discard question, tap to edit + Enter + Undo, Settle + Undo, search typed at once, Top: 675,000, sign-out Cancel, Start empty → welcome, first person, sign out) at 412 light, 360 light, 1280 dark: all OK, no JS errors. Indonesian date dialog at 360: buttons fit.
+- Test script note: a Flutter dialog's title is not in the browser's semantics tree, so a walk must check a field or button (like Save), not the title.
 
 ## Round 20: three builds and the layout checker (built, QA branch)
 

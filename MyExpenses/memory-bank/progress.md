@@ -103,6 +103,13 @@ Total: 171 tests, `flutter analyze` clean.
 
 Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`, not merged.
 
+## Round 21 (2026-12-16): one branch, typeface, equal buttons
+
+- [x] `overnight-review-2026-12-15` fast-forwarded to the QA branch (rounds 17/20 in)
+- [x] IBM Plex Sans bundled (400, 500), OFL
+- [x] "I sent X" / "X sent me" the same style and width
+- [x] 226 tests, analyzer clean, browser walk OK at 412, 360, 1280 dark
+
 ## Round 20 (2026-12-16): three builds and the layout checker
 
 - [x] Storage full message, Retry keeps the request ID. Tests: repo "storage" group (throws, refuses), view model, app flow "a full storage says so".
