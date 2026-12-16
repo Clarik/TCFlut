@@ -166,14 +166,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device could not save the change. Its storage for this app may be full.';
 
   @override
-  String get welcomeTitle => 'Welcome to MyExpenses';
+  String get welcomeTitle => 'No one in your book yet';
 
   @override
   String get welcomeBody =>
-      'Keep track of money between you and the people around you.';
+      'MyExpenses keeps a running balance with each person you lend to or borrow from.';
 
   @override
-  String get welcomeStep1 => 'Add a person you lend to or borrow from';
+  String get welcomeStep1 => 'Add a person';
 
   @override
   String get welcomeStep2 => 'Record what you send them and what they send you';

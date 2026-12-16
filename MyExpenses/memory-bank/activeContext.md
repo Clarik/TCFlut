@@ -1,6 +1,6 @@
 # Active context
 
-Last update: 2026-12-16 (round 19).
+Last update: 2026-12-16 (round 20).
 
 ## Now
 
@@ -14,7 +14,8 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
 - Round 10 (2026-12-08, commit `080f7b4`): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests.
-- Round 19 (2026-12-16, QA branch `qa-review-2026-12-16`): storage-full message, Start empty, Settle above the largest entry, 48 dp touch targets, the layout checker (8 screens × 2 languages). Round 16 and 18 (both parts) UI work merged in. See "Round 19" below.
+- Round 20 (2026-12-16, QA branch `qa-review-2026-12-16`): storage-full message, Start empty, Settle above the largest entry, 48 dp touch targets, the layout checker (8 screens × 2 languages). Round 16 and 18 (both parts) UI work merged in. See "Round 20" below.
+- Round 19 (2026-12-16, same branch): third unslop pass, polish mode, 5 commits (`927b1e0`..`4c9bbba`). 196 tests. See below.
 - Round 18 (2026-12-16, branch `overnight-review-2026-12-15`): UX pass. Part 1 (`b871ce9`..`8335ed5`): tap an entry to edit, entry form ready to type + Enter saves, Sign out in Settings with a question, Search box focused. Part 2 (`ca7a4b3`..`0344619`): date chips, discard question, Undo after edit, amount shortcuts + 000, welcome card; dark and 1280 check. 196 tests. See below.
 - Round 17 (2026-12-16, QA review, branch `qa-review-2026-12-16` from `f4ee2e7`, in its own worktree `/home/clarik/workspace/TCFlut-qa`, not merged): `PJ/QA_Test_Suite.md`, 4 fixes. 190 tests. See "Round 17" below.
 - Round 16 (2026-12-16, same branch): second unslop pass, 5 commits (`3c5ffdf`..`0978724`). 184 tests. See below.
@@ -24,7 +25,7 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
 
-## Round 19: three builds and the layout checker (built, QA branch)
+## Round 20: three builds and the layout checker (built, QA branch)
 
 The user's words: "Build these: A "Start empty" option … A "storage full" message instead of "Something went wrong". A clear message when someone tries to Settle a balance above 999,999,999,999.99."; then "I want to the checker to check when the user is on the web app (browser qhd or half of qhd) so the ui wont broke, also please consider if using on the phone a56, or vivo 19 or vivo v20. It'll be the main phone version for that".
 
@@ -36,6 +37,17 @@ The user's words: "Build these: A "Start empty" option … A "storage full" mess
 - Real Chrome check (release build on port 8093, `qa-layout.js`): 7 sizes (QHD 100/125, half QHD 100/125, 412, 393, 360), no JS errors, screenshots look right. Puppeteer note: set the device scale factor and then reload; changing it after load drew the app in part of the window (an emulation effect). Not tested: browser zoom (Ctrl +/−) while open: listed as a manual check.
 - Merged the round 18 UX pass (`27dd36d`): only the memory bank conflicted.
 - Merged round 18 part 2 (`234e268`, merge `82d0ba2`): generated l10n regenerated. The layout checker now also opens the date dialog, the discard question and the welcome card. It found the date dialog's button row overflowing (Indonesian at every size, English at 360): fixed with a `Wrap` ("No date" on its own line) and a 16 dp side margin, so the days are 48 dp on the A56 and vivo. At 360 dp the days are 43 dp (like Flutter's own picker): the checker skips the tap rule for that dialog below 390 dp only. 225 tests.
+## Round 19: third unslop pass, polish mode (built, same branch)
+
+The user's words: "/unslop", then "Ye, make the change" to all five audit fixes. Direction kept from round 16 (paper cash book; calm, exact, a little warm; moments: the totals and the month chart; signature: amounts in a right column, − red / + green). The code scan was clean (no weights above 500, no letter spacing, emoji, exclamation marks or looping motion).
+
+- `927b1e0` welcome copy: "No one in your book yet" / "Belum ada orang di buku Anda" (was a greeting), line "MyExpenses keeps a running balance with each person you lend to or borrow from.", step 1 "Add a person" / "Tambahkan orang".
+- `01303f5` date chips: not chosen = no fill, `outline` border (like the segmented choice); chosen unchanged. Set on the chips (`color`, `side`), not in `app_themes.dart`.
+- `ae56348` `PairBarList`: a side that is 0 is left out (no lone "0").
+- `8dd7b36` chart labels in full figures (`amounts.format`): "Top: 675,000", balance axis "825,000". The balance plot's left edge is measured from its widest label (`_Scale.left` is now a field). `AmountFormat.compact` is unused but left in (QA branch edits that file).
+- `4c9bbba` the balance line has only the chosen day's dot (5 px) and guide line.
+- Not done, suggested: a chosen typeface instead of Roboto (needs bundled fonts); "I sent X" filled vs "X sent me" grey though they are equal actions.
+- Checked in Chrome at 412, light and dark. 196 tests.
 
 ## Round 18: UX pass (built, on `overnight-review-2026-12-15`)
 
@@ -68,7 +80,7 @@ The user's words: "Act as a Senior QA Automation Engineer and Product Analyst �
 - Fix `7ace2d7`: `loadAccounts`, `loadCategories`, `loadDeleted` have tickets like `refreshHistory`, so an older reply that arrives last is dropped.
 - Fix `979c608`: a sign-out in another tab left this tab with full access (the ledger trusted the in-memory user). `LocalAuthRepository.activeUserId` serves a user only while the saved session names them. A server-ended session signs out with `AuthProblem.sessionEnded`: "You were signed out. Please sign in again." / "Anda telah keluar. Silakan masuk lagi."
 - Web release build works. The amount regex was checked in Windows Node (same results as Dart).
-- Suggested, not done (ask the user): JSON export/import backup before the Sheet sync; a start-up check for corrupt saved data; one shared app setup for `main.dart` and the test apps. ("Start empty", the storage-full message and the Settle message were built in round 19.)
+- Suggested, not done (ask the user): JSON export/import backup before the Sheet sync; a start-up check for corrupt saved data; one shared app setup for `main.dart` and the test apps. ("Start empty", the storage-full message and the Settle message were built in round 20.)
 - Merged `overnight-review-2026-12-15` up to `c963fc3` (the round 16 UI pass) into this branch: only this file conflicted (both rounds kept). After the merge: `flutter gen-l10n` gave no change, analyze clean, 190 tests pass. So `qa-review-2026-12-16` = round 16 UI + round 17 fixes; merging it back into `overnight-review-2026-12-15` is a fast-forward while that branch gets no new commits.
 
 ## Round 16: second unslop pass (built, same branch)

@@ -253,9 +253,11 @@ class _EntryFormViewState extends State<EntryFormView> {
     final yesterday = toIsoDate(DateTime(now.year, now.month, now.day - 1));
     final date = _date;
     final other = date != today && date != yesterday;
-    final primary = Theme.of(context).colorScheme.primary;
-    // Selected looks like the "I sent / sent me" choice above: a light
-    // tint of the main color, with text in that color.
+    final scheme = Theme.of(context).colorScheme;
+    final primary = scheme.primary;
+    // Drawn like the I sent / sent me choice above: no fill and the same
+    // border when not chosen; a light tint of the main color, with text
+    // and border in that color, when chosen.
     Widget chip(
       String key,
       String label,
@@ -269,8 +271,10 @@ class _EntryFormViewState extends State<EntryFormView> {
           : Icon(icon, size: 18, color: selected ? primary : null),
       label: Text(label),
       labelStyle: selected ? TextStyle(color: primary) : null,
-      selectedColor: primary.withValues(alpha: 0.10),
-      side: selected ? BorderSide(color: primary) : null,
+      color: WidgetStatePropertyAll(
+        selected ? primary.withValues(alpha: 0.10) : Colors.transparent,
+      ),
+      side: BorderSide(color: selected ? primary : scheme.outline),
       selected: selected,
       showCheckmark: false,
       onSelected: locked ? null : (_) => onTap(),

@@ -190,7 +190,8 @@ class _MonthBarChartState extends State<MonthBarChart> {
         ),
         const SizedBox(height: 8),
         Text(
-          l10n.chartScaleTop(amounts.compact(largest)),
+          // Full figures, like every other amount on the screen.
+          l10n.chartScaleTop(amounts.format(largest)),
           style: small?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         LayoutBuilder(
@@ -235,7 +236,8 @@ class PairBarRow {
 }
 
 /// A name with two bars under it: what you sent and what you received,
-/// with the amounts. Every bar uses the same scale.
+/// with the amounts; a side that is 0 is left out. Every bar uses the same
+/// scale.
 class PairBarList extends StatelessWidget {
   const PairBarList({super.key, required this.rows});
 
@@ -294,9 +296,14 @@ class PairBarList extends StatelessWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 4),
-                line(row.sentMinor, colors.sent),
-                const SizedBox(height: 2),
-                line(row.receivedMinor, colors.received),
+                // Only the side with an amount: a lone "0" with no bar was
+                // noise. The color says which side it is.
+                if (row.sentMinor > 0 || row.receivedMinor == 0)
+                  line(row.sentMinor, colors.sent),
+                if (row.sentMinor > 0 && row.receivedMinor > 0)
+                  const SizedBox(height: 2),
+                if (row.receivedMinor > 0)
+                  line(row.receivedMinor, colors.received),
               ],
             ),
           ),
@@ -368,6 +375,15 @@ class _BalanceLineChartState extends State<BalanceLineChart> {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final shown = points[selected];
+    // Full figures, like every other amount on the screen. The plot starts
+    // after the widest label.
+    final topLabel = top == 0 ? null : amounts.format(top);
+    final bottomLabel = bottom == 0 ? null : amounts.format(bottom);
+    final labelWidth = [
+      '0',
+      ?topLabel,
+      ?bottomLabel,
+    ].map((text) => _textWidth(text, small)).reduce(math.max);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -382,6 +398,7 @@ class _BalanceLineChartState extends State<BalanceLineChart> {
         LayoutBuilder(
           builder: (context, box) {
             final scale = _Scale(
+              left: labelWidth.ceilToDouble() + 8,
               width: box.maxWidth,
               height: _height,
               first: first,
@@ -417,8 +434,8 @@ class _BalanceLineChartState extends State<BalanceLineChart> {
                   line: theme.colorScheme.primary,
                   grid: theme.colorScheme.outlineVariant,
                   labelStyle: small,
-                  topLabel: top == 0 ? null : amounts.compact(top),
-                  bottomLabel: bottom == 0 ? null : amounts.compact(bottom),
+                  topLabel: topLabel,
+                  bottomLabel: bottomLabel,
                 ),
               ),
             );
@@ -445,9 +462,19 @@ class _BalanceLineChartState extends State<BalanceLineChart> {
   }
 }
 
+double _textWidth(String text, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+  )..layout();
+  return painter.width;
+}
+
 /// Where dates and amounts go on the balance chart.
 class _Scale {
   _Scale({
+    required this.left,
     required this.width,
     required this.height,
     required String first,
@@ -457,7 +484,8 @@ class _Scale {
   }) : _firstDay = _day(first),
        _days = math.max(1, _day(last) - _day(first));
 
-  static const left = 52.0;
+  /// Where the plot starts: after the amount labels.
+  final double left;
   static const right = 8.0;
   static const pad = 8.0;
 
@@ -518,7 +546,7 @@ class _BalancePainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         maxLines: 1,
         ellipsis: '…',
-      )..layout(maxWidth: _Scale.left - 6);
+      )..layout(maxWidth: scale.left - 6);
       painter.paint(canvas, Offset(0, y - painter.height / 2));
     }
 
@@ -552,23 +580,18 @@ class _BalancePainter extends CustomPainter {
         ..strokeWidth = 2,
     );
 
-    final dot = Paint()..color = line;
-    for (var i = 0; i < points.length; i++) {
-      final at = Offset(
-        scale.x(points[i].date),
-        scale.y(points[i].balanceMinor),
-      );
-      if (i == selected) {
-        canvas.drawLine(
-          Offset(at.dx, _Scale.pad),
-          Offset(at.dx, scale.height - _Scale.pad),
-          gridPaint,
-        );
-        canvas.drawCircle(at, 6, dot);
-      } else {
-        canvas.drawCircle(at, 3, dot);
-      }
-    }
+    // Only the chosen day gets a dot and a guide line. A dot on every
+    // step made the line busy; the steps already show each day.
+    final at = Offset(
+      scale.x(points[selected].date),
+      scale.y(points[selected].balanceMinor),
+    );
+    canvas.drawLine(
+      Offset(at.dx, _Scale.pad),
+      Offset(at.dx, scale.height - _Scale.pad),
+      gridPaint,
+    );
+    canvas.drawCircle(at, 5, Paint()..color = line);
   }
 
   @override

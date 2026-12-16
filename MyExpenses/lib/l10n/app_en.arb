@@ -65,9 +65,9 @@
   "problemUnexpected": "Something went wrong. Try again.",
   "problemStorageFull": "This device could not save the change. Its storage for this app may be full.",
 
-  "welcomeTitle": "Welcome to MyExpenses",
-  "welcomeBody": "Keep track of money between you and the people around you.",
-  "welcomeStep1": "Add a person you lend to or borrow from",
+  "welcomeTitle": "No one in your book yet",
+  "welcomeBody": "MyExpenses keeps a running balance with each person you lend to or borrow from.",
+  "welcomeStep1": "Add a person",
   "welcomeStep2": "Record what you send them and what they send you",
   "welcomeStep3": "When they pay you back, Settle records it in one tap",
   "welcomeAction": "Add your first person",

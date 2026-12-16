@@ -54,9 +54,9 @@
   "problemUnexpected": "Terjadi kesalahan. Coba lagi.",
   "problemStorageFull": "Perangkat ini tidak dapat menyimpan perubahan. Penyimpanan untuk aplikasi ini mungkin penuh.",
 
-  "welcomeTitle": "Selamat datang di MyExpenses",
-  "welcomeBody": "Catat uang antara Anda dan orang-orang di sekitar Anda.",
-  "welcomeStep1": "Tambahkan orang yang Anda pinjami atau pinjam uangnya",
+  "welcomeTitle": "Belum ada orang di buku Anda",
+  "welcomeBody": "MyExpenses mencatat saldo dengan setiap orang yang Anda pinjami atau pinjam uangnya.",
+  "welcomeStep1": "Tambahkan orang",
   "welcomeStep2": "Catat uang yang Anda kirim dan yang mereka kirim",
   "welcomeStep3": "Saat utang dibayar, Lunasi mencatatnya dengan satu ketukan",
   "welcomeAction": "Tambah orang pertama",
