@@ -9,8 +9,10 @@
 // than on a real screen: what fits here fits on the device.
 
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart' show FontLoader, LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_expenses/app.dart';
@@ -65,7 +67,28 @@ const longCategory = 'Biaya sekolah, les, buku, dan seragam anak tahun ini';
 
 void main() {
   // A tap that misses (the button is off screen or covered) is a failure.
-  setUpAll(() => WidgetController.hitTestWarningShouldBeFatal = true);
+  setUpAll(() async {
+    WidgetController.hitTestWarningShouldBeFatal = true;
+    // The app's real font, so texts are measured at their real width (tests
+    // otherwise draw every letter as a square of the test font).
+    final plex = FontLoader('IBMPlexSans');
+    for (final file in ['Regular', 'Medium']) {
+      final bytes = File('assets/fonts/IBMPlexSans-$file.ttf')
+          .readAsBytesSync();
+      plex.addFont(Future.value(ByteData.sublistView(bytes)));
+    }
+    await plex.load();
+    // The test font draws 16 letters 320 wide; the real one about 150.
+    final probe = TextPainter(
+      text: const TextSpan(
+        text: 'Illinois minimum',
+        style: TextStyle(fontFamily: 'IBMPlexSans', fontSize: 20),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    expect(probe.width, lessThan(250), reason: 'IBM Plex Sans did not load');
+    probe.dispose();
+  });
   tearDownAll(() => WidgetController.hitTestWarningShouldBeFatal = false);
 
   for (final language in ['en', 'id']) {
