@@ -1953,6 +1953,21 @@ void main() {
     expect(find.text('Owes you 400,010'), findsOneWidget);
   });
 
+  testWidgets('person screen: the two entry buttons look equal', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+    final send = find.byKey(const Key('send'));
+    final receive = find.byKey(const Key('receive'));
+    // The same kind of button, the same size.
+    expect(tester.widget(send).runtimeType, tester.widget(receive).runtimeType);
+    expect(tester.getSize(send), tester.getSize(receive));
+  });
+
   testWidgets('entry form: the amount is ready to type, Enter saves', (
     tester,
   ) async {
@@ -2130,10 +2145,7 @@ void main() {
 
     expect(find.byKey(const Key('welcome')), findsOneWidget);
     expect(find.text('No one in your book yet'), findsOneWidget);
-    expect(
-      find.text('Add a person'),
-      findsOneWidget,
-    );
+    expect(find.text('Add a person'), findsOneWidget);
     // No totals and no empty people card yet.
     expect(find.byKey(const Key('open-reports')), findsNothing);
 

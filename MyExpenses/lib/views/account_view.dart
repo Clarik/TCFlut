@@ -141,10 +141,16 @@ class _AccountViewState extends State<AccountView> {
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,
                                 ),
-                                child: Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: _actions(l10n, summary),
+                                child: _EqualButtons(
+                                  buttons: _actions(l10n, summary),
+                                  labels: [
+                                    for (final kind in EntryKind.values)
+                                      kindChoice(
+                                        l10n,
+                                        kind,
+                                        summary.account.displayName,
+                                      ),
+                                  ],
                                 ),
                               ),
                               if (ledger.historyError != null)
@@ -245,8 +251,9 @@ class _AccountViewState extends State<AccountView> {
 
   List<Widget> _actions(AppLocalizations l10n, AccountSummary summary) {
     final name = summary.account.displayName;
+    // Two equal choices, so they look equal: the same quiet button.
     return [
-      FilledButton.icon(
+      FilledButton.tonalIcon(
         key: const Key('send'),
         onPressed: () => _openForm(summary, EntryKind.sent),
         icon: Icon(kindIcon(EntryKind.sent)),
@@ -259,6 +266,62 @@ class _AccountViewState extends State<AccountView> {
         label: Text(kindChoice(l10n, EntryKind.received, name)),
       ),
     ];
+  }
+}
+
+/// Buttons of one width: side by side in equal halves when every label
+/// fits there, otherwise one under the other at full width. Either way
+/// none looks more important than the other.
+class _EqualButtons extends StatelessWidget {
+  const _EqualButtons({required this.buttons, required this.labels});
+
+  final List<Widget> buttons;
+
+  /// The buttons' texts, to measure.
+  final List<String> labels;
+
+  static const _gap = 8.0;
+
+  /// Icon (18), its gap (8), the side padding (16 + 24), and room to spare.
+  static const _around = 18 + 8 + 16 + 24 + 8;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelLarge;
+    final scale = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final half = (box.maxWidth - _gap) / 2;
+        final fits = labels.every((label) {
+          final painter = TextPainter(
+            text: TextSpan(text: label, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: scale,
+            maxLines: 1,
+          )..layout();
+          return painter.width + _around <= half;
+        });
+        if (fits) {
+          return Row(
+            children: [
+              for (var i = 0; i < buttons.length; i++) ...[
+                if (i > 0) const SizedBox(width: _gap),
+                Expanded(child: buttons[i]),
+              ],
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < buttons.length; i++) ...[
+              if (i > 0) const SizedBox(height: _gap),
+              buttons[i],
+            ],
+          ],
+        );
+      },
+    );
   }
 }
 
