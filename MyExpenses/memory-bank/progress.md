@@ -103,6 +103,15 @@ Total: 171 tests, `flutter analyze` clean.
 
 Total: 179 tests, `flutter analyze` clean. Branch `overnight-review-2026-12-15`, not merged.
 
+## Round 19 (2026-12-16): third unslop pass (polish)
+
+- [x] Welcome names the situation, not a greeting
+- [x] Date chips drawn like the I sent / sent me choice
+- [x] Reports bar lists leave out a side that is 0
+- [x] Chart labels in full figures
+- [x] Balance line: only the chosen day's dot
+- 196 tests pass, analyzer clean, checked at 412 light and dark
+
 ## Round 18 (2026-12-16): UX pass
 
 - [x] Tap an entry to edit it (person screen, Search)

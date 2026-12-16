@@ -1,6 +1,6 @@
 # Active context
 
-Last update: 2026-12-16 (round 18).
+Last update: 2026-12-16 (round 19).
 
 ## Now
 
@@ -14,6 +14,7 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 8 (commit `d099723`, 2026-11-30): main screen totals, quick add, search with filters, reports with 4 charts, a Google Sheet placeholder page, APK rebuilt. 148 tests.
 - Round 9 (2026-11-30): one name per person, the name on the person card, reports default to 6 months, an overnight test and corner case pass. 157 tests pass, analyzer clean, APK rebuilt.
 - Round 10 (2026-12-08, commit `080f7b4`): hold and drag to order entries inside one day; "Recently added" sort removed. 170 tests.
+- Round 19 (2026-12-16, same branch): third unslop pass, polish mode, 5 commits (`927b1e0`..`4c9bbba`). 196 tests. See below.
 - Round 18 (2026-12-16, branch `overnight-review-2026-12-15`): UX pass. Part 1 (`b871ce9`..`8335ed5`): tap an entry to edit, entry form ready to type + Enter saves, Sign out in Settings with a question, Search box focused. Part 2 (`ca7a4b3`..`0344619`): date chips, discard question, Undo after edit, amount shortcuts + 000, welcome card; dark and 1280 check. 196 tests. See below.
 - Round 16 (2026-12-16, same branch): second unslop pass, 5 commits (`3c5ffdf`..`0978724`). 184 tests. See below.
 - Round 13–15 (2026-12-16, same branch): popups, entry colors, Show menu, year/month calendar, Settled mark, one menu field for all dropdowns, settings panels as popups. 184 tests. See below.
@@ -21,6 +22,18 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 19: third unslop pass, polish mode (built, same branch)
+
+The user's words: "/unslop", then "Ye, make the change" to all five audit fixes. Direction kept from round 16 (paper cash book; calm, exact, a little warm; moments: the totals and the month chart; signature: amounts in a right column, − red / + green). The code scan was clean (no weights above 500, no letter spacing, emoji, exclamation marks or looping motion).
+
+- `927b1e0` welcome copy: "No one in your book yet" / "Belum ada orang di buku Anda" (was a greeting), line "MyExpenses keeps a running balance with each person you lend to or borrow from.", step 1 "Add a person" / "Tambahkan orang".
+- `01303f5` date chips: not chosen = no fill, `outline` border (like the segmented choice); chosen unchanged. Set on the chips (`color`, `side`), not in `app_themes.dart`.
+- `ae56348` `PairBarList`: a side that is 0 is left out (no lone "0").
+- `8dd7b36` chart labels in full figures (`amounts.format`): "Top: 675,000", balance axis "825,000". The balance plot's left edge is measured from its widest label (`_Scale.left` is now a field). `AmountFormat.compact` is unused but left in (QA branch edits that file).
+- `4c9bbba` the balance line has only the chosen day's dot (5 px) and guide line.
+- Not done, suggested: a chosen typeface instead of Roboto (needs bundled fonts); "I sent X" filled vs "X sent me" grey though they are equal actions.
+- Checked in Chrome at 412, light and dark. 196 tests.
 
 ## Round 18: UX pass (built, on `overnight-review-2026-12-15`)
 
