@@ -88,7 +88,9 @@ const _controlSize = WidgetStatePropertyAll<Size>(Size(48, 48));
 const _tabular = [FontFeature.tabularFigures()];
 
 ThemeData _ledgerTheme(ColorScheme scheme) {
-  final base = ThemeData(colorScheme: scheme);
+  // IBM Plex Sans (bundled, see pubspec.yaml): calm and exact, with even
+  // figures, for a book of amounts.
+  final base = ThemeData(colorScheme: scheme, fontFamily: 'IBMPlexSans');
   const buttons = ButtonStyle(shape: _controlShape, minimumSize: _controlSize);
   return base.copyWith(
     textTheme: _withTabularFigures(base.textTheme),

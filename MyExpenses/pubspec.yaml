@@ -65,6 +65,17 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # IBM Plex Sans, bundled so it works offline and the same everywhere:
+  # exact like a ledger, a little warm, with even figures for amounts.
+  # SIL Open Font License 1.1 (assets/fonts/IBMPlexSans-OFL.txt).
+  # Only the two weights the app uses: 400 and 500.
+  fonts:
+    - family: IBMPlexSans
+      fonts:
+        - asset: assets/fonts/IBMPlexSans-Regular.ttf
+        - asset: assets/fonts/IBMPlexSans-Medium.ttf
+          weight: 500
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
