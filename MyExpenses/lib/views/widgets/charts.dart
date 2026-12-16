@@ -580,23 +580,18 @@ class _BalancePainter extends CustomPainter {
         ..strokeWidth = 2,
     );
 
-    final dot = Paint()..color = line;
-    for (var i = 0; i < points.length; i++) {
-      final at = Offset(
-        scale.x(points[i].date),
-        scale.y(points[i].balanceMinor),
-      );
-      if (i == selected) {
-        canvas.drawLine(
-          Offset(at.dx, _Scale.pad),
-          Offset(at.dx, scale.height - _Scale.pad),
-          gridPaint,
-        );
-        canvas.drawCircle(at, 6, dot);
-      } else {
-        canvas.drawCircle(at, 3, dot);
-      }
-    }
+    // Only the chosen day gets a dot and a guide line. A dot on every
+    // step made the line busy; the steps already show each day.
+    final at = Offset(
+      scale.x(points[selected].date),
+      scale.y(points[selected].balanceMinor),
+    );
+    canvas.drawLine(
+      Offset(at.dx, _Scale.pad),
+      Offset(at.dx, scale.height - _Scale.pad),
+      gridPaint,
+    );
+    canvas.drawCircle(at, 5, Paint()..color = line);
   }
 
   @override
