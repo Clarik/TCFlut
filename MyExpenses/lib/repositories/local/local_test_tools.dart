@@ -16,10 +16,18 @@ class TestLogin {
 
 /// Helpers that only exist in local mode, to run the checks by hand.
 class LocalTestTools {
-  LocalTestTools({required this._store, required this._ledger});
+  LocalTestTools({
+    required this._store,
+    required this._ledger,
+    this._onDataReplaced,
+  });
 
   final LocalStore _store;
   final LocalLedgerRepository _ledger;
+
+  /// Called after all data was replaced, which also ends the connection
+  /// with the Google Sheet.
+  final void Function()? _onDataReplaced;
 
   List<TestLogin> get logins => [
     for (final user in testUsers)
@@ -34,9 +42,18 @@ class LocalTestTools {
   void loseNextReply() => _ledger.loseNextReply = true;
 
   /// Puts the sample people, entries, and categories back.
-  Future<void> resetData() => _store.resetData();
+  Future<void> resetData() async {
+    await _store.resetData();
+    _onDataReplaced?.call();
+  }
 
   /// Deletes every person, entry, and category, for real use with no
   /// sample data.
-  Future<void> startEmpty() => _store.clearData();
+  Future<void> startEmpty() async {
+    try {
+      await _store.clearData();
+    } finally {
+      _onDataReplaced?.call();
+    }
+  }
 }
