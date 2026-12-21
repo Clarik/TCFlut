@@ -1,6 +1,6 @@
 # Active context
 
-Last update: 2026-12-16 (round 21).
+Last update: 2026-12-22 (round 22).
 
 ## Now
 
@@ -25,6 +25,17 @@ Local-first plan done, plus rounds the user asked for (2026-11-26):
 - Round 11 (2026-12-14, commit `d843661`): Full history merged into the person screen (filter, totals by category, entries by day with drag, more days on scroll). 171 tests pass, analyzer clean. The old round 9 APK was deleted at the user's request (no APK in the project now).
 
 The release build is served at `http://localhost:8080` for the user's check, by a small Python server that sends `Cache-Control: no-store`. The plain `python3 -m http.server` let the browser keep an old `main.dart.js`, so in round 9 the user saw no totals, no quick add and no reports (an old build). If that happens: Ctrl+Shift+R. The server stops when the session ends.
+
+## Round 22: Google Sheet sync (built, branch `google-sheet-sync`, not merged)
+
+The user's answers and what differs from the plan: `PJ/Google_Sheet_Sync_Plan.md` section 0. The user deployed `sheet_script/Code.gs` (version 1) in a test Sheet; the link answers, and refuses a wrong key. The session never sees the real key.
+
+- `repositories/sync/`: `SheetSnapshot` (all data + checks), `SheetClient` (HTTP), `SheetSyncService` (when to send, conflicts, retries), `SyncState` (saved as `sync.state`), `SyncedLedgerRepository` (tells the service after each write). `SyncViewModel`, `widgets/sync_button.dart` (keys `sync-status`, `sync-load`, `sync-replace`, `sync-later`).
+- A new field in `LedgerEntry.toJson` must also go into `sheet_script/Code.gs`: the script refuses unknown fields. Then the user pastes the script again and deploys a **new version**.
+- `test/fake_sheet_script.dart` plays Code.gs. Keep the two the same.
+- `LocalStore._alone`: writes and reloads run one after another. A `SharedPreferences.reload()` that overlaps a write puts the old value back into the memory copy.
+- 253 tests. Real Chrome walk (release build, Code.gs behind an intercepted link): copy, send, offline, reload, restore; no page errors.
+- Next: the user connects with the real key (plan section 8.3), then the import of `Yolo.xlsx` (it is in `/home/clarik/workspace`, outside the repo: keep it out of git).
 
 ## Round 21: one branch again, a chosen typeface, equal entry buttons (built)
 
@@ -235,7 +246,7 @@ What was built:
 ## Next steps (wait for the user)
 
 1. The user checks round 11 (one person screen with drag and paging) in the browser (Ctrl+Shift+R once). There is no APK now (deleted 2026-12-14); build one only when the user asks. Open questions: round 6 list above; merge on a taken category name.
-2. Google Sheet sync for real: needs the user's Apps Script. Plan: mirror every change, and restore on a new device. The user's "fourth step" from the round 8 list is for later.
+2. Google Sheet sync: built in round 22; the user tests it. The user's "fourth step" from the round 8 list is for later.
 3. Dropped for now (the user may ask again): repeating entries, share a summary.
 4. Later phases: remote mode (Supabase), `server/` with the `ledger` function.
 
@@ -254,4 +265,4 @@ What was built:
 
 ## Not done (later phases)
 
-Remote mode (Supabase Auth, `ledger` Edge Function), Google Sheets (only the placeholder page exists), Firebase Hosting, the `server/` folder, `Yolo.xlsx` import, conflict review for duplicate IDs with different values.
+Remote mode (Supabase Auth, `ledger` Edge Function), Firebase Hosting, the `server/` folder, `Yolo.xlsx` import, conflict review for duplicate IDs with different values.

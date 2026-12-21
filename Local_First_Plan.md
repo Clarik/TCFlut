@@ -114,7 +114,7 @@ To go online, you add `remote/` classes and change one line in `main.dart`.
 | **New entry** on the main screen, pick **Dad**, save. | A message says what was saved; Dad's balance and the totals change. |
 | Search **groceries**, then only **You received**. | Only the matching entries, with their count and totals. |
 | **Reports and charts**, tap a month, pick one person. | The month's amounts; the charts and balance of that person only. |
-| **Settings → Google Sheet**: save a link that is not `script.google.com/…/exec`. | Refused. A right link is saved; **Sync now** says sync is not ready yet. |
+| **Settings → Google Sheet**: save a link that is not `script.google.com/…/exec`. | Refused. A right link and key ask which data to keep, then sync by themselves. |
 | Open the app with data saved by an older version (the seven old entry types). | The old test data is replaced once by the new sample data. |
 | Close and reopen the app. | Data is still there (saved by `shared_preferences`). |
 | Sign out. | Screen clears and returns to sign-in. |

@@ -10,6 +10,7 @@ What is in this repository:
 |---|---|
 | `MyExpenses/` | The Flutter app (web and Android). Its [README](MyExpenses/README.md) explains how to use it. |
 | `MyExpenses/memory-bank/` | Project notes: progress, decisions, patterns, tools. Read them to catch up quickly. |
+| `sheet_script/` | The Google Sheet script for the sync. Its [README](sheet_script/README.md) has the setup steps. |
 | `Local_First_Plan.md` | The plan for the local version (data stays on the device). |
 | `Family_Expense_App_Plan.md` | The full design for later (Supabase, Google Sheets). |
 
@@ -220,7 +221,7 @@ To run the app straight from `flutter run`, the phone needs **USB debugging** (S
 
 ## Good to know
 
-- **Your expense data does not move with the code.** The app keeps its data on the device: in the browser for the web version (per address, such as `localhost:8080`) and inside the app on a phone. A new PC starts with the sample data. There is no export yet.
+- **Your expense data does not move with the code.** The app keeps its data on the device: in the browser for the web version (per address, such as `localhost:8080`) and inside the app on a phone. A new PC starts with the sample data. To move it, connect the [Google Sheet sync](sheet_script/README.md) on both devices.
 - **Test logins:** `owner@test.local` / `owner123` (the owner), `other@test.local` / `other123` (not the owner, sees access denied). The sign-in screen lists them too.
 - **Git:** commit messages in this project end with a `Co-Authored-By` line when an AI assistant wrote the change. The memory bank is committed with the code.
 - **Troubleshooting:**

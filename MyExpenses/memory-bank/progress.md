@@ -188,6 +188,7 @@ Total: 190 tests, `flutter analyze` clean. Branch `qa-review-2026-12-16`, not me
 | Newer saved data kept by an older build; thousands separators in amounts; late list replies dropped; sign-out in another tab (round 17) | app_flow_test, repo test, view model test, amount_format_test |
 | Storage full, Start empty, Settle above the largest entry (round 20) | app_flow_test, repo test, view model test |
 | Every screen fits: QHD full/half at 100/125%, Galaxy A56, vivo V19/V20, 360 dp, both languages, keyboard open, 48 dp targets (round 20) | layout_check_test |
+| Google Sheet sync: connect, send, offline, lost reply, conflict, two tabs, restore, bad cell (round 22) | sheet_sync_service_test, sheet_client_test, sheet_snapshot_test, app_flow_test |
 
 ## Browser check tools (scratchpad, may be gone)
 

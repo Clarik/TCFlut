@@ -34,7 +34,16 @@ Steps that only the user can do (in their browser, signed in to Google) are in s
 - **Hand edits:** the Sheet is only a copy. Confirmed.
 - **Not asked yet:** the account type (personal Gmail or work).
 
-Step 2 of section 9 is done: see [sheet_script/](sheet_script/).
+**Status (2026-12-22):** steps 1 to 7 of section 9 are done on the branch `google-sheet-sync` (no APK yet). Next: section 8.3 with the user, then the import of `Yolo.xlsx`.
+
+**Built differently from this plan:**
+
+- After a lost reply the app asks with `ping` what was saved, and then sends a new push. Sending the same `pushId` again (section 5.3) would drop changes made in the meantime.
+- `reorderDay` also counts as a change (missing in section 2.3).
+- **Start empty** ends the connection too, not only **Reset sample data**.
+- The app never uses `force`. A replace sends the revision the user just saw, so a change in between gives a conflict and is not lost.
+- An empty Sheet is never loaded over the device's data.
+- The sync state is one JSON text, `sync.state`. `LocalStore` runs its writes and reloads one after another.
 
 ---
 
