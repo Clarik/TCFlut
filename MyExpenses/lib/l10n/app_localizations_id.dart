@@ -800,7 +800,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get googleSheetIntro =>
-      'Nanti aplikasi akan menyalin setiap perubahan ke Google Sheet milik Anda, dan bisa memuat data dari sana di perangkat baru. Fitur ini belum siap: Anda bisa menyimpan tautannya sekarang, tetapi belum ada yang dikirim.';
+      'Aplikasi menyalin setiap perubahan ke Google Sheet milik Anda, dan bisa memuat data dari sana di perangkat baru. Sheet hanya salinan: perubahan yang Anda buat di sana tertimpa saat sinkronisasi berikutnya, kecuali Anda memakai Pulihkan dari Sheet dulu. Siapa pun yang punya tautan dan kuncinya bisa membaca dan mengubah data Anda, jadi rahasiakan keduanya.';
 
   @override
   String get googleSheetLinkLabel => 'Tautan Apps Script';
@@ -823,10 +823,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get googleSheetSaveLink => 'Simpan tautan';
 
   @override
-  String get googleSheetSaved =>
-      'Tautan tersimpan. Sinkronisasi belum tersedia.';
-
-  @override
   String get googleSheetRemove => 'Hapus tautan';
 
   @override
@@ -845,7 +841,136 @@ class AppLocalizationsId extends AppLocalizations {
   String get googleSheetRestore => 'Pulihkan dari Sheet';
 
   @override
-  String get googleSheetNotReady => 'Sinkronisasi Google Sheet belum tersedia.';
+  String get syncStatusRunning => 'Menyinkronkan…';
+
+  @override
+  String syncStatusDone(String time) {
+    return 'Semua perubahan sudah ada di Sheet. Terakhir diperiksa: $time.';
+  }
+
+  @override
+  String syncStatusWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count perubahan menunggu dikirim.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStatusConflict =>
+      'Sheet diubah di perangkat lain. Ketuk Sinkronkan sekarang untuk memilih data yang disimpan.';
+
+  @override
+  String get syncProblemNoReply =>
+      'Tidak ada jawaban dari Sheet. Periksa koneksi internet, dan pastikan akses skrip diatur ke Siapa saja (Anyone).';
+
+  @override
+  String get syncProblemBadKey =>
+      'Kunci rahasia tidak cocok dengan kunci di skrip. Perbaiki, lalu simpan tautannya lagi.';
+
+  @override
+  String get syncProblemBusy =>
+      'Sinkronisasi lain sedang berjalan. Coba lagi sebentar lagi.';
+
+  @override
+  String get syncProblemSetup =>
+      'Tautan ini tidak menuju ke skrip MyExpenses yang sudah siap. Ulangi langkah penyiapan skrip.';
+
+  @override
+  String get syncProblemIncomplete =>
+      'Penyimpanan terakhir ke Sheet terhenti di tengah jalan. Sinkronkan dulu dari perangkat yang punya data Anda.';
+
+  @override
+  String get syncProblemEmptySheet =>
+      'Sheet kosong, jadi tidak ada yang bisa dipulihkan.';
+
+  @override
+  String get syncProblemOldScript =>
+      'Skrip di Sheet Anda lebih lama dari aplikasi ini. Tempel Code.gs yang baru dan terapkan versi baru.';
+
+  @override
+  String get syncProblemNewerData =>
+      'Sheet ditulis oleh versi aplikasi yang lebih baru. Perbarui aplikasi ini dulu.';
+
+  @override
+  String syncProblemBadValue(String tab, int row, String column) {
+    return 'Tidak ada yang diubah. Nilai di tab $tab, baris $row, kolom $column tidak valid.';
+  }
+
+  @override
+  String get syncProblemUnexpected => 'Sinkronisasi gagal. Coba lagi.';
+
+  @override
+  String syncCounts(int people, int entries) {
+    String _temp0 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people orang',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      entries,
+      locale: localeName,
+      other: '$entries transaksi',
+    );
+    return '$_temp0 dan $_temp1';
+  }
+
+  @override
+  String get syncCopyTitle => 'Salin data perangkat ini ke Sheet?';
+
+  @override
+  String syncCopyBody(String counts) {
+    return 'Sheet kosong. Perangkat ini punya $counts. Setelah ini, setiap perubahan disalin otomatis.';
+  }
+
+  @override
+  String get syncCopyConfirm => 'Salin ke Sheet';
+
+  @override
+  String get syncChooseTitle => 'Data mana yang ingin Anda simpan?';
+
+  @override
+  String syncChooseBody(String sheet, String device) {
+    return 'Sheet punya $sheet. Perangkat ini punya $device. Keduanya tidak digabung: data yang tidak Anda pilih akan diganti.';
+  }
+
+  @override
+  String get syncChooseLoad => 'Muat dari Sheet';
+
+  @override
+  String get syncChooseReplace => 'Ganti isi Sheet';
+
+  @override
+  String get syncChooseLater => 'Nanti saja';
+
+  @override
+  String get syncReplaceTitle => 'Ganti isi Sheet?';
+
+  @override
+  String syncReplaceBody(String sheet, String device) {
+    return '$sheet di Sheet diganti dengan $device dari perangkat ini.';
+  }
+
+  @override
+  String get syncRestoreTitle => 'Pulihkan dari Sheet?';
+
+  @override
+  String syncRestoreBody(String device) {
+    return 'Semua data di perangkat ini ($device) diganti dengan data dari Sheet.';
+  }
+
+  @override
+  String get syncRestoreConfirm => 'Pulihkan';
+
+  @override
+  String syncRestored(String counts) {
+    return 'Dimuat dari Sheet: $counts.';
+  }
+
+  @override
+  String get syncDone => 'Semua perubahan sudah ada di Sheet.';
 
   @override
   String chartScaleTop(String amount) {

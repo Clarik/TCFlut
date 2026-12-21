@@ -5,6 +5,7 @@ import 'repositories/local/local_test_tools.dart';
 import 'view_models/auth_view_model.dart';
 import 'view_models/ledger_view_model.dart';
 import 'view_models/settings_view_model.dart';
+import 'view_models/sync_view_model.dart';
 import 'views/access_denied_view.dart';
 import 'views/dashboard_view.dart';
 import 'views/sign_in_view.dart';
@@ -20,12 +21,14 @@ class MyExpensesApp extends StatefulWidget {
     required this.auth,
     required this.ledger,
     required this.settings,
+    required this.sync,
     this.localTools,
   });
 
   final AuthViewModel auth;
   final LedgerViewModel ledger;
   final SettingsViewModel settings;
+  final SyncViewModel sync;
   final LocalTestTools? localTools;
 
   @override
@@ -35,16 +38,20 @@ class MyExpensesApp extends StatefulWidget {
 class _MyExpensesAppState extends State<MyExpensesApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   AuthStatus? _lastStatus;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Changes that could not be sent before are tried again.
+    _lifecycle = AppLifecycleListener(onResume: widget.sync.resume);
     widget.auth.addListener(_onAuthChanged);
     _onAuthChanged();
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     widget.auth.removeListener(_onAuthChanged);
     super.dispose();
   }
@@ -124,6 +131,7 @@ class _MyExpensesAppState extends State<MyExpensesApp> {
         auth: widget.auth,
         ledger: ledger,
         settings: widget.settings,
+        sync: widget.sync,
         localTools: widget.localTools,
       );
     }

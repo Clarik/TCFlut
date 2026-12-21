@@ -803,7 +803,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get googleSheetIntro =>
-      'Later, the app will copy every change to your own Google Sheet, and can load your data from it on a new device. This is not ready yet: you can save the link now, but nothing is sent.';
+      'The app copies every change to your own Google Sheet, and can load your data from it on a new device. The Sheet is a copy: the next sync writes over changes you make there, unless you use Restore from Sheet first. Anyone with the link and the key can read and change your data, so keep both private.';
 
   @override
   String get googleSheetLinkLabel => 'Apps Script link';
@@ -826,9 +826,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get googleSheetSaveLink => 'Save link';
 
   @override
-  String get googleSheetSaved => 'Link saved. Sync is not available yet.';
-
-  @override
   String get googleSheetRemove => 'Remove link';
 
   @override
@@ -847,7 +844,139 @@ class AppLocalizationsEn extends AppLocalizations {
   String get googleSheetRestore => 'Restore from Sheet';
 
   @override
-  String get googleSheetNotReady => 'Google Sheet sync is not available yet.';
+  String get syncStatusRunning => 'Syncing…';
+
+  @override
+  String syncStatusDone(String time) {
+    return 'All changes are in the Sheet. Last checked: $time.';
+  }
+
+  @override
+  String syncStatusWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes are waiting to be sent.',
+      one: '1 change is waiting to be sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStatusConflict =>
+      'The Sheet was changed on another device. Tap Sync now to choose which data to keep.';
+
+  @override
+  String get syncProblemNoReply =>
+      'No answer from the Sheet. Check your internet connection, and that the script\'s access is set to Anyone.';
+
+  @override
+  String get syncProblemBadKey =>
+      'The secret key does not match the key in the script. Correct it and save the link again.';
+
+  @override
+  String get syncProblemBusy =>
+      'Another sync is running. Try again in a moment.';
+
+  @override
+  String get syncProblemSetup =>
+      'This link does not lead to a finished MyExpenses script. Do the script\'s setup steps again.';
+
+  @override
+  String get syncProblemIncomplete =>
+      'The last save to the Sheet stopped halfway. Sync from the device that has your data first.';
+
+  @override
+  String get syncProblemEmptySheet =>
+      'The Sheet is empty, so there is nothing to restore.';
+
+  @override
+  String get syncProblemOldScript =>
+      'The script in your Sheet is older than this app. Paste the new Code.gs and deploy a new version.';
+
+  @override
+  String get syncProblemNewerData =>
+      'The Sheet was written by a newer version of this app. Update this app first.';
+
+  @override
+  String syncProblemBadValue(String tab, int row, String column) {
+    return 'Nothing was changed. The value in tab $tab, row $row, column $column is not valid.';
+  }
+
+  @override
+  String get syncProblemUnexpected => 'The sync did not work. Try again.';
+
+  @override
+  String syncCounts(int people, int entries) {
+    String _temp0 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people people',
+      one: '1 person',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      entries,
+      locale: localeName,
+      other: '$entries entries',
+      one: '1 entry',
+    );
+    return '$_temp0 and $_temp1';
+  }
+
+  @override
+  String get syncCopyTitle => 'Copy this device\'s data to the Sheet?';
+
+  @override
+  String syncCopyBody(String counts) {
+    return 'The Sheet is empty. This device has $counts. After this, every change is copied by itself.';
+  }
+
+  @override
+  String get syncCopyConfirm => 'Copy to Sheet';
+
+  @override
+  String get syncChooseTitle => 'Which data do you want to keep?';
+
+  @override
+  String syncChooseBody(String sheet, String device) {
+    return 'The Sheet has $sheet. This device has $device. They are not merged: the data you do not keep is replaced.';
+  }
+
+  @override
+  String get syncChooseLoad => 'Load from Sheet';
+
+  @override
+  String get syncChooseReplace => 'Replace the Sheet';
+
+  @override
+  String get syncChooseLater => 'Not now';
+
+  @override
+  String get syncReplaceTitle => 'Replace the Sheet?';
+
+  @override
+  String syncReplaceBody(String sheet, String device) {
+    return 'The Sheet\'s $sheet are replaced by $device from this device.';
+  }
+
+  @override
+  String get syncRestoreTitle => 'Restore from Sheet?';
+
+  @override
+  String syncRestoreBody(String device) {
+    return 'All data on this device ($device) is replaced with the data from the Sheet.';
+  }
+
+  @override
+  String get syncRestoreConfirm => 'Restore';
+
+  @override
+  String syncRestored(String counts) {
+    return 'Loaded from the Sheet: $counts.';
+  }
+
+  @override
+  String get syncDone => 'All changes are in the Sheet.';
 
   @override
   String chartScaleTop(String amount) {

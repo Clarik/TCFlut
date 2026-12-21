@@ -1439,7 +1439,7 @@ abstract class AppLocalizations {
   /// No description provided for @googleSheetIntro.
   ///
   /// In en, this message translates to:
-  /// **'Later, the app will copy every change to your own Google Sheet, and can load your data from it on a new device. This is not ready yet: you can save the link now, but nothing is sent.'**
+  /// **'The app copies every change to your own Google Sheet, and can load your data from it on a new device. The Sheet is a copy: the next sync writes over changes you make there, unless you use Restore from Sheet first. Anyone with the link and the key can read and change your data, so keep both private.'**
   String get googleSheetIntro;
 
   /// No description provided for @googleSheetLinkLabel.
@@ -1478,12 +1478,6 @@ abstract class AppLocalizations {
   /// **'Save link'**
   String get googleSheetSaveLink;
 
-  /// No description provided for @googleSheetSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Link saved. Sync is not available yet.'**
-  String get googleSheetSaved;
-
   /// No description provided for @googleSheetRemove.
   ///
   /// In en, this message translates to:
@@ -1520,11 +1514,185 @@ abstract class AppLocalizations {
   /// **'Restore from Sheet'**
   String get googleSheetRestore;
 
-  /// No description provided for @googleSheetNotReady.
+  /// No description provided for @syncStatusRunning.
   ///
   /// In en, this message translates to:
-  /// **'Google Sheet sync is not available yet.'**
-  String get googleSheetNotReady;
+  /// **'Syncing…'**
+  String get syncStatusRunning;
+
+  /// No description provided for @syncStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All changes are in the Sheet. Last checked: {time}.'**
+  String syncStatusDone(String time);
+
+  /// No description provided for @syncStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change is waiting to be sent.} other{{count} changes are waiting to be sent.}}'**
+  String syncStatusWaiting(int count);
+
+  /// No description provided for @syncStatusConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The Sheet was changed on another device. Tap Sync now to choose which data to keep.'**
+  String get syncStatusConflict;
+
+  /// No description provided for @syncProblemNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer from the Sheet. Check your internet connection, and that the script\'s access is set to Anyone.'**
+  String get syncProblemNoReply;
+
+  /// No description provided for @syncProblemBadKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The secret key does not match the key in the script. Correct it and save the link again.'**
+  String get syncProblemBadKey;
+
+  /// No description provided for @syncProblemBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another sync is running. Try again in a moment.'**
+  String get syncProblemBusy;
+
+  /// No description provided for @syncProblemSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'This link does not lead to a finished MyExpenses script. Do the script\'s setup steps again.'**
+  String get syncProblemSetup;
+
+  /// No description provided for @syncProblemIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The last save to the Sheet stopped halfway. Sync from the device that has your data first.'**
+  String get syncProblemIncomplete;
+
+  /// No description provided for @syncProblemEmptySheet.
+  ///
+  /// In en, this message translates to:
+  /// **'The Sheet is empty, so there is nothing to restore.'**
+  String get syncProblemEmptySheet;
+
+  /// No description provided for @syncProblemOldScript.
+  ///
+  /// In en, this message translates to:
+  /// **'The script in your Sheet is older than this app. Paste the new Code.gs and deploy a new version.'**
+  String get syncProblemOldScript;
+
+  /// No description provided for @syncProblemNewerData.
+  ///
+  /// In en, this message translates to:
+  /// **'The Sheet was written by a newer version of this app. Update this app first.'**
+  String get syncProblemNewerData;
+
+  /// No description provided for @syncProblemBadValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. The value in tab {tab}, row {row}, column {column} is not valid.'**
+  String syncProblemBadValue(String tab, int row, String column);
+
+  /// No description provided for @syncProblemUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync did not work. Try again.'**
+  String get syncProblemUnexpected;
+
+  /// No description provided for @syncCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{people, plural, =1{1 person} other{{people} people}} and {entries, plural, =1{1 entry} other{{entries} entries}}'**
+  String syncCounts(int people, int entries);
+
+  /// No description provided for @syncCopyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy this device\'s data to the Sheet?'**
+  String get syncCopyTitle;
+
+  /// No description provided for @syncCopyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Sheet is empty. This device has {counts}. After this, every change is copied by itself.'**
+  String syncCopyBody(String counts);
+
+  /// No description provided for @syncCopyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to Sheet'**
+  String get syncCopyConfirm;
+
+  /// No description provided for @syncChooseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which data do you want to keep?'**
+  String get syncChooseTitle;
+
+  /// No description provided for @syncChooseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Sheet has {sheet}. This device has {device}. They are not merged: the data you do not keep is replaced.'**
+  String syncChooseBody(String sheet, String device);
+
+  /// No description provided for @syncChooseLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load from Sheet'**
+  String get syncChooseLoad;
+
+  /// No description provided for @syncChooseReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the Sheet'**
+  String get syncChooseReplace;
+
+  /// No description provided for @syncChooseLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get syncChooseLater;
+
+  /// No description provided for @syncReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the Sheet?'**
+  String get syncReplaceTitle;
+
+  /// No description provided for @syncReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Sheet\'s {sheet} are replaced by {device} from this device.'**
+  String syncReplaceBody(String sheet, String device);
+
+  /// No description provided for @syncRestoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from Sheet?'**
+  String get syncRestoreTitle;
+
+  /// No description provided for @syncRestoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All data on this device ({device}) is replaced with the data from the Sheet.'**
+  String syncRestoreBody(String device);
+
+  /// No description provided for @syncRestoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get syncRestoreConfirm;
+
+  /// No description provided for @syncRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded from the Sheet: {counts}.'**
+  String syncRestored(String counts);
+
+  /// No description provided for @syncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All changes are in the Sheet.'**
+  String get syncDone;
 
   /// No description provided for @chartScaleTop.
   ///

@@ -4,7 +4,9 @@ import '../../l10n/app_localizations.dart';
 import '../../repositories/ledger_repository.dart';
 import '../../view_models/auth_view_model.dart';
 import '../../view_models/ledger_view_model.dart';
+import '../../view_models/sync_view_model.dart';
 import 'amount_format.dart';
+import 'formatting.dart';
 
 export '../../l10n/app_localizations.dart';
 export 'amount_format.dart';
@@ -36,6 +38,42 @@ extension AppTexts on AppLocalizations {
     AuthProblem.failed => signInFailed,
     AuthProblem.sessionEnded => signInSessionEnded,
   };
+
+  String syncProblem(SheetSyncException problem) => switch (problem.code) {
+    SheetSyncCode.noReply => syncProblemNoReply,
+    SheetSyncCode.badKey => syncProblemBadKey,
+    SheetSyncCode.conflict => syncStatusConflict,
+    SheetSyncCode.busy => syncProblemBusy,
+    SheetSyncCode.setup => syncProblemSetup,
+    SheetSyncCode.incomplete => syncProblemIncomplete,
+    SheetSyncCode.emptySheet => syncProblemEmptySheet,
+    SheetSyncCode.oldScript => syncProblemOldScript,
+    SheetSyncCode.newerData => syncProblemNewerData,
+    SheetSyncCode.badValue => syncProblemBadValue(
+      problem.tab ?? '',
+      problem.row ?? 0,
+      problem.column ?? '',
+    ),
+    SheetSyncCode.storageFull => problemStorageFull,
+    SheetSyncCode.unexpected => syncProblemUnexpected,
+  };
+
+  /// How the copy in the Google Sheet is doing, in one or two sentences.
+  String syncStatus(SyncViewModel sync) {
+    final waiting = sync.waiting > 0 ? syncStatusWaiting(sync.waiting) : null;
+    return switch (sync.status) {
+      SyncStatus.off => googleSheetStatusNone,
+      SyncStatus.needsConnect => googleSheetStatusSaved,
+      SyncStatus.running => syncStatusRunning,
+      SyncStatus.conflict => syncStatusConflict,
+      SyncStatus.failed => [syncProblem(sync.problem!), ?waiting].join(' '),
+      SyncStatus.waiting => waiting!,
+      SyncStatus.done => switch (sync.lastOkAt) {
+        null => syncDone,
+        final at => syncStatusDone(formatDateTime(at)),
+      },
+    };
+  }
 
   /// The entry's category as it shows now: the list's spelling, "Deleted
   /// category", or null when it has none.

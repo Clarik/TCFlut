@@ -9,6 +9,10 @@ extension Formats on AppLocalizations {
   String formatDate(String isoDate) =>
       DateFormat('d MMM y', localeName).format(DateTime.parse(isoDate));
 
+  /// A moment, in this device's time zone: "26 Nov 2026, 14:05".
+  String formatDateTime(DateTime time) =>
+      DateFormat('d MMM y, HH:mm', localeName).format(time.toLocal());
+
   /// "2026-11" -> "November 2026".
   String formatMonth(String isoMonth) =>
       DateFormat.yMMMM(localeName).format(DateTime.parse('$isoMonth-01'));

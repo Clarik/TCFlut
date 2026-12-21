@@ -24,10 +24,16 @@ import 'package:my_expenses/repositories/local/local_store.dart';
 import 'package:my_expenses/repositories/local/local_test_tools.dart';
 import 'package:my_expenses/repositories/local/sample_data.dart';
 import 'package:my_expenses/repositories/settings_store.dart';
+import 'package:my_expenses/repositories/sync/sheet_client.dart';
+import 'package:my_expenses/repositories/sync/sheet_sync_service.dart';
+import 'package:my_expenses/repositories/sync/synced_ledger_repository.dart';
 import 'package:my_expenses/view_models/auth_view_model.dart';
 import 'package:my_expenses/view_models/ledger_view_model.dart';
 import 'package:my_expenses/view_models/settings_view_model.dart';
+import 'package:my_expenses/view_models/sync_view_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_sheet_script.dart';
 
 /// A screen the app must work on. Sizes are logical pixels (dp / CSS px):
 /// the part of the screen the app gets, without the browser's bars.
@@ -134,7 +140,8 @@ Future<void> _walk(
   }
 
   await _seed(language);
-  await _startApp(tester);
+  final sheet = FakeSheetScript();
+  await _startApp(tester, sheet);
   await check('sign-in');
 
   // Not the owner.
@@ -248,6 +255,43 @@ Future<void> _walk(
     await tap(find.byKey(const Key('close-panel')));
   }
 
+  // The Google Sheet: each question, and the longest status texts.
+  await tap(find.byKey(const Key('settings')));
+  await tap(find.byKey(const Key('open-google-sheet')));
+  await tester.enterText(
+    find.byKey(const Key('sheet-link')),
+    'https://script.google.com/macros/s/AKfy/exec',
+  );
+  await tester.enterText(find.byKey(const Key('sheet-key')), 'secret');
+  await tap(find.byKey(const Key('sheet-save')));
+  await check('copy to the empty Sheet question');
+  await tap(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(FilledButton),
+    ),
+  );
+  await check('Google Sheet, connected');
+  sheet.changedElsewhere();
+  await tap(find.byKey(const Key('sheet-sync')));
+  await check('which data to keep question');
+  await tap(find.byKey(const Key('sync-replace')));
+  await check('replace the Sheet question');
+  await back();
+  await check('Google Sheet, conflict');
+  await tap(find.byKey(const Key('sheet-restore')));
+  await check('restore question');
+  sheet.failWith = 'setup';
+  await tap(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(FilledButton),
+    ),
+  );
+  await check('Google Sheet, failed');
+  await tap(find.byKey(const Key('close-panel')));
+  await check('main screen with the sync icon');
+
   // Start empty: the welcome card takes the place of the list.
   await tap(find.byIcon(Icons.science_outlined));
   await tap(find.byKey(const Key('start-empty')));
@@ -349,21 +393,34 @@ Future<void> _seed(String language) async {
   });
 }
 
-Future<void> _startApp(WidgetTester tester) async {
+Future<void> _startApp(WidgetTester tester, FakeSheetScript sheet) async {
   final store = await LocalStore.open();
   final authRepository = LocalAuthRepository(store);
   final ledgerRepository = LocalLedgerRepository(
     store: store,
     currentUserId: () => authRepository.activeUserId,
   );
-  final auth = AuthViewModel(authRepository);
-  final ledger = LedgerViewModel(
-    ledgerRepository,
-    onSessionExpired: () => auth.signOut(expired: true),
-    now: () => DateTime(2026, 11, 30),
-  );
   final settings = SettingsViewModel(
     SettingsStore(await SharedPreferences.getInstance()),
+  );
+  final syncService = SheetSyncService(
+    store: store,
+    client: () => switch (settings.sheetLink) {
+      null => null,
+      (:final link, :final key) => SheetClient(
+        link: link,
+        key: key,
+        http: sheet.client,
+        followRedirects: false,
+      ),
+    },
+  );
+  addTearDown(syncService.dispose);
+  final auth = AuthViewModel(authRepository);
+  final ledger = LedgerViewModel(
+    SyncedLedgerRepository(ledgerRepository, onChanged: syncService.changed),
+    onSessionExpired: () => auth.signOut(expired: true),
+    now: () => DateTime(2026, 11, 30),
   );
   await tester.pumpWidget(
     MyExpensesApp(
@@ -371,7 +428,16 @@ Future<void> _startApp(WidgetTester tester) async {
       auth: auth,
       ledger: ledger,
       settings: settings,
-      localTools: LocalTestTools(store: store, ledger: ledgerRepository),
+      sync: SyncViewModel(
+        service: syncService,
+        settings: settings,
+        onDataLoaded: ledger.reloadAll,
+      ),
+      localTools: LocalTestTools(
+        store: store,
+        ledger: ledgerRepository,
+        onDataReplaced: syncService.refresh,
+      ),
     ),
   );
   await auth.restoreSession();

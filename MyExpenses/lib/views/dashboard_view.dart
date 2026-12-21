@@ -5,6 +5,7 @@ import '../repositories/local/local_test_tools.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/ledger_view_model.dart';
 import '../view_models/settings_view_model.dart';
+import '../view_models/sync_view_model.dart';
 import '../repositories/ledger_repository.dart';
 import 'account_view.dart';
 import 'entry_form_view.dart';
@@ -17,6 +18,7 @@ import 'widgets/person_avatar.dart';
 import 'widgets/person_dialog.dart';
 import 'widgets/section_header.dart';
 import 'widgets/settings_button.dart';
+import 'widgets/sync_button.dart';
 import 'widgets/welcome_card.dart';
 
 /// The report: one line per person with the balance, such as "Mom owes
@@ -27,12 +29,14 @@ class DashboardView extends StatelessWidget {
     required this.auth,
     required this.ledger,
     required this.settings,
+    required this.sync,
     this.localTools,
   });
 
   final AuthViewModel auth;
   final LedgerViewModel ledger;
   final SettingsViewModel settings;
+  final SyncViewModel sync;
   final LocalTestTools? localTools;
 
   @override
@@ -48,6 +52,7 @@ class DashboardView extends StatelessWidget {
             actions: [
               if (localTools != null)
                 _LocalToolsMenu(tools: localTools!, ledger: ledger),
+              SyncButton(sync: sync, settings: settings),
               IconButton(
                 key: const Key('open-search'),
                 tooltip: l10n.searchTooltip,
@@ -59,6 +64,7 @@ class DashboardView extends StatelessWidget {
               SettingsButton(
                 settings: settings,
                 ledger: ledger,
+                sync: sync,
                 signedInAs: auth.user?.email,
                 onSignOut: auth.signOut,
               ),

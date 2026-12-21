@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../view_models/ledger_view_model.dart';
 import '../../view_models/settings_view_model.dart';
+import '../../view_models/sync_view_model.dart';
 import '../categories_view.dart';
 import '../google_sheet_view.dart';
 import '../recently_deleted_view.dart';
@@ -9,14 +10,15 @@ import 'l10n.dart';
 import 'panel_dialog.dart';
 
 /// The gear at the top right. Opens the settings: the app language, the
-/// theme, whether amounts show cents, and, when [ledger] is set, the
-/// categories and recently deleted entries. With [onSignOut], also the
+/// theme, whether amounts show cents, and, when [ledger] and [sync] are
+/// set, the categories, recently deleted entries, and the Google Sheet. With [onSignOut], also the
 /// account and Sign out.
 class SettingsButton extends StatelessWidget {
   const SettingsButton({
     super.key,
     required this.settings,
     this.ledger,
+    this.sync,
     this.signedInAs,
     this.onSignOut,
   });
@@ -25,6 +27,7 @@ class SettingsButton extends StatelessWidget {
 
   /// Set on screens of a signed-in owner.
   final LedgerViewModel? ledger;
+  final SyncViewModel? sync;
 
   /// The signed-in email, shown above Sign out.
   final String? signedInAs;
@@ -43,6 +46,7 @@ class SettingsButton extends StatelessWidget {
         builder: (_) => _SettingsDialog(
           settings: settings,
           ledger: ledger,
+          sync: sync,
           signedInAs: signedInAs,
           onSignOut: onSignOut,
         ),
@@ -62,12 +66,14 @@ class _SettingsDialog extends StatelessWidget {
   const _SettingsDialog({
     required this.settings,
     this.ledger,
+    this.sync,
     this.signedInAs,
     this.onSignOut,
   });
 
   final SettingsViewModel settings;
   final LedgerViewModel? ledger;
+  final SyncViewModel? sync;
   final String? signedInAs;
   final Future<void> Function()? onSignOut;
 
@@ -112,6 +118,7 @@ class _SettingsDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final ledger = this.ledger;
+    final sync = this.sync;
     // What the app shows now, also while it follows the device.
     final current =
         settings.language ??
@@ -206,15 +213,18 @@ class _SettingsDialog extends StatelessWidget {
                 onTap: () =>
                     _open(context, RecentlyDeletedView(ledger: ledger)),
               ),
-              ListTile(
-                key: const Key('open-google-sheet'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.cloud_sync_outlined),
-                title: Text(l10n.googleSheetTitle),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () =>
-                    _open(context, GoogleSheetView(settings: settings)),
-              ),
+              if (sync != null)
+                ListTile(
+                  key: const Key('open-google-sheet'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.cloud_sync_outlined),
+                  title: Text(l10n.googleSheetTitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _open(
+                    context,
+                    GoogleSheetView(settings: settings, sync: sync),
+                  ),
+                ),
             ],
             if (onSignOut case final signOut?) ...[
               const SizedBox(height: 16),

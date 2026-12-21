@@ -97,7 +97,8 @@ class SettingsViewModel extends ChangeNotifier {
   }
 
   /// The Google Sheet's Apps Script link and secret key, or null. Saved on
-  /// this device only. Sync does not use it yet.
+  /// this device only. Save and remove it through SyncViewModel, which
+  /// also ends the connection with the old Sheet.
   ({String link, String key})? get sheetLink => _sheetLink;
 
   /// Saves the trimmed [link] and [key]. Returns false, and saves nothing,

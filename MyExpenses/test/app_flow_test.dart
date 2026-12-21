@@ -18,14 +18,19 @@ import 'package:my_expenses/repositories/local/local_test_tools.dart';
 import 'package:my_expenses/repositories/local/sample_data.dart';
 import 'package:my_expenses/views/widgets/formatting.dart' show toIsoDate;
 import 'package:my_expenses/repositories/settings_store.dart';
+import 'package:my_expenses/repositories/sync/sheet_client.dart';
+import 'package:my_expenses/repositories/sync/sheet_sync_service.dart';
+import 'package:my_expenses/repositories/sync/synced_ledger_repository.dart';
 import 'package:my_expenses/view_models/auth_view_model.dart';
 import 'package:my_expenses/view_models/ledger_view_model.dart';
 import 'package:my_expenses/view_models/settings_view_model.dart';
+import 'package:my_expenses/view_models/sync_view_model.dart';
 import 'package:my_expenses/views/widgets/entry_tile.dart'
     show EntryTile, moneyInColor;
 import 'package:my_expenses/views/widgets/menu_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_sheet_script.dart';
 import 'full_storage.dart';
 
 void main() {
@@ -1432,11 +1437,14 @@ void main() {
     expect(find.text('All time'), findsOneWidget);
   });
 
-  testWidgets('Google Sheet page: the link is checked and kept, sync is not '
-      'ready yet', (tester) async {
+  testWidgets('Google Sheet: a wrong link, connect, send, conflict, restore', (
+    tester,
+  ) async {
     _tallScreen(tester);
-    await _startApp(tester);
+    final sheet = FakeSheetScript();
+    await _startApp(tester, sheet: sheet);
     await _signIn(tester, 'owner@test.local', 'owner123');
+    expect(find.byKey(const Key('sync-status')), findsNothing);
     await _openSettingsPage(tester, 'open-google-sheet');
     expect(_keyText(tester, 'sheet-status'), 'No link saved.');
 
@@ -1456,38 +1464,114 @@ void main() {
     );
     expect(find.text('Enter the secret key.'), findsOneWidget);
 
+    // A wrong key: said in the status line, nothing is sent.
     const link = 'https://script.google.com/macros/s/AKfy123/exec';
     await tester.enterText(find.byKey(const Key('sheet-link')), link);
+    await tester.enterText(find.byKey(const Key('sheet-key')), 'wrong');
+    await tester.tap(find.byKey(const Key('sheet-save')));
+    await tester.pumpAndSettle();
+    expect(
+      _keyText(tester, 'sheet-status'),
+      startsWith('The secret key does not match'),
+    );
+
+    // The right key: the Sheet is empty, so it asks to copy the data.
     await tester.enterText(find.byKey(const Key('sheet-key')), 'secret');
     await tester.tap(find.byKey(const Key('sheet-save')));
     await tester.pumpAndSettle();
-    expect(find.text('Link saved. Sync is not available yet.'), findsOneWidget);
+    expect(find.textContaining('This device has 4 people'), findsOneWidget);
+    expect(sheet.pushes, 0);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
     expect(_keyText(tester, 'sheet-status'), 'Link saved. Not connected yet.');
-
-    // The buttons are there, but only say that sync is not ready.
     await tester.tap(find.byKey(const Key('sheet-sync')));
     await tester.pumpAndSettle();
-    // The message shows inside the popup, not on the screen behind it.
+    await tester.tap(find.text('Copy to Sheet'));
+    await tester.pumpAndSettle();
+    expect(
+      _keyText(tester, 'sheet-status'),
+      startsWith('All changes are in the Sheet. Last checked: '),
+    );
+    // The message shows inside the popup, and does not cover the buttons.
     expect(
       find.descendant(
         of: find.byType(Dialog),
-        matching: find.text('Google Sheet sync is not available yet.'),
+        matching: find.text('All changes are in the Sheet.'),
       ),
       findsOneWidget,
     );
-    // The popup grows for it, so it does not cover the buttons.
     expect(
       tester.getRect(find.byType(SnackBar)).top,
       greaterThanOrEqualTo(
         tester.getRect(find.byKey(const Key('sheet-restore'))).bottom,
       ),
     );
+    expect(sheet.rows('accounts'), hasLength(4));
+    await tester.tap(find.byKey(const Key('close-panel')));
+    await tester.pumpAndSettle();
 
-    // The link stays after reopening the app.
-    await _reopenApp(tester);
-    await _openSettingsPage(tester, 'open-google-sheet');
+    // A change goes to the Sheet by itself, a few seconds later.
+    Future<void> addPerson(String name) async {
+      await tester.tap(find.byKey(const Key('add-person')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('account-name')), name);
+      await tester.tap(find.byKey(const Key('save-person')));
+      await tester.pumpAndSettle();
+    }
+
+    await addPerson('Kim');
+    // The change is counted in the background, after the dialog is done.
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('1 change is waiting to be sent.'), findsOneWidget);
+    expect(sheet.rows('accounts'), hasLength(4));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(sheet.rows('accounts'), hasLength(5));
+    expect(find.byIcon(Icons.cloud_done_outlined), findsOneWidget);
+
+    // Still connected after a restart, with the link and the key kept.
+    await _reopenApp(tester, sheet: sheet);
+    await tester.tap(find.byKey(const Key('sync-status')));
+    await tester.pumpAndSettle();
     expect(_fieldText(tester, 'sheet-link'), link);
     expect(_fieldText(tester, 'sheet-key'), 'secret');
+    await tester.tap(find.byKey(const Key('close-panel')));
+    await tester.pumpAndSettle();
+
+    // Another device takes Kim out of the Sheet, then this one adds Lee.
+    sheet.changedElsewhere();
+    sheet.rows('accounts').removeWhere((a) => a['display_name'] == 'Kim');
+    await addPerson('Lee');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sync-status')));
+    await tester.pumpAndSettle();
+    expect(
+      _keyText(tester, 'sheet-status'),
+      startsWith('The Sheet was changed on another device.'),
+    );
+    await tester.tap(find.byKey(const Key('sheet-sync')));
+    await tester.pumpAndSettle();
+    expect(find.text('Which data do you want to keep?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sync-load')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Loaded from the Sheet: 4 people'), findsOne);
+    await tester.tap(find.byKey(const Key('close-panel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kim'), findsNothing);
+    expect(find.text('Lee'), findsNothing);
+    expect(find.text('Mom'), findsOneWidget);
+
+    // Restore shows an edit made by hand in the Sheet.
+    (sheet.rows('accounts').first as Map)['display_name'] = 'Tante';
+    await tester.tap(find.byKey(const Key('sync-status')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sheet-restore')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tante'), findsOneWidget);
+
     await tester.tap(find.byKey(const Key('sheet-remove')));
     await tester.pumpAndSettle();
     expect(_keyText(tester, 'sheet-status'), 'No link saved.');
@@ -2339,9 +2423,11 @@ void _tallScreen(WidgetTester tester) {
 }
 
 /// [prefs] replaces the saved values, for example with [FullStoragePrefs].
+/// [sheet] plays the script behind every link.
 Future<LocalTestTools> _startApp(
   WidgetTester tester, {
   SharedPreferences? prefs,
+  FakeSheetScript? sheet,
 }) async {
   final LocalStore store;
   if (prefs == null) {
@@ -2355,17 +2441,34 @@ Future<LocalTestTools> _startApp(
     store: store,
     currentUserId: () => authRepository.activeUserId,
   );
-  final tools = LocalTestTools(store: store, ledger: ledgerRepository);
+  final settings = SettingsViewModel(
+    SettingsStore(await SharedPreferences.getInstance()),
+  );
+  final syncService = SheetSyncService(
+    store: store,
+    client: () => switch (settings.sheetLink) {
+      null => null,
+      (:final link, :final key) => SheetClient(
+        link: link,
+        key: key,
+        http: (sheet ?? FakeSheetScript()).client,
+        followRedirects: false,
+      ),
+    },
+  );
+  addTearDown(syncService.dispose);
+  final tools = LocalTestTools(
+    store: store,
+    ledger: ledgerRepository,
+    onDataReplaced: syncService.refresh,
+  );
   final auth = AuthViewModel(authRepository);
   final ledger = LedgerViewModel(
-    ledgerRepository,
+    SyncedLedgerRepository(ledgerRepository, onChanged: syncService.changed),
     onSessionExpired: () => auth.signOut(expired: true),
     // The reports count back from this day. The sample entries are from
     // October and November 2026.
     now: () => DateTime(2026, 11, 30),
-  );
-  final settings = SettingsViewModel(
-    SettingsStore(await SharedPreferences.getInstance()),
   );
   await tester.pumpWidget(
     MyExpensesApp(
@@ -2373,6 +2476,11 @@ Future<LocalTestTools> _startApp(
       auth: auth,
       ledger: ledger,
       settings: settings,
+      sync: SyncViewModel(
+        service: syncService,
+        settings: settings,
+        onDataLoaded: ledger.reloadAll,
+      ),
       localTools: tools,
     ),
   );
@@ -2382,12 +2490,12 @@ Future<LocalTestTools> _startApp(
 }
 
 /// Closes the app and opens it again with what it saved.
-Future<void> _reopenApp(WidgetTester tester) async {
+Future<void> _reopenApp(WidgetTester tester, {FakeSheetScript? sheet}) async {
   final prefs = await SharedPreferences.getInstance();
   SharedPreferences.setMockInitialValues({
     for (final key in prefs.getKeys()) key: prefs.get(key)!,
   });
-  await _startApp(tester);
+  await _startApp(tester, sheet: sheet);
 }
 
 Future<void> _pickLanguage(WidgetTester tester, String name) async {

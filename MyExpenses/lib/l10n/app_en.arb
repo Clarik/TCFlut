@@ -427,21 +427,99 @@
   },
   "netSettled": "Net: settled",
   "googleSheetTitle": "Google Sheet",
-  "googleSheetIntro": "Later, the app will copy every change to your own Google Sheet, and can load your data from it on a new device. This is not ready yet: you can save the link now, but nothing is sent.",
+  "googleSheetIntro": "The app copies every change to your own Google Sheet, and can load your data from it on a new device. The Sheet is a copy: the next sync writes over changes you make there, unless you use Restore from Sheet first. Anyone with the link and the key can read and change your data, so keep both private.",
   "googleSheetLinkLabel": "Apps Script link",
   "googleSheetLinkHint": "Like https://script.google.com/macros/s/…/exec",
   "googleSheetLinkInvalid": "The link must start with https://script.google.com/ and end with /exec.",
   "googleSheetKeyLabel": "Secret key",
   "googleSheetKeyRequired": "Enter the secret key.",
   "googleSheetSaveLink": "Save link",
-  "googleSheetSaved": "Link saved. Sync is not available yet.",
   "googleSheetRemove": "Remove link",
   "googleSheetRemoved": "Link removed.",
   "googleSheetStatusNone": "No link saved.",
   "googleSheetStatusSaved": "Link saved. Not connected yet.",
   "googleSheetSyncNow": "Sync now",
   "googleSheetRestore": "Restore from Sheet",
-  "googleSheetNotReady": "Google Sheet sync is not available yet.",
+  "syncStatusRunning": "Syncing…",
+  "syncStatusDone": "All changes are in the Sheet. Last checked: {time}.",
+  "@syncStatusDone": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "syncStatusWaiting": "{count, plural, =1{1 change is waiting to be sent.} other{{count} changes are waiting to be sent.}}",
+  "@syncStatusWaiting": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "syncStatusConflict": "The Sheet was changed on another device. Tap Sync now to choose which data to keep.",
+  "syncProblemNoReply": "No answer from the Sheet. Check your internet connection, and that the script's access is set to Anyone.",
+  "syncProblemBadKey": "The secret key does not match the key in the script. Correct it and save the link again.",
+  "syncProblemBusy": "Another sync is running. Try again in a moment.",
+  "syncProblemSetup": "This link does not lead to a finished MyExpenses script. Do the script's setup steps again.",
+  "syncProblemIncomplete": "The last save to the Sheet stopped halfway. Sync from the device that has your data first.",
+  "syncProblemEmptySheet": "The Sheet is empty, so there is nothing to restore.",
+  "syncProblemOldScript": "The script in your Sheet is older than this app. Paste the new Code.gs and deploy a new version.",
+  "syncProblemNewerData": "The Sheet was written by a newer version of this app. Update this app first.",
+  "syncProblemBadValue": "Nothing was changed. The value in tab {tab}, row {row}, column {column} is not valid.",
+  "@syncProblemBadValue": {
+    "placeholders": {
+      "tab": {"type": "String"},
+      "row": {"type": "int"},
+      "column": {"type": "String"}
+    }
+  },
+  "syncProblemUnexpected": "The sync did not work. Try again.",
+  "syncCounts": "{people, plural, =1{1 person} other{{people} people}} and {entries, plural, =1{1 entry} other{{entries} entries}}",
+  "@syncCounts": {
+    "placeholders": {
+      "people": {"type": "int"},
+      "entries": {"type": "int"}
+    }
+  },
+  "syncCopyTitle": "Copy this device's data to the Sheet?",
+  "syncCopyBody": "The Sheet is empty. This device has {counts}. After this, every change is copied by itself.",
+  "@syncCopyBody": {
+    "placeholders": {
+      "counts": {"type": "String"}
+    }
+  },
+  "syncCopyConfirm": "Copy to Sheet",
+  "syncChooseTitle": "Which data do you want to keep?",
+  "syncChooseBody": "The Sheet has {sheet}. This device has {device}. They are not merged: the data you do not keep is replaced.",
+  "@syncChooseBody": {
+    "placeholders": {
+      "sheet": {"type": "String"},
+      "device": {"type": "String"}
+    }
+  },
+  "syncChooseLoad": "Load from Sheet",
+  "syncChooseReplace": "Replace the Sheet",
+  "syncChooseLater": "Not now",
+  "syncReplaceTitle": "Replace the Sheet?",
+  "syncReplaceBody": "The Sheet's {sheet} are replaced by {device} from this device.",
+  "@syncReplaceBody": {
+    "placeholders": {
+      "sheet": {"type": "String"},
+      "device": {"type": "String"}
+    }
+  },
+  "syncRestoreTitle": "Restore from Sheet?",
+  "syncRestoreBody": "All data on this device ({device}) is replaced with the data from the Sheet.",
+  "@syncRestoreBody": {
+    "placeholders": {
+      "device": {"type": "String"}
+    }
+  },
+  "syncRestoreConfirm": "Restore",
+  "syncRestored": "Loaded from the Sheet: {counts}.",
+  "@syncRestored": {
+    "placeholders": {
+      "counts": {"type": "String"}
+    }
+  },
+  "syncDone": "All changes are in the Sheet.",
   "chartScaleTop": "Top: {amount}",
   "@chartScaleTop": {
     "placeholders": {

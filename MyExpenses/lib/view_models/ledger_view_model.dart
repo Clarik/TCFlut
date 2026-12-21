@@ -874,6 +874,14 @@ class LedgerViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows the data again after all of it was replaced, for example by the
+  /// data from the Google Sheet.
+  Future<void> reloadAll() async {
+    if (_accountList == null) return;
+    discardPending();
+    await _reloadAll();
+  }
+
   /// Loads again everything a write can change.
   Future<void> _reloadAll() async {
     await Future.wait([
