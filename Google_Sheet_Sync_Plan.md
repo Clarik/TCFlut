@@ -25,6 +25,19 @@ Steps that only the user can do (in their browser, signed in to Google) are in s
 
 ---
 
+### Answers (2026-12-20)
+
+- **Sheet:** a new, empty Sheet is ready. Start with it as the test Sheet.
+- **Currency and time zone:** IDR, `Asia/Jakarta`.
+- **Devices:** only the browser on the PC. The phone comes later, so the Android parts (section 7 step 2, the APK) are not needed for the first version.
+- **Real data:** in another Sheet on the user's Google Drive, not in the app. It must be imported; the sync does not read that Sheet. Never put the script in it.
+- **Hand edits:** the Sheet is only a copy. Confirmed.
+- **Not asked yet:** the account type (personal Gmail or work).
+
+Step 2 of section 9 is done: see [sheet_script/](sheet_script/).
+
+---
+
 ## 1. Decisions already made (do not ask again)
 
 From `memory-bank/activeContext.md`, round 8:
@@ -89,15 +102,16 @@ Tabs, made by the script on the first push if they are missing (the user only ma
 | Tab | Columns (in this order) | From |
 |---|---|---|
 | `Accounts` | `id`, `display_name` | `TrackedAccount.toJson()` |
-| `Transactions` | `id`, `account_id`, `kind`, `amount_minor`, `balance_delta_minor`, `occurred_on`, `recorded_at`, `recorded_by`, `updated_at`, `updated_by`, `category`, `detail`, `source_ref`, `position`, `amount` | `LedgerEntry.toJson()` |
+| `Transactions` | `id`, `account_id`, `kind`, `amount_minor`, `balance_delta_minor`, `occurred_on`, `recorded_at`, `recorded_by`, `updated_at`, `updated_by`, `category`, `detail`, `source_ref`, `position`, `settlement`, `amount` | `LedgerEntry.toJson()` |
 | `Categories` | `name`, `last_used_at` | `Category.toJson()` |
 | `Deleted` | the `Transactions` columns (without `amount`), then `deleted_at`, `deleted_by`, `amount` | `DeletedRecord.toJson()` (flatten `entry`) |
 | `Deleted accounts` | `id`, `display_name`, `deleted_at`, `deleted_by` | `DeletedAccountRecord.toJson()` (flatten `account`) |
-| `Meta` | `key`, `value` rows: `schema` (`1`), `revision`, `pushed_at` (UTC), `pushed_by_device`, `last_push_id`, `app_schema` (`2`, as `LocalStore._schema`) | the script |
+| `Meta` | `key`, `value` rows: `schema` (`1`), `revision`, `pushed_at` (UTC), `pushed_by_device`, `last_push_id`, `app_schema` (`2`, as `LocalStore._schema`), `state` (`writing` during a push, then `ok`) | the script |
 
 Rules for the script when it writes:
 
-- **Format text columns as plain text** (`setNumberFormat('@')`) before writing. Otherwise Sheets turns `2026-11-30` into a date, an ID such as `0012` into a number, and a note like `=1+1` into a formula. Only `amount_minor`, `balance_delta_minor`, `position` and `amount` are numbers. `position` (the place of an entry inside its day, set by drag and drop) is a whole number or empty; `toJson()` leaves it out when it is empty, so write an empty cell for a missing key.
+- **Format text columns as plain text** (`setNumberFormat('@')`) before writing. Otherwise Sheets turns `2026-11-30` into a date, an ID such as `0012` into a number, and a note like `=1+1` into a formula. Only `amount_minor`, `balance_delta_minor`, `position` and `amount` are numbers. `position` (the place of an entry inside its day, set by drag and drop) is a whole number or empty; `toJson()` leaves it out when it is empty, so write an empty cell for a missing key. `settlement` (the entry was made with **Settle**) works the same way: `true` or empty.
+- A text that starts with `=`, `+` or `'` gets an invisible character (U+200B) in front, so Sheets cannot read it as a formula. `pull` takes it away again.
 - `amount` is **read-only help for people**: `amount_minor / 100`, with the currency format from section 0. The app never reads it. Restore ignores it, and also ignores any extra column the user adds at the right end.
 - Write each tab with **one** `getRange(...).setValues(rows)` call, after `clearContents()` below the header. One call per tab is fast and keeps the quota low. Do not write cell by cell.
 - Empty values (`null`) are written as an empty cell, and an empty cell is read back as `null`.
@@ -142,7 +156,7 @@ Every request: `{"key": "<secret>", "action": "<name>", "deviceId": "<uuid>", ..
 
 | Action | Extra fields | Reply when ok |
 |---|---|---|
-| `ping` | none | `{ok, revision, pushedAt, lastPushId, counts: {accounts, transactions, categories, deleted, deletedAccounts}, scriptVersion}` (`revision` is `0` for an empty Sheet) |
+| `ping` | none | `{ok, revision, pushedAt, lastPushId, counts: {accounts, transactions, categories, deleted, deletedAccounts}, complete, scriptVersion}` (`revision` is `0` for an empty Sheet) |
 | `pull` | none | `{ok, revision, snapshot}` |
 | `push` | `baseRevision`, `pushId` (uuid), `force` (bool), `snapshot` | `{ok, revision}` (the new revision) |
 
@@ -166,7 +180,9 @@ Error codes, and how the app maps them:
 | `bad_key` | the key is wrong or missing | "The secret key does not match the script." Stop auto sync until the user saves the link again. |
 | `conflict` | `baseRevision` is not the Sheet's revision, and `force` is false | Conflict dialog (section 5.5) |
 | `invalid` | the snapshot shape is wrong (the script checks it) | Show the message. This is a bug in the app: log it. |
-| `busy` | the lock was not free in 30 s | Try again later (back-off) |
+| `incomplete` | `pull` only: the last push stopped halfway (`state` is `writing`) | Change nothing. Say: sync again from the device that has the data |
+| `internal` | an unexpected error in the script (details only in the script's own log) | Show the message; try again later (back-off) |
+| `busy` | the lock was not free in 20 s (shorter than the app's 30 s timeout) | Try again later (back-off) |
 | `setup` | tabs or `SYNC_KEY` missing, or the reply is not JSON | "Finish the script setup" + the message |
 | no reply | timeout, offline | Keep "changes waiting"; try again later |
 
@@ -227,8 +243,8 @@ What `Code.gs` must do:
 
 - `doPost(e)`: parse `e.postData.contents`. Check `key` against `PropertiesService.getScriptProperties().getProperty('SYNC_KEY')`. Compare with a loop over all characters (do not stop at the first wrong one). Empty `SYNC_KEY` → `setup` error.
 - `doGet(e)`: return `{ok: false, error: {code: "setup", message: "Use POST"}}`. Never return data on GET.
-- Take `LockService.getScriptLock()` with `waitLock(30000)` for `push` (and `pull`, so a pull never reads half a push). Release it in `finally`.
-- `push`: check the snapshot shape (arrays, required keys, types). Check the revision and `pushId` (section 5.3). Write all tabs (section 3). Then write `Meta` last (`revision + 1`, `pushed_at`, `pushed_by_device`, `last_push_id`). Call `SpreadsheetApp.flush()` before you release the lock.
+- Take `LockService.getScriptLock()` with `tryLock(20000)` for every action (so a pull never reads half a push). Release it in `finally`.
+- `push`: check the snapshot shape (arrays, required keys, types). Refuse a field the script does not know (`invalid`), so a new app field is never lost without a word. Check the revision and `pushId` (section 5.3). Write all tabs (section 3). Then write `Meta` last (`revision + 1`, `pushed_at`, `pushed_by_device`, `last_push_id`). Call `SpreadsheetApp.flush()` before you release the lock.
 - `pull`: read each tab with one `getDataRange().getValues()` call. Map the header names to keys (by name, not by position, so a moved column still works). Ignore unknown columns. Turn empty cells into `null`. Rebuild `deleted` (`entry` object + `deleted_at`, `deleted_by`) and `deletedAccounts`.
 - `setup()`: run by hand once. Makes the tabs and headers if missing, `Meta` with `revision` 0. Checks `SYNC_KEY` is set.
 - Reply with `ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON)`.
