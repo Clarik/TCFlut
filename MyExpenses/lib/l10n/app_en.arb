@@ -258,12 +258,6 @@
   "sortOldestDate": "Oldest date first",
   "chooseCategories": "Choose categories…",
   "chooseCategoriesTitle": "Choose categories",
-  "onlyCategories": "Only: {names}",
-  "@onlyCategories": {
-    "placeholders": {
-      "names": {"type": "String"}
-    }
-  },
   "noEntriesInCategories": "No entries in the chosen categories.",
   "reorderTip": "Hold an entry to move it within its day",
   "backToTop": "Back to top",

@@ -1042,12 +1042,39 @@ void main() {
     await tap(const ValueKey('choose-named-Food'));
     expect(shown(), {3, 4});
     await tap(const Key('categories-done'));
-    expect(find.text('Only: Gift, No category'), findsOneWidget);
+    // Each chosen category has a bubble, on.
+    Finder bubble(String key) => find.byKey(ValueKey('bubble-$key'));
+    bool isOn(String key) => tester.widget<FilterChip>(bubble(key)).selected;
+    expect(find.byType(FilterChip), findsNWidgets(2));
+    expect(isOn('named-Gift'), isTrue);
+    expect(isOn('none-'), isTrue);
     // Some entries of a day are hidden, so they cannot be moved.
     expect(canDrag(), isFalse);
     expect(find.byKey(const Key('reorder-tip')), findsNothing);
     // By category still shows every total.
     expect(find.byKey(const ValueKey('total-named-Bills')), findsOneWidget);
+
+    // A tap turns a bubble off, but it stays; another tap turns it on.
+    await tap(const ValueKey('bubble-none-'));
+    expect(isOn('none-'), isFalse);
+    expect(shown(), {4});
+    // Another category picked now starts on; this one stays off.
+    await tap(const Key('sort'));
+    await tap(const Key('sort-categories'));
+    await tap(const ValueKey('choose-named-Bills'));
+    await tap(const Key('categories-done'));
+    expect(isOn('named-Bills'), isTrue);
+    expect(isOn('none-'), isFalse);
+    expect(shown(), {2, 4});
+    // All off: every entry shows, and can be moved.
+    await tap(const ValueKey('bubble-named-Bills'));
+    await tap(const ValueKey('bubble-named-Gift'));
+    expect(find.byType(FilterChip), findsNWidgets(3));
+    expect(shown(), {0, 1, 2, 3, 4});
+    expect(canDrag(), isTrue);
+    await tap(const ValueKey('bubble-none-'));
+    await tap(const ValueKey('bubble-named-Gift'));
+    expect(shown(), {3, 4});
 
     // Works together with the order.
     double top(int i) =>
@@ -1063,6 +1090,7 @@ void main() {
     await tap(const Key('sort-categories'));
     await tap(const ValueKey('choose-none-'));
     await tap(const Key('categories-done'));
+    expect(bubble('none-'), findsNothing);
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey('entry-e4')),
@@ -1080,12 +1108,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('No entries in the chosen categories.'), findsOneWidget);
-    expect(find.text('Only: Gift'), findsOneWidget);
+    expect(isOn('named-Gift'), isTrue);
 
     // Every entry again.
     await tap(const Key('entry-filter-clear'));
     expect(shown(), {0, 1, 2, 3});
-    expect(find.byKey(const Key('entry-filter')), findsNothing);
+    expect(find.byType(FilterChip), findsNothing);
     expect(canDrag(), isTrue);
   });
 

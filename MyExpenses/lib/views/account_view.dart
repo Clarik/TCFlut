@@ -42,9 +42,13 @@ class _AccountViewState extends State<AccountView> {
   /// How many days of entries are shown. Starts with one.
   int _shownDays = 1;
 
-  /// The categories whose entries show. Empty: every entry. It starts empty
-  /// each time the screen opens, so no entry is hidden by an old choice.
-  Set<CategoryFilter> _categories = const {};
+  /// The categories picked in "Choose categories": each has a bubble above
+  /// the entries. It starts empty each time the screen opens, so no entry
+  /// is hidden by an old choice.
+  Set<CategoryFilter> _chosen = const {};
+
+  /// The bubbles that are on: only their entries show. None on: every entry.
+  Set<CategoryFilter> _active = const {};
 
   /// Whether "Back to top" shows: the page is scrolled more than two
   /// screens down.
@@ -77,12 +81,27 @@ class _AccountViewState extends State<AccountView> {
     showPanel(
       context,
       CategoryFilterPanel(
-        choices: categoryChoices(history.categoryTotals, _categories),
-        chosen: _categories,
-        onChanged: (chosen) => setState(() => _categories = chosen),
+        choices: categoryChoices(history.categoryTotals, _chosen),
+        chosen: _chosen,
+        onChanged: _setChosen,
       ),
     );
   }
+
+  /// A newly picked category starts on; the others stay as they were.
+  void _setChosen(Set<CategoryFilter> chosen) => setState(() {
+    _active = {
+      for (final c in chosen)
+        if (_active.contains(c) || !_chosen.contains(c)) c,
+    };
+    _chosen = chosen;
+  });
+
+  void _toggleCategory(CategoryFilter category) => setState(() {
+    _active = _active.contains(category)
+        ? _active.difference({category})
+        : {..._active, category};
+  });
 
   /// Shows one more day while the end of the list is in view or close to
   /// it: the page fills with whole days first, then grows as you scroll.
@@ -114,7 +133,7 @@ class _AccountViewState extends State<AccountView> {
             summary == null &&
             ledger.accountList != null &&
             !ledger.loadingAccounts;
-        final filtered = _categories.isNotEmpty;
+        final filtered = _active.isNotEmpty;
         // Undated entries are in no month, so only "All months" shows them.
         final days = history == null
             ? const <DayGroup>[]
@@ -124,8 +143,7 @@ class _AccountViewState extends State<AccountView> {
                     ...history.entries,
                     if (!ledger.hasPeriod) ...history.undatedEntries,
                   ].where(
-                    (item) =>
-                        !filtered || _categories.any((c) => c.matches(item)),
+                    (item) => !filtered || _active.any((c) => c.matches(item)),
                   ),
                   context.entryOrder,
                 ),
@@ -237,23 +255,23 @@ class _AccountViewState extends State<AccountView> {
                                 trailing: history == null
                                     ? null
                                     : EntryOrderButton(
-                                        filtered: filtered,
+                                        filtered: _chosen.isNotEmpty,
                                         onChooseCategories: () =>
                                             _chooseCategories(history),
                                       ),
                               ),
-                              if (history != null && filtered)
-                                CategoryFilterLine(
-                                  names: [
+                              if (history != null && _chosen.isNotEmpty)
+                                CategoryBubbles(
+                                  chosen: [
                                     for (final c in categoryChoices(
                                       history.categoryTotals,
-                                      _categories,
+                                      _chosen,
                                     ))
-                                      if (_categories.contains(c))
-                                        l10n.categoryGroupName(c.group, c.name),
+                                      if (_chosen.contains(c)) c,
                                   ],
-                                  onClear: () =>
-                                      setState(() => _categories = const {}),
+                                  active: _active,
+                                  onToggle: _toggleCategory,
+                                  onClear: () => _setChosen(const {}),
                                 ),
                               if (history == null)
                                 const Padding(

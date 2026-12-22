@@ -492,11 +492,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseCategoriesTitle => 'Choose categories';
 
   @override
-  String onlyCategories(String names) {
-    return 'Only: $names';
-  }
-
-  @override
   String get noEntriesInCategories => 'No entries in the chosen categories.';
 
   @override

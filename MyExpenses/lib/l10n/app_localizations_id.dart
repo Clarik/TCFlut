@@ -495,11 +495,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get chooseCategoriesTitle => 'Pilih kategori';
 
   @override
-  String onlyCategories(String names) {
-    return 'Hanya: $names';
-  }
-
-  @override
   String get noEntriesInCategories =>
       'Tidak ada transaksi di kategori yang dipilih.';
 

@@ -172,6 +172,8 @@ Future<void> _walk(
   await check('choose categories, one ticked');
   await tap(find.byKey(const Key('categories-done')));
   await check('person screen, one category');
+  await tap(find.byKey(const ValueKey('bubble-named-$longCategory')));
+  await check('person screen, the category bubble off');
   await tap(find.byKey(const Key('entry-filter-clear')));
   await tap(find.byKey(const Key('month')));
   await check('person screen, Show menu');

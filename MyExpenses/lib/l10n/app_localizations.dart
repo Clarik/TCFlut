@@ -956,12 +956,6 @@ abstract class AppLocalizations {
   /// **'Choose categories'**
   String get chooseCategoriesTitle;
 
-  /// No description provided for @onlyCategories.
-  ///
-  /// In en, this message translates to:
-  /// **'Only: {names}'**
-  String onlyCategories(String names);
-
   /// No description provided for @noEntriesInCategories.
   ///
   /// In en, this message translates to:

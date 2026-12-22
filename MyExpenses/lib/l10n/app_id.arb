@@ -166,7 +166,6 @@
   "sortOldestDate": "Tanggal terlama dulu",
   "chooseCategories": "Pilih kategori…",
   "chooseCategoriesTitle": "Pilih kategori",
-  "onlyCategories": "Hanya: {names}",
   "noEntriesInCategories": "Tidak ada transaksi di kategori yang dipilih.",
   "reorderTip": "Tahan transaksi untuk memindahkannya di hari yang sama",
   "backToTop": "Kembali ke atas",

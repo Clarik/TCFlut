@@ -95,34 +95,45 @@ class _CategoryFilterPanelState extends State<CategoryFilterPanel> {
   }
 }
 
-/// Above the entries while a filter is on: which categories show, and a
-/// button to show every entry again.
-class CategoryFilterLine extends StatelessWidget {
-  const CategoryFilterLine({
+/// Above the entries once categories are chosen: one bubble per chosen
+/// category. A tap turns it off or on; it stays in its place either way.
+/// The button after the last one takes them all away.
+class CategoryBubbles extends StatelessWidget {
+  const CategoryBubbles({
     super.key,
-    required this.names,
+    required this.chosen,
+    required this.active,
+    required this.onToggle,
     required this.onClear,
   });
 
-  final List<String> names;
+  /// In the order they show.
+  final List<CategoryFilter> chosen;
+
+  /// The ones that are on.
+  final Set<CategoryFilter> active;
+  final ValueChanged<CategoryFilter> onToggle;
   final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
-      child: Row(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(
-            child: Text(
-              l10n.onlyCategories(names.join(', ')),
-              key: const Key('entry-filter'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+          for (final c in chosen)
+            FilterChip(
+              key: ValueKey('bubble-${c.group.name}-${c.name ?? ''}'),
+              shape: const StadiumBorder(),
+              // A full touch target on every device.
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              label: Text(l10n.categoryGroupName(c.group, c.name)),
+              selected: active.contains(c),
+              onSelected: (_) => onToggle(c),
             ),
-          ),
-          const SizedBox(width: 8),
           TextButton(
             key: const Key('entry-filter-clear'),
             onPressed: onClear,

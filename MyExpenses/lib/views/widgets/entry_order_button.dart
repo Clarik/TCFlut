@@ -21,7 +21,7 @@ class EntryOrderButton extends StatelessWidget {
     required this.onChooseCategories,
   });
 
-  /// Whether only some categories show now.
+  /// Whether categories are chosen now.
   final bool filtered;
   final VoidCallback onChooseCategories;
 
