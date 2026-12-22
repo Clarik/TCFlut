@@ -362,7 +362,13 @@
   "reportsTitle": "Reports",
   "openReports": "Reports and charts",
   "searchTitle": "Search",
-  "searchTooltip": "Search entries",
+  "searchEntries": "Search entries",
+  "searchEntriesOf": "Search entries of {name}",
+  "@searchEntriesOf": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
   "searchHint": "Note, category, person or amount",
   "searchClearText": "Clear text",
   "filterEveryone": "Everyone",

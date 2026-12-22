@@ -359,13 +359,6 @@ class EntrySearch {
   final String? from;
   final String? to;
 
-  bool get hasFilters =>
-      text.trim().isNotEmpty ||
-      accountId != null ||
-      category != null ||
-      kind != null ||
-      from != null;
-
   @override
   bool operator ==(Object other) =>
       other is EntrySearch &&

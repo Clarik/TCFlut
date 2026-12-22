@@ -164,6 +164,9 @@ Future<void> _walk(
   await check('person screen, scrolled');
   await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
   await tester.pumpAndSettle();
+  await tap(find.byKey(const Key('search-person')));
+  await check('search from the person screen');
+  await back();
   await tap(find.byKey(const Key('sort')));
   await check('person screen, sort menu');
   await tap(find.byKey(const Key('sort-categories')));

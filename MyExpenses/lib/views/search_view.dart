@@ -14,11 +14,15 @@ import 'widgets/section_header.dart';
 import 'widgets/text_limit.dart';
 
 /// Finds entries of every person by words and filters, with the totals of
-/// what it found.
+/// what it found. Opened from a person's screen, it starts with only that
+/// person.
 class SearchView extends StatefulWidget {
-  const SearchView({super.key, required this.ledger});
+  const SearchView({super.key, required this.ledger, this.accountId});
 
   final LedgerViewModel ledger;
+
+  /// The person to start with. Null: the last search goes on.
+  final String? accountId;
 
   @override
   State<SearchView> createState() => _SearchViewState();
@@ -34,13 +38,19 @@ const _namedPrefix = 'c:';
 const _keep = Object();
 
 class _SearchViewState extends State<SearchView> {
-  late final _text = TextEditingController(text: _search.search.text);
+  late final int _screen;
+  late final TextEditingController _text;
+
+  /// What "Clear filters" goes back to.
+  late final _cleared = EntrySearch(accountId: widget.accountId);
 
   SearchViewModel get _search => widget.ledger.search;
 
   @override
   void initState() {
     super.initState();
+    _screen = _search.start(accountId: widget.accountId);
+    _text = TextEditingController(text: _search.search.text);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _search.open();
       // For the category filter.
@@ -50,7 +60,7 @@ class _SearchViewState extends State<SearchView> {
 
   @override
   void dispose() {
-    _search.close();
+    _search.close(_screen);
     _text.dispose();
     super.dispose();
   }
@@ -83,7 +93,7 @@ class _SearchViewState extends State<SearchView> {
 
   void _clearAll() {
     _text.clear();
-    _search.setSearch(const EntrySearch());
+    _search.setSearch(_cleared);
   }
 
   Future<void> _pickRange() async {
@@ -290,7 +300,7 @@ class _SearchViewState extends State<SearchView> {
                       ),
                       const SizedBox(height: 16),
                       filters,
-                      if (search.hasFilters)
+                      if (search != _cleared)
                         Align(
                           alignment: AlignmentDirectional.centerEnd,
                           child: TextButton(
@@ -336,9 +346,19 @@ class _SearchViewState extends State<SearchView> {
                         padding: const EdgeInsets.all(16),
                         child: Text(l10n.searchNoResults),
                       )
-                    : ListView.builder(
+                    : ListView.separated(
                         padding: const EdgeInsets.only(bottom: 32),
                         itemCount: hits.length,
+                        // From the start of the text, like on the person
+                        // screen.
+                        separatorBuilder: (_, _) => PageWidth(
+                          child: Divider(
+                            height: 1,
+                            indent: 72,
+                            endIndent: 16,
+                            color: theme.colorScheme.outlineVariant,
+                          ),
+                        ),
                         itemBuilder: (context, i) {
                           final hit = hits[i];
                           return PageWidth(

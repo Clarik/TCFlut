@@ -669,7 +669,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchTitle => 'Search';
 
   @override
-  String get searchTooltip => 'Search entries';
+  String get searchEntries => 'Search entries';
+
+  @override
+  String searchEntriesOf(String name) {
+    return 'Search entries of $name';
+  }
 
   @override
   String get searchHint => 'Note, category, person or amount';

@@ -6,6 +6,7 @@ import '../repositories/ledger_repository.dart';
 import '../view_models/entry_order.dart';
 import '../view_models/ledger_view_model.dart';
 import 'entry_form_view.dart';
+import 'search_view.dart';
 import 'widgets/balance_label.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/entry_category_filter.dart';
@@ -18,10 +19,11 @@ import 'widgets/panel_dialog.dart';
 import 'widgets/person_actions.dart';
 import 'widgets/person_avatar.dart';
 import 'widgets/person_dialog.dart';
+import 'widgets/search_bar_button.dart';
 import 'widgets/section_header.dart';
 import 'widgets/settings_scope.dart';
 
-/// One person's balance with Settle, the two entry buttons, the period
+/// A search of one person's entries, the balance with Settle, the two entry buttons, the period
 /// picker, the totals by category, and the entries by day, in the chosen
 /// order, of every category or only the chosen ones. More days show as you scroll down; more than two screens down,
 /// a small round button goes back to the top. The pencil and trash next to
@@ -212,6 +214,28 @@ class _AccountViewState extends State<AccountView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  8,
+                                  16,
+                                  0,
+                                ),
+                                child: SearchBarButton(
+                                  key: const Key('search-person'),
+                                  label: l10n.searchEntriesOf(
+                                    summary.account.displayName,
+                                  ),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => SearchView(
+                                        ledger: ledger,
+                                        accountId: widget.accountId,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                               _SummaryCard(summary: summary, ledger: ledger),
                               Padding(
                                 padding: const EdgeInsets.symmetric(

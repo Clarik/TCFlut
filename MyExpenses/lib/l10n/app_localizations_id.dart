@@ -669,7 +669,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get searchTitle => 'Cari';
 
   @override
-  String get searchTooltip => 'Cari transaksi';
+  String get searchEntries => 'Cari transaksi';
+
+  @override
+  String searchEntriesOf(String name) {
+    return 'Cari transaksi $name';
+  }
 
   @override
   String get searchHint => 'Catatan, kategori, orang, atau jumlah';

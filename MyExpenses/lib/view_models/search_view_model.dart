@@ -16,6 +16,13 @@ class SearchViewModel extends ChangeNotifier {
 
   int _ticket = 0;
   bool _open = false;
+
+  /// Counts the opened search screens, so one that is still closing cannot
+  /// close the next one.
+  int _screen = 0;
+
+  /// The main screen's search, kept while a person's search is open.
+  EntrySearch? _kept;
   EntrySearch _search = const EntrySearch();
   SearchResult? _result;
   bool _loading = false;
@@ -28,6 +35,35 @@ class SearchViewModel extends ChangeNotifier {
   bool get loading => _loading;
   LedgerProblem? get error => _error;
 
+  /// A search screen starts, before its first frame. Without [accountId] it
+  /// goes on with the last search. With it, it starts new with only that
+  /// person, and [close] brings the last search back. Returns the number to
+  /// give to [close].
+  int start({String? accountId}) {
+    _restore();
+    if (accountId != null) {
+      _kept = _search;
+      _replace(EntrySearch(accountId: accountId));
+    }
+    return ++_screen;
+  }
+
+  void _restore() {
+    final kept = _kept;
+    if (kept == null) return;
+    _kept = null;
+    _replace(kept);
+  }
+
+  /// Another search, with nothing found yet. A running one is ignored.
+  void _replace(EntrySearch search) {
+    _ticket++;
+    _search = search;
+    _result = null;
+    _loading = false;
+    _error = null;
+  }
+
   /// The search screen opened: search, and search again after changes
   /// until [close].
   Future<void> open() {
@@ -36,7 +72,11 @@ class SearchViewModel extends ChangeNotifier {
   }
 
   /// The search screen closed: no more searches after changes.
-  void close() => _open = false;
+  void close(int screen) {
+    if (screen != _screen) return;
+    _open = false;
+    _restore();
+  }
 
   /// Searches for [search]. The same search again does nothing.
   Future<void> setSearch(EntrySearch search) async {
@@ -90,12 +130,9 @@ class SearchViewModel extends ChangeNotifier {
 
   /// Forgets everything. Used on sign-out.
   void clear() {
-    _ticket++;
     _open = false;
-    _search = const EntrySearch();
-    _result = null;
-    _loading = false;
-    _error = null;
+    _kept = null;
+    _replace(const EntrySearch());
     notifyListeners();
   }
 }

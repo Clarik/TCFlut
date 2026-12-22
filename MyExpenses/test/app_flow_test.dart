@@ -895,7 +895,10 @@ void main() {
     expect(find.byKey(const Key('back-to-top')), findsNothing);
     expect(find.text('100,000'), findsOneWidget);
     expect(find.text('500,000'), findsOneWidget);
-    expect(find.text('1,040'), findsOneWidget);
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    expect(position.extentAfter, greaterThanOrEqualTo(400));
     expect(find.text('1,001'), findsNothing);
 
     // Scrolling down adds the older days, down to the oldest.
@@ -1553,6 +1556,60 @@ void main() {
     await tester.enterText(find.byKey(const Key('search-text')), 'xyz');
     await tester.pumpAndSettle();
     expect(find.text('No entries match.'), findsOneWidget);
+  });
+
+  testWidgets('search from a person: only them, the main search is kept', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    Future<void> tap(Finder finder) async {
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    String typed() => tester
+        .widget<TextField>(find.byKey(const Key('search-text')))
+        .controller!
+        .text;
+    String person() => tester
+        .widget<MenuField<String>>(find.byKey(const Key('filter-person')))
+        .value!;
+
+    // A search on the main screen.
+    await tap(find.byKey(const Key('open-search')));
+    await tester.enterText(find.byKey(const Key('search-text')), 'groceries');
+    await tester.pumpAndSettle();
+    await tap(find.byTooltip('Back'));
+
+    // On Mom's screen it starts new, with only her 2 entries.
+    await tap(find.text('Mom'));
+    await tap(find.byKey(const Key('search-person')));
+    expect(typed(), isEmpty);
+    expect(person(), 'acc-mom');
+    expect(_keyText(tester, 'search-summary'), startsWith('2 entries'));
+    expect(find.byKey(const Key('filter-clear')), findsNothing);
+    await tester.enterText(find.byKey(const Key('search-text')), 'groceries');
+    await tester.pumpAndSettle();
+    expect(find.text('No entries match.'), findsOneWidget);
+    // Clear filters keeps the person.
+    await tap(find.byKey(const Key('filter-clear')));
+    expect(typed(), isEmpty);
+    expect(person(), 'acc-mom');
+    expect(_keyText(tester, 'search-summary'), startsWith('2 entries'));
+    await tap(find.byTooltip('Back'));
+    expect(find.byKey(const Key('person-name')), findsOneWidget);
+    await tap(find.byTooltip('Back'));
+
+    // The main search is as it was.
+    await tap(find.byKey(const Key('open-search')));
+    expect(typed(), 'groceries');
+    expect(person(), '');
+    expect(
+      _keyText(tester, 'search-summary'),
+      '2 entries · You sent 75,000 · You received 300,000',
+    );
   });
 
   testWidgets('reports: totals and the four charts, by period and person', (

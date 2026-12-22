@@ -545,13 +545,14 @@ void main() {
       'open screens load again after a change; closed ones do not',
       () async {
         await vm.reports.open();
+        final screen = vm.search.start();
         await vm.search.open();
         await vm.saveEntry(draft);
         expect(repo.reportReads, hasLength(2));
         expect(repo.searches, hasLength(2));
 
         vm.reports.close();
-        vm.search.close();
+        vm.search.close(screen);
         await vm.addCategory('Gifts');
         expect(repo.reportReads, hasLength(2));
         expect(repo.searches, hasLength(2));

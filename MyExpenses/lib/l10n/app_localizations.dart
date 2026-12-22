@@ -1232,11 +1232,17 @@ abstract class AppLocalizations {
   /// **'Search'**
   String get searchTitle;
 
-  /// No description provided for @searchTooltip.
+  /// No description provided for @searchEntries.
   ///
   /// In en, this message translates to:
   /// **'Search entries'**
-  String get searchTooltip;
+  String get searchEntries;
+
+  /// No description provided for @searchEntriesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Search entries of {name}'**
+  String searchEntriesOf(String name);
 
   /// No description provided for @searchHint.
   ///

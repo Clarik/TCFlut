@@ -16,6 +16,7 @@ import 'widgets/entry_actions.dart';
 import 'widgets/l10n.dart';
 import 'widgets/person_avatar.dart';
 import 'widgets/person_dialog.dart';
+import 'widgets/search_bar_button.dart';
 import 'widgets/section_header.dart';
 import 'widgets/settings_button.dart';
 import 'widgets/sync_button.dart';
@@ -53,12 +54,6 @@ class DashboardView extends StatelessWidget {
               if (localTools != null)
                 _LocalToolsMenu(tools: localTools!, ledger: ledger),
               SyncButton(sync: sync, settings: settings),
-              IconButton(
-                key: const Key('open-search'),
-                tooltip: l10n.searchTooltip,
-                icon: const Icon(Icons.search),
-                onPressed: () => _push(context, SearchView(ledger: ledger)),
-              ),
               // Sign out is inside Settings, with a question first: here,
               // next to the gear, one slip of the thumb signed you out.
               SettingsButton(
@@ -102,12 +97,29 @@ class DashboardView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            if (list.accounts.isNotEmpty)
+                            if (list.accounts.isNotEmpty) ...[
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  8,
+                                ),
+                                child: SearchBarButton(
+                                  key: const Key('open-search'),
+                                  label: l10n.searchEntries,
+                                  onTap: () => _push(
+                                    context,
+                                    SearchView(ledger: ledger),
+                                  ),
+                                ),
+                              ),
                               _TotalsCard(
                                 list: list,
                                 onReports: () =>
                                     _push(context, ReportsView(ledger: ledger)),
                               ),
+                            ],
                             // A new, empty app: a welcome with the steps,
                             // instead of an empty people card.
                             if (list.accounts.isEmpty)
