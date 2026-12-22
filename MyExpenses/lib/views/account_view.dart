@@ -20,8 +20,9 @@ import 'widgets/settings_scope.dart';
 
 /// One person's balance with Settle, the two entry buttons, the period
 /// picker, the totals by category, and the entries by day, in the chosen
-/// order. More days show as you scroll down. The pencil and trash next to the name edit
-/// the name or remove the person.
+/// order. More days show as you scroll down; more than two screens down,
+/// a small round button goes back to the top. The pencil and trash next to
+/// the name edit the name or remove the person.
 class AccountView extends StatefulWidget {
   const AccountView({super.key, required this.ledger, required this.accountId});
 
@@ -38,9 +39,17 @@ class _AccountViewState extends State<AccountView> {
   /// How many days of entries are shown. Starts with one.
   int _shownDays = 1;
 
+  /// Whether "Back to top" shows: the page is scrolled more than two
+  /// screens down.
+  final _deep = ValueNotifier(false);
+
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(() {
+      final position = _scroll.position;
+      _deep.value = position.pixels > position.viewportDimension * 2;
+    });
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => widget.ledger.openAccount(widget.accountId),
     );
@@ -67,6 +76,7 @@ class _AccountViewState extends State<AccountView> {
   @override
   void dispose() {
     _scroll.dispose();
+    _deep.dispose();
     super.dispose();
   }
 
@@ -109,6 +119,28 @@ class _AccountViewState extends State<AccountView> {
 
         return Scaffold(
           appBar: AppBar(title: Text(summary?.account.displayName ?? '')),
+          floatingActionButton: ValueListenableBuilder(
+            valueListenable: _deep,
+            builder: (context, deep, _) => AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (child, animation) =>
+                  ScaleTransition(scale: animation, child: child),
+              child: deep
+                  ? FloatingActionButton.small(
+                      key: const Key('back-to-top'),
+                      heroTag: null,
+                      tooltip: l10n.backToTop,
+                      onPressed: () => _scroll.animateTo(
+                        0,
+                        duration: const Duration(milliseconds: 400),
+                        curve: Curves.easeOutCubic,
+                      ),
+                      child: const Icon(Icons.arrow_upward),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+          floatingActionButtonLocation: const PageEndFloat(),
           body: summary == null
               ? Center(
                   child: gone
@@ -130,7 +162,8 @@ class _AccountViewState extends State<AccountView> {
                     },
                     child: ListView(
                       controller: _scroll,
-                      padding: const EdgeInsets.only(bottom: 32),
+                      // Room for Back to top under the last entry.
+                      padding: const EdgeInsets.only(bottom: 80),
                       children: [
                         PageWidth(
                           child: Column(

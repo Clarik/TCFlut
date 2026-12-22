@@ -256,6 +256,7 @@
   "sortNewestDate": "Newest date first",
   "sortOldestDate": "Oldest date first",
   "reorderTip": "Hold an entry to move it within its day",
+  "backToTop": "Back to top",
   "dateRange": "Date range…",
   "entriesInRange": "Entries from {from} to {to}",
   "@entriesInRange": {

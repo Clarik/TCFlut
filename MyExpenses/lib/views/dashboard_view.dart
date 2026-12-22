@@ -79,7 +79,7 @@ class DashboardView extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: Text(l10n.newEntryTitle),
           ),
-          floatingActionButtonLocation: const _PageEndFloat(),
+          floatingActionButtonLocation: const PageEndFloat(),
           body: list == null
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
@@ -145,25 +145,6 @@ void openAccount(
       builder: (_) => AccountView(ledger: ledger, accountId: accountId),
     ),
   );
-}
-
-/// The usual bottom-right place, but on a wide screen it stays at the right
-/// edge of the page column (720 wide, cards inset 16) instead of the far
-/// corner of the window.
-class _PageEndFloat extends FloatingActionButtonLocation {
-  const _PageEndFloat();
-
-  @override
-  Offset getOffset(ScaffoldPrelayoutGeometry geometry) {
-    final corner = FloatingActionButtonLocation.endFloat.getOffset(geometry);
-    final width = geometry.scaffoldSize.width;
-    if (width <= 720) return corner;
-    final pageRight = (width + 720) / 2 - 16;
-    return Offset(
-      pageRight - geometry.floatingActionButtonSize.width,
-      corner.dy,
-    );
-  }
 }
 
 /// Everyone, one line each, on one card like a page of a ledger. The last

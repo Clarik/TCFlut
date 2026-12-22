@@ -164,6 +164,7 @@
   "sortNewestDate": "Tanggal terbaru dulu",
   "sortOldestDate": "Tanggal terlama dulu",
   "reorderTip": "Tahan transaksi untuk memindahkannya di hari yang sama",
+  "backToTop": "Kembali ke atas",
   "dateRange": "Rentang tanggal…",
   "entriesInRange": "Transaksi dari {from} sampai {to}",
   "@entriesInRange": {

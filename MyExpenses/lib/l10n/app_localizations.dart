@@ -944,6 +944,12 @@ abstract class AppLocalizations {
   /// **'Hold an entry to move it within its day'**
   String get reorderTip;
 
+  /// No description provided for @backToTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to top'**
+  String get backToTop;
+
   /// No description provided for @dateRange.
   ///
   /// In en, this message translates to:

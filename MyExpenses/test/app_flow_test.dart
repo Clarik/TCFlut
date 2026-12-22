@@ -892,6 +892,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // The page is filled: more than one day shows, but not all 42.
+    expect(find.byKey(const Key('back-to-top')), findsNothing);
     expect(find.text('100,000'), findsOneWidget);
     expect(find.text('500,000'), findsOneWidget);
     expect(find.text('1,040'), findsOneWidget);
@@ -904,6 +905,14 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('1,001'), findsOneWidget);
+
+    // Deep down, Back to top shows; it goes up and hides again.
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('back-to-top')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('back-to-top')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('person-name')).hitTestable(), findsOneWidget);
+    expect(find.byKey(const Key('back-to-top')), findsNothing);
   });
 
   testWidgets('by category: the largest five, then Show all', (tester) async {

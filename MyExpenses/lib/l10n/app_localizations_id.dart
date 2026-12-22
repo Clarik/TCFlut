@@ -490,6 +490,9 @@ class AppLocalizationsId extends AppLocalizations {
       'Tahan transaksi untuk memindahkannya di hari yang sama';
 
   @override
+  String get backToTop => 'Kembali ke atas';
+
+  @override
   String get dateRange => 'Rentang tanggal…';
 
   @override

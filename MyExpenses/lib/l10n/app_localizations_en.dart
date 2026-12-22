@@ -486,6 +486,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reorderTip => 'Hold an entry to move it within its day';
 
   @override
+  String get backToTop => 'Back to top';
+
+  @override
   String get dateRange => 'Date range…';
 
   @override

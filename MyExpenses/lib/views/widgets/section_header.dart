@@ -39,3 +39,22 @@ class PageWidth extends StatelessWidget {
     );
   }
 }
+
+/// The usual bottom-right place, but on a wide screen it stays at the right
+/// edge of the page column (720 wide, cards inset 16) instead of the far
+/// corner of the window.
+class PageEndFloat extends FloatingActionButtonLocation {
+  const PageEndFloat();
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry geometry) {
+    final corner = FloatingActionButtonLocation.endFloat.getOffset(geometry);
+    final width = geometry.scaffoldSize.width;
+    if (width <= 720) return corner;
+    final pageRight = (width + 720) / 2 - 16;
+    return Offset(
+      pageRight - geometry.floatingActionButtonSize.width,
+      corner.dy,
+    );
+  }
+}
