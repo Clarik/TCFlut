@@ -452,6 +452,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noTotals => 'No entries in this period.';
 
   @override
+  String showAllCategories(int count) {
+    return 'Show all $count categories';
+  }
+
+  @override
+  String get showFewerCategories => 'Show fewer';
+
+  @override
   String get entries => 'Entries';
 
   @override

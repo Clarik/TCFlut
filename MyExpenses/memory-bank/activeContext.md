@@ -266,3 +266,7 @@ What was built:
 ## Not done (later phases)
 
 Remote mode (Supabase Auth, `ledger` Edge Function), Firebase Hosting, the `server/` folder, `Yolo.xlsx` import, conflict review for duplicate IDs with different values.
+
+## Round 23 (2026-12-23): person screen tidier with real data
+
+The user's words, after importing Yolo (one person has about 20 categories): "it show too much category shown and there's no separator between object". Done: By category shows the 5 largest, then "Show all N categories" / "Show fewer" (key `category-show-all`; a list of 6 shows whole). Hairlines (outlineVariant) between categories (indent 16 both sides) and between the entries of a day (indent 72, end 16), more room above each day. New flow test "by category: the largest five, then Show all". 254 tests pass, analyzer clean.

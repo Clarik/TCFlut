@@ -154,6 +154,8 @@
   "youSentAmount": "Anda kirim {amount}",
   "theySentAmount": "{name} kirim {amount}",
   "noTotals": "Tidak ada transaksi pada periode ini.",
+  "showAllCategories": "Tampilkan semua {count} kategori",
+  "showFewerCategories": "Tampilkan lebih sedikit",
   "entries": "Transaksi",
   "entriesInMonth": "Transaksi pada {month}",
   "noDatedEntries": "Tidak ada transaksi bertanggal.",

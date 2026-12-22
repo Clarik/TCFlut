@@ -236,6 +236,13 @@
     }
   },
   "noTotals": "No entries in this period.",
+  "showAllCategories": "Show all {count} categories",
+  "@showAllCategories": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "showFewerCategories": "Show fewer",
   "entries": "Entries",
   "entriesInMonth": "Entries in {month}",
   "@entriesInMonth": {

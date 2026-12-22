@@ -884,6 +884,18 @@ abstract class AppLocalizations {
   /// **'No entries in this period.'**
   String get noTotals;
 
+  /// No description provided for @showAllCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} categories'**
+  String showAllCategories(int count);
+
+  /// No description provided for @showFewerCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get showFewerCategories;
+
   /// No description provided for @entries.
   ///
   /// In en, this message translates to:

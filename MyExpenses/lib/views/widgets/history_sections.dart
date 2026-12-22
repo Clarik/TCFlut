@@ -128,7 +128,9 @@ class PeriodPicker extends StatelessWidget {
 }
 
 /// "By category": what was sent each way per category, for the period.
-class CategoryTotals extends StatelessWidget {
+/// The largest few show first; "Show all" opens the rest, so a long list
+/// does not push the entries far down.
+class CategoryTotals extends StatefulWidget {
   const CategoryTotals({
     super.key,
     required this.totals,
@@ -138,9 +140,32 @@ class CategoryTotals extends StatelessWidget {
   final List<CategoryTotal> totals;
   final String personName;
 
+  /// How many categories show before "Show all".
+  static const shortCount = 5;
+
+  @override
+  State<CategoryTotals> createState() => _CategoryTotalsState();
+}
+
+class _CategoryTotalsState extends State<CategoryTotals> {
+  bool _showAll = false;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final totals = widget.totals;
+    // One more than the short list shows whole: a button to see one more
+    // row is no help.
+    final long = totals.length > CategoryTotals.shortCount + 1;
+    final shown = long && !_showAll
+        ? totals.take(CategoryTotals.shortCount).toList()
+        : totals;
+    final rule = Divider(
+      height: 1,
+      indent: 16,
+      endIndent: 16,
+      color: Theme.of(context).colorScheme.outlineVariant,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -150,8 +175,27 @@ class CategoryTotals extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(l10n.noTotals),
           ),
-        for (final total in totals)
-          _TotalTile(total: total, personName: personName),
+        for (final (i, total) in shown.indexed) ...[
+          if (i > 0) rule,
+          _TotalTile(total: total, personName: widget.personName),
+        ],
+        if (long)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: TextButton.icon(
+                key: const Key('category-show-all'),
+                onPressed: () => setState(() => _showAll = !_showAll),
+                icon: Icon(_showAll ? Icons.expand_less : Icons.expand_more),
+                label: Text(
+                  _showAll
+                      ? l10n.showFewerCategories
+                      : l10n.showAllCategories(totals.length),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -220,7 +264,7 @@ class DayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
       child: Text(
         date,
         style: theme.textTheme.labelLarge?.copyWith(
@@ -251,6 +295,7 @@ class DayList extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = group.items;
     final enabled = !ledger.saving && items.length > 1;
+    final rule = Theme.of(context).colorScheme.outlineVariant;
     void onReorder(List<String> ids) => runWithFeedback(
       ScaffoldMessenger.of(context),
       context.l10n,
@@ -279,11 +324,26 @@ class DayList extends StatelessWidget {
         },
         itemBuilder: (context, index) {
           final item = items[index];
+          // A hairline between entries, from the start of the text: 16
+          // padding, the 40 icon, a 16 gap.
           return ReorderableDelayedDragStartListener(
             key: ValueKey('drag-${item.entry.id}'),
             index: index,
             enabled: enabled,
-            child: tile(item),
+            child: index == 0
+                ? tile(item)
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Divider(
+                        height: 1,
+                        indent: 72,
+                        endIndent: 16,
+                        color: rule,
+                      ),
+                      tile(item),
+                    ],
+                  ),
           );
         },
       ),

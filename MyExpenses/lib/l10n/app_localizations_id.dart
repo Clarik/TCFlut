@@ -455,6 +455,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get noTotals => 'Tidak ada transaksi pada periode ini.';
 
   @override
+  String showAllCategories(int count) {
+    return 'Tampilkan semua $count kategori';
+  }
+
+  @override
+  String get showFewerCategories => 'Tampilkan lebih sedikit';
+
+  @override
   String get entries => 'Transaksi';
 
   @override

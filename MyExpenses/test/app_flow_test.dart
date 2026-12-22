@@ -906,6 +906,58 @@ void main() {
     expect(find.text('1,001'), findsOneWidget);
   });
 
+  testWidgets('by category: the largest five, then Show all', (tester) async {
+    _tallScreen(tester);
+    // Mom gets one entry in each of 8 categories, Cat 1 the smallest.
+    final names = [for (var i = 1; i <= 8; i++) 'Cat $i'];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('local.schema', '2');
+    await prefs.setString(
+      'local.categories',
+      jsonEncode([
+        for (final name in names)
+          {'name': name, 'last_used_at': '2026-10-11T08:00:00.000Z'},
+      ]),
+    );
+    await prefs.setString(
+      'local.transactions',
+      jsonEncode([
+        for (final (i, name) in names.indexed)
+          {
+            'id': 'cat-$i',
+            'account_id': 'acc-mom',
+            'kind': 'sent',
+            'amount_minor': (i + 1) * 100000,
+            'balance_delta_minor': (i + 1) * 100000,
+            'occurred_on': '2026-10-01',
+            'recorded_at': '2026-10-11T08:00:00.000Z',
+            'recorded_by': ownerUserId,
+            'category': name,
+          },
+      ]),
+    );
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+
+    Finder total(String name) => find.byKey(ValueKey('total-named-$name'));
+    for (final name in ['Cat 8', 'Cat 7', 'Cat 6', 'Cat 5', 'Cat 4']) {
+      expect(total(name), findsOneWidget);
+    }
+    expect(total('Cat 3'), findsNothing);
+    expect(find.text('Show all 8 categories'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('category-show-all')));
+    await tester.pumpAndSettle();
+    for (final name in names) {
+      expect(total(name), findsOneWidget);
+    }
+    await tester.tap(find.text('Show fewer'));
+    await tester.pumpAndSettle();
+    expect(total('Cat 3'), findsNothing);
+  });
+
   testWidgets('sort the entries and pick a date range', (tester) async {
     _tallScreen(tester);
     await _startApp(tester);
