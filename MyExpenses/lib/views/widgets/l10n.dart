@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/category.dart';
 import '../../repositories/ledger_repository.dart';
 import '../../view_models/auth_view_model.dart';
 import '../../view_models/ledger_view_model.dart';
@@ -74,6 +75,14 @@ extension AppTexts on AppLocalizations {
       },
     };
   }
+
+  /// The name of a category group: [name] for a named one.
+  String categoryGroupName(CategoryGroup group, String? name) =>
+      switch (group) {
+        CategoryGroup.named => name!,
+        CategoryGroup.none => noCategory,
+        CategoryGroup.deleted => deletedCategory,
+      };
 
   /// The entry's category as it shows now: the list's spelling, "Deleted
   /// category", or null when it has none.

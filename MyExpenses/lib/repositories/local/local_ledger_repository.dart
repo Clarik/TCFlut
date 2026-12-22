@@ -611,7 +611,7 @@ class LocalLedgerRepository implements LedgerRepository {
         if (date.compareTo(from) < 0 || date.compareTo(to) > 0) continue;
       }
       final item = _item(e, byKey);
-      if (!_matchesCategory(search.category, item)) continue;
+      if (!(search.category?.matches(item) ?? true)) continue;
       if (!matchesText(
         search.text,
         e,
@@ -701,17 +701,6 @@ class LocalLedgerRepository implements LedgerRepository {
       balance: series.points,
     );
   }
-
-  static bool _matchesCategory(CategoryFilter? filter, HistoryItem item) =>
-      switch (filter) {
-        null => true,
-        CategoryFilter(group: CategoryGroup.none) =>
-          item.categoryName == null && !item.categoryDeleted,
-        CategoryFilter(group: CategoryGroup.deleted) => item.categoryDeleted,
-        CategoryFilter(group: CategoryGroup.named, :final name) =>
-          item.categoryName != null &&
-              categoryKey(item.categoryName!) == categoryKey(name ?? ''),
-      };
 
   // --- Access ---
 

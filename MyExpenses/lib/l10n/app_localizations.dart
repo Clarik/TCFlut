@@ -176,6 +176,12 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get close;
 
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
   /// No description provided for @cancel.
   ///
   /// In en, this message translates to:
@@ -923,7 +929,7 @@ abstract class AppLocalizations {
   /// No description provided for @sortTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Sort'**
+  /// **'Sort and choose categories'**
   String get sortTooltip;
 
   /// No description provided for @sortNewestDate.
@@ -937,6 +943,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Oldest date first'**
   String get sortOldestDate;
+
+  /// No description provided for @chooseCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose categories…'**
+  String get chooseCategories;
+
+  /// No description provided for @chooseCategoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose categories'**
+  String get chooseCategoriesTitle;
+
+  /// No description provided for @onlyCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Only: {names}'**
+  String onlyCategories(String names);
+
+  /// No description provided for @noEntriesInCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries in the chosen categories.'**
+  String get noEntriesInCategories;
 
   /// No description provided for @reorderTip.
   ///

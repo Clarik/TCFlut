@@ -50,6 +50,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get close => 'Close';
 
   @override
+  String get done => 'Done';
+
+  @override
   String get cancel => 'Cancel';
 
   @override
@@ -474,13 +477,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get everyEntryHasDate => 'Every entry has a date.';
 
   @override
-  String get sortTooltip => 'Sort';
+  String get sortTooltip => 'Sort and choose categories';
 
   @override
   String get sortNewestDate => 'Newest date first';
 
   @override
   String get sortOldestDate => 'Oldest date first';
+
+  @override
+  String get chooseCategories => 'Choose categories…';
+
+  @override
+  String get chooseCategoriesTitle => 'Choose categories';
+
+  @override
+  String onlyCategories(String names) {
+    return 'Only: $names';
+  }
+
+  @override
+  String get noEntriesInCategories => 'No entries in the chosen categories.';
 
   @override
   String get reorderTip => 'Hold an entry to move it within its day';

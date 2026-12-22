@@ -14,6 +14,7 @@
   "themeOcean": "Ocean",
   "themeOceanHint": "Light, with soft blue colors",
   "close": "Close",
+  "done": "Done",
   "cancel": "Cancel",
   "retry": "Retry",
   "tryAgain": "Try again",
@@ -252,9 +253,18 @@
   },
   "noDatedEntries": "No dated entries.",
   "everyEntryHasDate": "Every entry has a date.",
-  "sortTooltip": "Sort",
+  "sortTooltip": "Sort and choose categories",
   "sortNewestDate": "Newest date first",
   "sortOldestDate": "Oldest date first",
+  "chooseCategories": "Choose categories…",
+  "chooseCategoriesTitle": "Choose categories",
+  "onlyCategories": "Only: {names}",
+  "@onlyCategories": {
+    "placeholders": {
+      "names": {"type": "String"}
+    }
+  },
+  "noEntriesInCategories": "No entries in the chosen categories.",
   "reorderTip": "Hold an entry to move it within its day",
   "backToTop": "Back to top",
   "dateRange": "Date range…",

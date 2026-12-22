@@ -164,6 +164,15 @@ Future<void> _walk(
   await check('person screen, scrolled');
   await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
   await tester.pumpAndSettle();
+  await tap(find.byKey(const Key('sort')));
+  await check('person screen, sort menu');
+  await tap(find.byKey(const Key('sort-categories')));
+  await check('choose categories');
+  await tap(find.byKey(const ValueKey('choose-named-$longCategory')));
+  await check('choose categories, one ticked');
+  await tap(find.byKey(const Key('categories-done')));
+  await check('person screen, one category');
+  await tap(find.byKey(const Key('entry-filter-clear')));
   await tap(find.byKey(const Key('month')));
   await check('person screen, Show menu');
   await tap(find.byKey(const Key('date-range')));

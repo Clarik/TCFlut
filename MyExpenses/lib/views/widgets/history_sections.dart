@@ -212,11 +212,7 @@ class _TotalTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final amounts = context.amounts;
-    final title = switch (total.group) {
-      CategoryGroup.named => total.name!,
-      CategoryGroup.none => l10n.noCategory,
-      CategoryGroup.deleted => l10n.deletedCategory,
-    };
+    final title = l10n.categoryGroupName(total.group, total.name);
     final parts = [
       if (total.sentMinor > 0)
         l10n.youSentAmount(amounts.format(total.sentMinor)),
@@ -284,6 +280,7 @@ class DayList extends StatelessWidget {
     required this.ledger,
     required this.accountId,
     required this.tile,
+    this.canMove = true,
   }) : super(key: ValueKey('day-${group.date ?? 'undated'}'));
 
   final DayGroup group;
@@ -291,10 +288,13 @@ class DayList extends StatelessWidget {
   final String accountId;
   final Widget Function(HistoryItem item) tile;
 
+  /// Off while some entries of the day are hidden: an order needs them all.
+  final bool canMove;
+
   @override
   Widget build(BuildContext context) {
     final items = group.items;
-    final enabled = !ledger.saving && items.length > 1;
+    final enabled = canMove && !ledger.saving && items.length > 1;
     final rule = Theme.of(context).colorScheme.outlineVariant;
     void onReorder(List<String> ids) => runWithFeedback(
       ScaffoldMessenger.of(context),

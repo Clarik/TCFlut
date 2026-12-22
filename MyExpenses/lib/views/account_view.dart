@@ -2,16 +2,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/account_summary.dart';
 import '../models/entry_kind.dart';
+import '../repositories/ledger_repository.dart';
 import '../view_models/entry_order.dart';
 import '../view_models/ledger_view_model.dart';
 import 'entry_form_view.dart';
 import 'widgets/balance_label.dart';
 import 'widgets/entry_actions.dart';
+import 'widgets/entry_category_filter.dart';
 import 'widgets/entry_labels.dart';
 import 'widgets/entry_order_button.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/history_sections.dart';
 import 'widgets/l10n.dart';
+import 'widgets/panel_dialog.dart';
 import 'widgets/person_actions.dart';
 import 'widgets/person_avatar.dart';
 import 'widgets/person_dialog.dart';
@@ -20,7 +23,7 @@ import 'widgets/settings_scope.dart';
 
 /// One person's balance with Settle, the two entry buttons, the period
 /// picker, the totals by category, and the entries by day, in the chosen
-/// order. More days show as you scroll down; more than two screens down,
+/// order, of every category or only the chosen ones. More days show as you scroll down; more than two screens down,
 /// a small round button goes back to the top. The pencil and trash next to
 /// the name edit the name or remove the person.
 class AccountView extends StatefulWidget {
@@ -38,6 +41,10 @@ class _AccountViewState extends State<AccountView> {
 
   /// How many days of entries are shown. Starts with one.
   int _shownDays = 1;
+
+  /// The categories whose entries show. Empty: every entry. It starts empty
+  /// each time the screen opens, so no entry is hidden by an old choice.
+  Set<CategoryFilter> _categories = const {};
 
   /// Whether "Back to top" shows: the page is scrolled more than two
   /// screens down.
@@ -62,6 +69,17 @@ class _AccountViewState extends State<AccountView> {
         ledger: widget.ledger,
         account: summary.account,
         initialKind: kind,
+      ),
+    );
+  }
+
+  void _chooseCategories(AccountHistory history) {
+    showPanel(
+      context,
+      CategoryFilterPanel(
+        choices: categoryChoices(history.categoryTotals, _categories),
+        chosen: _categories,
+        onChanged: (chosen) => setState(() => _categories = chosen),
       ),
     );
   }
@@ -96,14 +114,21 @@ class _AccountViewState extends State<AccountView> {
             summary == null &&
             ledger.accountList != null &&
             !ledger.loadingAccounts;
+        final filtered = _categories.isNotEmpty;
         // Undated entries are in no month, so only "All months" shows them.
         final days = history == null
             ? const <DayGroup>[]
             : groupByDay(
-                sortEntries([
-                  ...history.entries,
-                  if (!ledger.hasPeriod) ...history.undatedEntries,
-                ], context.entryOrder),
+                sortEntries(
+                  [
+                    ...history.entries,
+                    if (!ledger.hasPeriod) ...history.undatedEntries,
+                  ].where(
+                    (item) =>
+                        !filtered || _categories.any((c) => c.matches(item)),
+                  ),
+                  context.entryOrder,
+                ),
               );
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _showMoreIfNeeded(days.length),
@@ -209,8 +234,27 @@ class _AccountViewState extends State<AccountView> {
                                 ),
                               SectionHeader(
                                 entriesTitle,
-                                trailing: const EntryOrderButton(),
+                                trailing: history == null
+                                    ? null
+                                    : EntryOrderButton(
+                                        filtered: filtered,
+                                        onChooseCategories: () =>
+                                            _chooseCategories(history),
+                                      ),
                               ),
+                              if (history != null && filtered)
+                                CategoryFilterLine(
+                                  names: [
+                                    for (final c in categoryChoices(
+                                      history.categoryTotals,
+                                      _categories,
+                                    ))
+                                      if (_categories.contains(c))
+                                        l10n.categoryGroupName(c.group, c.name),
+                                  ],
+                                  onClear: () =>
+                                      setState(() => _categories = const {}),
+                                ),
                               if (history == null)
                                 const Padding(
                                   padding: EdgeInsets.all(24),
@@ -223,9 +267,13 @@ class _AccountViewState extends State<AccountView> {
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 16,
                                   ),
-                                  child: Text(l10n.noEntries),
+                                  child: Text(
+                                    filtered
+                                        ? l10n.noEntriesInCategories
+                                        : l10n.noEntries,
+                                  ),
                                 )
-                              else
+                              else if (!filtered)
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(
                                     16,
@@ -254,6 +302,7 @@ class _AccountViewState extends State<AccountView> {
                                   group: group,
                                   ledger: ledger,
                                   accountId: widget.accountId,
+                                  canMove: !filtered,
                                   tile: (item) => EntryTile(
                                     item: item,
                                     personName: summary.account.displayName,

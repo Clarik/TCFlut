@@ -967,6 +967,128 @@ void main() {
     expect(total('Cat 3'), findsNothing);
   });
 
+  testWidgets('entries: only the chosen categories, one or more', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    // One day: two Food, one Bills, one with no category. A day before: Gift.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('local.schema', '2');
+    await prefs.setString(
+      'local.categories',
+      jsonEncode([
+        for (final name in ['Food', 'Bills', 'Gift'])
+          {'name': name, 'last_used_at': '2026-10-11T08:00:00.000Z'},
+      ]),
+    );
+    await prefs.setString(
+      'local.transactions',
+      jsonEncode([
+        for (final (i, (category, day)) in [
+          ('Food', '02'),
+          ('food', '02'),
+          ('Bills', '02'),
+          (null, '02'),
+          ('Gift', '01'),
+        ].indexed)
+          {
+            'id': 'e$i',
+            'account_id': 'acc-mom',
+            'kind': 'sent',
+            'amount_minor': (i + 1) * 100000,
+            'balance_delta_minor': (i + 1) * 100000,
+            'occurred_on': '2026-10-$day',
+            'recorded_at': '2026-10-11T08:00:00.000Z',
+            'recorded_by': ownerUserId,
+            'category': ?category,
+          },
+      ]),
+    );
+    await _startApp(tester);
+    await _signIn(tester, 'owner@test.local', 'owner123');
+    await tester.tap(find.text('Mom'));
+    await tester.pumpAndSettle();
+
+    Future<void> tap(Key key) async {
+      await tester.tap(find.byKey(key));
+      await tester.pumpAndSettle();
+    }
+
+    Set<int> shown() => {
+      for (var i = 0; i < 5; i++)
+        if (find.byKey(ValueKey('entry-e$i')).evaluate().isNotEmpty) i,
+    };
+    bool canDrag() => tester
+        .widgetList<ReorderableDelayedDragStartListener>(
+          find.byType(ReorderableDelayedDragStartListener),
+        )
+        .any((w) => w.enabled);
+
+    expect(shown(), {0, 1, 2, 3, 4});
+    expect(canDrag(), isTrue);
+
+    // One category, also spelled another way. The list behind changes at
+    // each tick.
+    await tap(const Key('sort'));
+    await tap(const Key('sort-categories'));
+    await tap(const ValueKey('choose-named-Food'));
+    expect(shown(), {0, 1});
+    // Two and three, one of them "No category".
+    await tap(const ValueKey('choose-named-Gift'));
+    expect(shown(), {0, 1, 4});
+    await tap(const ValueKey('choose-none-'));
+    expect(shown(), {0, 1, 3, 4});
+    // Untick one.
+    await tap(const ValueKey('choose-named-Food'));
+    expect(shown(), {3, 4});
+    await tap(const Key('categories-done'));
+    expect(find.text('Only: Gift, No category'), findsOneWidget);
+    // Some entries of a day are hidden, so they cannot be moved.
+    expect(canDrag(), isFalse);
+    expect(find.byKey(const Key('reorder-tip')), findsNothing);
+    // By category still shows every total.
+    expect(find.byKey(const ValueKey('total-named-Bills')), findsOneWidget);
+
+    // Works together with the order.
+    double top(int i) =>
+        tester.getTopLeft(find.byKey(ValueKey('entry-e$i'))).dy;
+    expect(top(3), lessThan(top(4)));
+    await tap(const Key('sort'));
+    await tap(const Key('sort-oldestDate'));
+    expect(shown(), {3, 4});
+    expect(top(4), lessThan(top(3)));
+
+    // The last chosen entry goes away: the list says why it is empty.
+    await tap(const Key('sort'));
+    await tap(const Key('sort-categories'));
+    await tap(const ValueKey('choose-none-'));
+    await tap(const Key('categories-done'));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('entry-e4')),
+        matching: find.byTooltip('More'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove this entry'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No entries in the chosen categories.'), findsOneWidget);
+    expect(find.text('Only: Gift'), findsOneWidget);
+
+    // Every entry again.
+    await tap(const Key('entry-filter-clear'));
+    expect(shown(), {0, 1, 2, 3});
+    expect(find.byKey(const Key('entry-filter')), findsNothing);
+    expect(canDrag(), isTrue);
+  });
+
   testWidgets('sort the entries and pick a date range', (tester) async {
     _tallScreen(tester);
     await _startApp(tester);

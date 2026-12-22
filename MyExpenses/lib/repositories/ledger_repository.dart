@@ -310,6 +310,15 @@ class CategoryFilter {
   /// case.
   final String? name;
 
+  /// Whether [item] is in this category.
+  bool matches(HistoryItem item) => switch (group) {
+    CategoryGroup.none => item.categoryName == null && !item.categoryDeleted,
+    CategoryGroup.deleted => item.categoryDeleted,
+    CategoryGroup.named =>
+      item.categoryName != null &&
+          categoryKey(item.categoryName!) == categoryKey(name!),
+  };
+
   @override
   bool operator ==(Object other) =>
       other is CategoryFilter &&

@@ -50,6 +50,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get close => 'Tutup';
 
   @override
+  String get done => 'Selesai';
+
+  @override
   String get cancel => 'Batal';
 
   @override
@@ -477,13 +480,28 @@ class AppLocalizationsId extends AppLocalizations {
   String get everyEntryHasDate => 'Semua transaksi punya tanggal.';
 
   @override
-  String get sortTooltip => 'Urutkan';
+  String get sortTooltip => 'Urutkan dan pilih kategori';
 
   @override
   String get sortNewestDate => 'Tanggal terbaru dulu';
 
   @override
   String get sortOldestDate => 'Tanggal terlama dulu';
+
+  @override
+  String get chooseCategories => 'Pilih kategori…';
+
+  @override
+  String get chooseCategoriesTitle => 'Pilih kategori';
+
+  @override
+  String onlyCategories(String names) {
+    return 'Hanya: $names';
+  }
+
+  @override
+  String get noEntriesInCategories =>
+      'Tidak ada transaksi di kategori yang dipilih.';
 
   @override
   String get reorderTip =>
