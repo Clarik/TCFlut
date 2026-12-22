@@ -956,6 +956,12 @@ abstract class AppLocalizations {
   /// **'Choose categories'**
   String get chooseCategoriesTitle;
 
+  /// No description provided for @noFilterOn.
+  ///
+  /// In en, this message translates to:
+  /// **'No filter is on. Every entry shows. Tap a category to filter.'**
+  String get noFilterOn;
+
   /// No description provided for @noEntriesInCategories.
   ///
   /// In en, this message translates to:

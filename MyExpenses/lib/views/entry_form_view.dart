@@ -14,6 +14,7 @@ import 'widgets/entry_actions.dart' show runWithFeedback;
 import 'widgets/entry_labels.dart';
 import 'widgets/l10n.dart';
 import 'widgets/menu_field.dart';
+import 'widgets/note_box.dart';
 import 'widgets/person_dialog.dart';
 import 'widgets/text_limit.dart';
 
@@ -565,7 +566,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                                         setState(() => _kind = kinds.single),
                             ),
                             const SizedBox(height: 12),
-                            _NoteBox(
+                            NoteBox(
                               icon: Icons.info_outline,
                               text: _name == null
                                   ? l10n.choosePersonFirst
@@ -694,7 +695,7 @@ class _EntryFormViewState extends State<EntryFormView> {
                             ),
                             const SizedBox(height: 16),
                             if (saveError != null) ...[
-                              _NoteBox(
+                              NoteBox(
                                 icon: Icons.error_outline,
                                 text: canRetry
                                     ? '${l10n.ledgerProblem(saveError)}\n'
@@ -759,41 +760,6 @@ class _EntryFormViewState extends State<EntryFormView> {
           ),
         );
       },
-    );
-  }
-}
-
-class _NoteBox extends StatelessWidget {
-  const _NoteBox({
-    required this.icon,
-    required this.text,
-    required this.background,
-    required this.foreground,
-  });
-
-  final IconData icon;
-  final String text;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: foreground, size: 20),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(text, style: TextStyle(color: foreground)),
-          ),
-        ],
-      ),
     );
   }
 }

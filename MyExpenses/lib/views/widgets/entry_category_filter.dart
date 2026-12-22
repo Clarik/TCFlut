@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/category.dart';
 import '../../repositories/ledger_repository.dart';
 import 'l10n.dart';
+import 'note_box.dart';
 import 'panel_dialog.dart';
 
 /// The categories to pick from: the ones in [totals], in their order, then
@@ -97,6 +98,7 @@ class _CategoryFilterPanelState extends State<CategoryFilterPanel> {
 
 /// Above the entries once categories are chosen: one bubble per chosen
 /// category. A tap turns it off or on; it stays in its place either way.
+/// With all of them off, a note says that no filter is on.
 /// The button after the last one takes them all away.
 class CategoryBubbles extends StatelessWidget {
   const CategoryBubbles({
@@ -118,27 +120,48 @@ class CategoryBubbles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final c in chosen)
-            FilterChip(
-              key: ValueKey('bubble-${c.group.name}-${c.name ?? ''}'),
-              shape: const StadiumBorder(),
-              // A full touch target on every device.
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-              label: Text(l10n.categoryGroupName(c.group, c.name)),
-              selected: active.contains(c),
-              onSelected: (_) => onToggle(c),
-            ),
-          TextButton(
-            key: const Key('entry-filter-clear'),
-            onPressed: onClear,
-            child: Text(l10n.filterClearAll),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final c in chosen)
+                FilterChip(
+                  key: ValueKey('bubble-${c.group.name}-${c.name ?? ''}'),
+                  shape: const StadiumBorder(),
+                  // A full touch target on every device.
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  label: Text(l10n.categoryGroupName(c.group, c.name)),
+                  selected: active.contains(c),
+                  onSelected: (_) => onToggle(c),
+                ),
+              TextButton(
+                key: const Key('entry-filter-clear'),
+                onPressed: onClear,
+                child: Text(l10n.filterClearAll),
+              ),
+            ],
           ),
+          if (active.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 8),
+              // Read aloud when it comes up.
+              child: Semantics(
+                liveRegion: true,
+                child: NoteBox(
+                  key: const Key('no-filter-note'),
+                  icon: Icons.info_outline,
+                  text: l10n.noFilterOn,
+                  background: colors.secondaryContainer,
+                  foreground: colors.onSecondaryContainer,
+                ),
+              ),
+            ),
         ],
       ),
     );

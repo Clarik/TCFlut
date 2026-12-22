@@ -492,6 +492,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseCategoriesTitle => 'Choose categories';
 
   @override
+  String get noFilterOn =>
+      'No filter is on. Every entry shows. Tap a category to filter.';
+
+  @override
   String get noEntriesInCategories => 'No entries in the chosen categories.';
 
   @override

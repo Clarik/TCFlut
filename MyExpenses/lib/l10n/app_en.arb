@@ -258,6 +258,7 @@
   "sortOldestDate": "Oldest date first",
   "chooseCategories": "Choose categories…",
   "chooseCategoriesTitle": "Choose categories",
+  "noFilterOn": "No filter is on. Every entry shows. Tap a category to filter.",
   "noEntriesInCategories": "No entries in the chosen categories.",
   "reorderTip": "Hold an entry to move it within its day",
   "backToTop": "Back to top",

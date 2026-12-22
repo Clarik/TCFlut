@@ -495,6 +495,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get chooseCategoriesTitle => 'Pilih kategori';
 
   @override
+  String get noFilterOn =>
+      'Tidak ada filter yang aktif. Semua transaksi ditampilkan. Ketuk kategori untuk memfilter.';
+
+  @override
   String get noEntriesInCategories =>
       'Tidak ada transaksi di kategori yang dipilih.';
 

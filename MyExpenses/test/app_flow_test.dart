@@ -1067,12 +1067,16 @@ void main() {
     expect(isOn('none-'), isFalse);
     expect(shown(), {2, 4});
     // All off: every entry shows, and can be moved.
+    final note = find.byKey(const Key('no-filter-note'));
     await tap(const ValueKey('bubble-named-Bills'));
+    expect(note, findsNothing);
     await tap(const ValueKey('bubble-named-Gift'));
+    expect(note, findsOneWidget);
     expect(find.byType(FilterChip), findsNWidgets(3));
     expect(shown(), {0, 1, 2, 3, 4});
     expect(canDrag(), isTrue);
     await tap(const ValueKey('bubble-none-'));
+    expect(note, findsNothing);
     await tap(const ValueKey('bubble-named-Gift'));
     expect(shown(), {3, 4});
 
@@ -1114,6 +1118,7 @@ void main() {
     await tap(const Key('entry-filter-clear'));
     expect(shown(), {0, 1, 2, 3});
     expect(find.byType(FilterChip), findsNothing);
+    expect(note, findsNothing);
     expect(canDrag(), isTrue);
   });
 

@@ -166,6 +166,7 @@
   "sortOldestDate": "Tanggal terlama dulu",
   "chooseCategories": "Pilih kategori…",
   "chooseCategoriesTitle": "Pilih kategori",
+  "noFilterOn": "Tidak ada filter yang aktif. Semua transaksi ditampilkan. Ketuk kategori untuk memfilter.",
   "noEntriesInCategories": "Tidak ada transaksi di kategori yang dipilih.",
   "reorderTip": "Tahan transaksi untuk memindahkannya di hari yang sama",
   "backToTop": "Kembali ke atas",
