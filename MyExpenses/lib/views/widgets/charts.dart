@@ -226,7 +226,11 @@ class PairBarRow {
     required this.label,
     required this.sentMinor,
     required this.receivedMinor,
+    this.leading,
   });
+
+  /// A small sign before the label.
+  final Widget? leading;
 
   /// For the widget key: `bars-<id>`.
   final String id;
@@ -289,11 +293,21 @@ class PairBarList extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  row.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium,
+                Row(
+                  children: [
+                    if (row.leading != null) ...[
+                      row.leading!,
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Text(
+                        row.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 // Only the side with an amount: a lone "0" with no bar was

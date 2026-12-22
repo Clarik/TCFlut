@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/category.dart';
 import '../view_models/ledger_view_model.dart';
 import 'widgets/category_dialog.dart';
+import 'widgets/category_icon.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/l10n.dart';
 import 'widgets/panel_dialog.dart';
@@ -120,7 +121,7 @@ class _CategoriesViewState extends State<CategoriesView> {
                   for (final c in categories ?? const <Category>[])
                     ListTile(
                       key: ValueKey('category-${c.name}'),
-                      leading: const Icon(Icons.label_outline),
+                      leading: CategoryBadge(CategoryGroup.named, c.name),
                       title: Text(c.name),
                       onTap: busy ? null : () => _rename(c),
                       trailing: Row(

@@ -43,6 +43,7 @@ Keep the same port between runs. The web version saves data per address.
 
 ## Categories
 
+- Each category has an icon, chosen by the words in its name, English or Indonesian ("Listrik" is a bolt, "Makan" a fork and knife). A name with no known word, such as a person's, shows its first letter. Nothing is saved for it. The words are in `lib/views/widgets/category_icon.dart`.
 - One list for all people. It is sorted by recent use: adding a category, or saving an entry with it, moves it to the top.
 - Add, rename, and delete them in **Settings → Categories**, or add one from the entry form. A name has at most 50 characters. Names match without upper or lower case: `food` and `Food` are the same category.
 - An entry does not need a category ("No category").

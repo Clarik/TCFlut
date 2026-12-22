@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/category.dart';
 import '../../repositories/ledger_repository.dart';
+import 'category_icon.dart';
 import 'l10n.dart';
 import 'note_box.dart';
 import 'panel_dialog.dart';
@@ -55,7 +56,8 @@ class _CategoryFilterPanelState extends State<CategoryFilterPanel> {
     final l10n = context.l10n;
     final rule = Divider(
       height: 1,
-      indent: 24,
+      // From the start of the names: 24 padding, the 32 icon, a 16 gap.
+      indent: 72,
       endIndent: 24,
       color: Theme.of(context).colorScheme.outlineVariant,
     );
@@ -84,6 +86,7 @@ class _CategoryFilterPanelState extends State<CategoryFilterPanel> {
           CheckboxListTile(
             key: ValueKey('choose-${choice.group.name}-${choice.name ?? ''}'),
             contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+            secondary: CategoryBadge(choice.group, choice.name),
             title: Text(l10n.categoryGroupName(choice.group, choice.name)),
             value: _chosen.contains(choice),
             onChanged: (on) => _choose(
@@ -130,16 +133,7 @@ class CategoryBubbles extends StatelessWidget {
             spacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              for (final c in chosen)
-                FilterChip(
-                  key: ValueKey('bubble-${c.group.name}-${c.name ?? ''}'),
-                  shape: const StadiumBorder(),
-                  // A full touch target on every device.
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  label: Text(l10n.categoryGroupName(c.group, c.name)),
-                  selected: active.contains(c),
-                  onSelected: (_) => onToggle(c),
-                ),
+              for (final c in chosen) _bubble(context, c, active.contains(c)),
               TextButton(
                 key: const Key('entry-filter-clear'),
                 onPressed: onClear,
@@ -164,6 +158,30 @@ class CategoryBubbles extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  /// Drawn like the date choices in the entry form: no fill when off; a
+  /// light tint of the main color, with text and border in it, when on.
+  Widget _bubble(BuildContext context, CategoryFilter c, bool on) {
+    final colors = Theme.of(context).colorScheme;
+    final tone = on ? colors.primary : colors.onSurfaceVariant;
+    return FilterChip(
+      key: ValueKey('bubble-${c.group.name}-${c.name ?? ''}'),
+      shape: const StadiumBorder(),
+      // A full touch target on every device.
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      avatar: CategorySign(c.group, c.name, size: 18, color: tone),
+      label: Text(context.l10n.categoryGroupName(c.group, c.name)),
+      labelStyle: TextStyle(color: tone),
+      color: WidgetStatePropertyAll(
+        on ? colors.primary.withValues(alpha: 0.14) : Colors.transparent,
+      ),
+      side: BorderSide(color: on ? colors.primary : colors.outlineVariant),
+      selected: on,
+      // The icon keeps its place; the color says on or off.
+      showCheckmark: false,
+      onSelected: (_) => onToggle(c),
     );
   }
 }

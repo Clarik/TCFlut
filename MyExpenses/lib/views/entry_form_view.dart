@@ -10,6 +10,7 @@ import '../repositories/ledger_repository.dart'
 import '../view_models/ledger_view_model.dart';
 import 'widgets/amount_shortcuts.dart';
 import 'widgets/category_dialog.dart';
+import 'widgets/category_icon.dart';
 import 'widgets/entry_actions.dart' show runWithFeedback;
 import 'widgets/entry_labels.dart';
 import 'widgets/l10n.dart';
@@ -651,9 +652,20 @@ class _EntryFormViewState extends State<EntryFormView> {
                               label: l10n.categoryLabel,
                               value: selected,
                               choices: [
-                                MenuChoice(_none, l10n.noCategory),
+                                MenuChoice(
+                                  _none,
+                                  l10n.noCategory,
+                                  leading: const CategorySign(
+                                    CategoryGroup.none,
+                                    null,
+                                  ),
+                                ),
                                 for (final c in categories)
-                                  MenuChoice(c.name, c.name),
+                                  MenuChoice(
+                                    c.name,
+                                    c.name,
+                                    leading: CategorySign.named(c.name),
+                                  ),
                                 // An edited entry may keep its deleted
                                 // category. Until the list loads, its name
                                 // shows.
@@ -663,6 +675,12 @@ class _EntryFormViewState extends State<EntryFormView> {
                                     ledger.categories == null
                                         ? selected
                                         : l10n.deletedCategory,
+                                    leading: ledger.categories == null
+                                        ? CategorySign.named(selected)
+                                        : const CategorySign(
+                                            CategoryGroup.deleted,
+                                            null,
+                                          ),
                                   ),
                               ],
                               onSelected: locked

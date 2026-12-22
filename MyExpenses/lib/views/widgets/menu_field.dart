@@ -2,13 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 /// One choice in a [MenuField].
 class MenuChoice<T> {
-  const MenuChoice(this.value, this.label, {this.key});
+  const MenuChoice(this.value, this.label, {this.key, this.leading});
 
   final T value;
   final String label;
 
   /// For tests: the key of the choice's row in the open menu.
   final Key? key;
+
+  /// A small sign before the label, in the menu and in the field.
+  final Widget? leading;
 }
 
 /// A field that opens a menu of [choices] right under it.
@@ -65,6 +68,10 @@ class MenuField<T> extends StatelessWidget {
     final shown =
         shownText ??
         choices.where((c) => c.value == value).map((c) => c.label).firstOrNull;
+    final leading = choices
+        .where((c) => c.value == value)
+        .map((c) => c.leading)
+        .firstOrNull;
     final muted = enabled
         ? colors.onSurfaceVariant
         : colors.onSurface.withValues(alpha: 0.38);
@@ -92,6 +99,7 @@ class MenuField<T> extends StatelessWidget {
                 maximumSize: Size(box.maxWidth, 48),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
+              leadingIcon: choice.leading,
               trailingIcon: choice.value == value
                   ? Icon(Icons.check, size: 20, color: colors.primary)
                   : null,
@@ -127,7 +135,9 @@ class MenuField<T> extends StatelessWidget {
                     ? const BoxConstraints(minWidth: 40, minHeight: 40)
                     : null,
                 prefixIcon: prefixIcon == null
-                    ? null
+                    ? leading == null
+                          ? null
+                          : Center(widthFactor: 1, child: leading)
                     : Icon(prefixIcon, size: 20, color: muted),
                 suffixIcon: trailing == null
                     ? arrow

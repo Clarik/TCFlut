@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/category.dart';
 import '../repositories/ledger_repository.dart';
 import '../view_models/ledger_view_model.dart';
 import 'widgets/balance_label.dart';
+import 'widgets/category_icon.dart';
 import 'widgets/charts.dart';
 import 'widgets/l10n.dart';
 import 'widgets/menu_field.dart';
@@ -103,11 +103,8 @@ class _ReportsViewState extends State<ReportsView> {
       for (final t in report.categories)
         PairBarRow(
           id: 'category-${t.group.name}-${t.name ?? ''}',
-          label: switch (t.group) {
-            CategoryGroup.named => t.name!,
-            CategoryGroup.none => l10n.noCategory,
-            CategoryGroup.deleted => l10n.deletedCategory,
-          },
+          label: l10n.categoryGroupName(t.group, t.name),
+          leading: CategorySign(t.group, t.name, size: 18),
           sentMinor: t.sentMinor,
           receivedMinor: t.receivedMinor,
         ),

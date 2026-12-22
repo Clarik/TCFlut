@@ -5,6 +5,7 @@ import '../models/entry_kind.dart';
 import '../repositories/ledger_repository.dart';
 import '../view_models/ledger_view_model.dart';
 import 'entry_form_view.dart';
+import 'widgets/category_icon.dart';
 import 'widgets/date_range_popup.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/entry_tile.dart';
@@ -162,6 +163,7 @@ class _SearchViewState extends State<SearchView> {
           required String value,
           required List<(String, String)> items,
           required ValueChanged<String> onChanged,
+          Widget Function(String value)? leading,
         }) => MenuField<String>(
           key: key,
           dense: true,
@@ -169,7 +171,11 @@ class _SearchViewState extends State<SearchView> {
           value: value,
           choices: [
             for (final (itemValue, itemLabel) in items)
-              MenuChoice(itemValue, itemLabel),
+              MenuChoice(
+                itemValue,
+                itemLabel,
+                leading: leading?.call(itemValue),
+              ),
           ],
           onSelected: onChanged,
         );
@@ -199,6 +205,10 @@ class _SearchViewState extends State<SearchView> {
                   !namedValues.contains(categoryValue))
                 (categoryValue, categoryValue.substring(_namedPrefix.length)),
             ],
+            leading: (v) => switch (_categoryFilter(v)) {
+              null => Icon(Icons.category_outlined, size: 20, color: muted),
+              final filter => CategorySign(filter.group, filter.name),
+            },
             onChanged: (v) => _change(category: _categoryFilter(v)),
           ),
           dropdown(

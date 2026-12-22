@@ -5,6 +5,7 @@ import '../../models/category.dart';
 import '../../repositories/ledger_repository.dart';
 import '../../view_models/entry_order.dart';
 import '../../view_models/ledger_view_model.dart';
+import 'category_icon.dart';
 import 'date_range_popup.dart';
 import 'entry_actions.dart';
 import 'l10n.dart';
@@ -162,7 +163,8 @@ class _CategoryTotalsState extends State<CategoryTotals> {
         : totals;
     final rule = Divider(
       height: 1,
-      indent: 16,
+      // From the start of the names: 16 padding, the 32 icon, a 12 gap.
+      indent: 60,
       endIndent: 16,
       color: Theme.of(context).colorScheme.outlineVariant,
     );
@@ -229,8 +231,9 @@ class _TotalTile extends StatelessWidget {
       key: ValueKey('total-${total.group.name}-${total.name ?? ''}'),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          CategoryBadge(total.group, total.name),
+          const SizedBox(width: 12),
           Expanded(child: Text(title, style: theme.textTheme.bodyLarge)),
           const SizedBox(width: 16),
           // Half the row, the figures against its right edge; a long amount
